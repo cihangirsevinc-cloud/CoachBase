@@ -100,6 +100,6 @@ const fines=await get('fine_catalog'),a=select(players,'Spieler'),f=select(fines
 for(const [k,t] of [['teamsettings','🛡 Team'],['autofines','€ Strafen'],['syncattendance','✓ Abgleich']]){const b=el('button',t);b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
-const install=el('button','📲 App installieren');install.onclick=()=>alert('iPhone: In Safari öffnen, Teilen antippen und Zum Home-Bildschirm wählen. Android: Browser-Menü und App installieren wählen, sofern verfügbar. Internetverbindung erforderlich.');document.querySelector('h1').after(install);
+const install=el('button','📲 App installieren');install.onclick=()=>alert('iPhone: In Safari öffnen, Teilen antippen und Zum Home-Bildschirm wählen. Android: Browser-Menü und App installieren wählen, sofern verfügbar. Internetverbindung erforderlich.');document.querySelector('h1').after(install);const standalone=window.matchMedia('(display-mode: standalone)');const updateInstall=()=>{install.hidden=standalone.matches||navigator.standalone===true};updateInstall();standalone.addEventListener?.('change',updateInstall);window.addEventListener('pageshow',updateInstall);
 init().catch(e=>msg(e.message));
 </script></html>
