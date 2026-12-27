@@ -149,5 +149,26 @@ async function openPushTarget(){const url=new URL(location.href),kind=url.search
 function queuePushTarget(){pushNavigationQueue=pushNavigationQueue.catch(()=>{}).then(openPushTarget).catch(e=>msg(e.message));}
 const pushTargetInit=init;init=async function(session){await pushTargetInit(session);if(!user&&'serviceWorker' in navigator){try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub){await sub.unsubscribe();if(await reg.pushManager.getSubscription())throw Error('Push weiterhin aktiv');}if(reg?.getNotifications)for(const n of await reg.getNotifications())n.close();}catch(e){msg('Push-Abmeldung konnte nicht bestätigt werden: '+e.message);}}queuePushTarget();};
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type!=='coachbase-push-open')return;const u=new URL(location.href);u.searchParams.set('push',e.data.kind);u.searchParams.set('target',e.data.id);history.replaceState(null,'',u);queuePushTarget();});
+
+const transferRender=render;
+render=async function(){
+ await transferRender();if(mode!=='accountprivacy'||!user)return;
+ const uid=user.id,p=$('panel'),section=el('article','');
+ section.append(el('h3','Mannschaft übertragen (Testversion)'),el('p','Nur an bestehende Co-Trainer. Der Nachfolger muss zustimmen.'));
+ const open=el('button','Übernahmeanfragen verwalten');section.append(open);p.append(section);
+ open.onclick=act(async()=>{
+ const owned=check(await db.from('teams').select('id,name').eq('owner_id',uid));
+ const requests=check(await db.from('team_transfer_requests').select('*').eq('status','pending').order('created_at',{ascending:false}));
+ if(user?.id!==uid||mode!=='accountprivacy'||!section.isConnected)return;
+ section.replaceChildren(el('h3','Mannschaft übertragen (Testversion)'));
+ const pw=document.createElement('input');pw.type='password';pw.autocomplete='current-password';pw.placeholder='Aktuelles Passwort';section.append(pw);
+ let busy=false;
+ const submit=async(body,description)=>{if(busy||user?.id!==uid||!section.isConnected)return;if(!pw.value)throw Error('Bitte aktuelles Passwort eingeben.');if(!confirm(description))return;busy=true;try{const password=pw.value;pw.value='';const result=await db.functions.invoke('team-transfer',{body:{...body,password}});if(result.error){let m='Übernahme nicht möglich.';try{m=(await result.error.context.json()).message||m}catch{}throw Error(m)}if(!result.data?.result)throw Error('Änderung nicht bestätigt.');alert('Änderung erfolgreich. CoachBase wird neu geladen.');location.reload()}finally{busy=false}};
+ for(const t of owned){const coaches=check(await db.from('team_members').select('user_id').eq('team_id',t.id).eq('role','coach'));if(user?.id!==uid||!section.isConnected)return;const a=el('article','');a.append(el('strong',t.name));const select=document.createElement('select');for(const c of coaches.filter(c=>c.user_id!==uid)){const o=el('option','Co-Trainer · '+c.user_id);o.value=c.user_id;select.append(o)}if(select.options.length){const b=el('button','Übernahmeanfrage erstellen');b.onclick=act(()=>submit({action:'request',team_id:t.id,successor:select.value},'Übernahmeanfrage für '+t.name+' erstellen?'));a.append(select,b)}else a.append(el('p','Kein Co-Trainer verfügbar.'));section.append(a)}
+ for(const r of requests){const a=el('article','');const t=check(await db.from('teams').select('name').eq('id',r.team_id).maybeSingle());if(user?.id!==uid||!section.isConnected)return;a.append(el('strong',t?.name||'Mannschaft'),el('p','Gültig bis '+new Date(r.expires_at).toLocaleString('de-DE')));const expired=Date.parse(r.expires_at)<=Date.now();const actions=r.from_user===uid?[['cancelled','Anfrage zurückziehen']]:r.to_user===uid&&!expired?[['accepted','Mannschaft übernehmen'],['declined','Ablehnen']]:[];for(const [decision,label] of actions){const b=el('button',label);b.onclick=act(()=>submit({action:'answer',request_id:r.id,decision},decision==='accepted'?'Mannschaft übernehmen? Der bisherige Inhaber verliert seine Mitgliedschaft.':label+'?'));a.append(b)}section.append(a)}
+ if(!owned.length&&!requests.length)section.append(el('p','Keine eigenen Mannschaften oder offenen Übernahmeanfragen.'));
+ });
+};
+
 msg('Verbindung bereit.');init().catch(e=>msg('Startfehler: '+e.message));
 </script></html>
