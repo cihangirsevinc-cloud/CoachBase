@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.15 · B3.8';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.16 · B3.9';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -225,6 +225,50 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:360px){#quickDialog .plan-step{padding:8px}#quickDialog .step-actions{gap:4px}#quickDialog .step-actions button{font-size:13px}}
 .step-actions small{color:var(--muted);font-size:13px}
 @media(max-width:375px){#quickDialog .step-actions{display:grid;grid-template-columns:minmax(0,1fr) auto 40px 40px}#quickDialog .step-actions input{width:100%}#quickDialog .step-actions button:last-child{grid-column:1/-1}}
+.sport-note,.fixture small,.lineup-card>small,.stat-sort,.board-count{font-size:14px;color:var(--muted)}
+.sport-note{line-height:1.45;margin:10px 0}
+#panel .fixture,#panel .lineup-card{background:var(--surface);border-color:#394f70;overflow-wrap:anywhere}
+.fixture-head,.board-controls,.stat-sort,.pick-player{display:flex;align-items:center;gap:10px}
+.fixture-head{justify-content:space-between;margin:0 0 14px}
+.fixture-head h3,.lineup-card h3{font-size:19px;margin:4px 0}
+.fixture-score{display:grid;text-align:center;border-radius:12px;background:var(--sub);padding:9px 12px;min-width:58px;flex:none}
+.fixture-score strong{font-size:22px;line-height:1.2;letter-spacing:.5px}
+.fixture-score.Sieg{background:#153e42;color:#91edcf}
+.fixture-score.Niederlage{background:#4a2836;color:#ffcfcc}
+.fixture-score small{color:inherit;font-weight:550}
+.game-edit{font-size:15px;margin:8px 0 0}
+.lineup-card .plan-detail p{font-size:14px;line-height:1.6;color:var(--muted)}
+.stat-sort{justify-content:space-between}.stat-sort select{width:54%}
+.stat-line{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) repeat(3,minmax(42px,14%));margin:0;text-align:center;color:var(--text);font-variant-numeric:tabular-nums;font-size:15px;padding:13px 6px 13px 10px;border:0;border-bottom:1px solid #394f70;background:var(--surface);border-radius:0}
+.stat-line strong,.stat-line span:first-child{text-align:left;overflow-wrap:anywhere}
+.stat-head{border-radius:12px 12px 0 0;background:var(--sub);color:var(--link);font-weight:600;font-size:14px;margin-top:10px}
+.stat-line:last-child{border-radius:0 0 12px 12px;margin-bottom:14px}
+button.stat-line:active,button.stat-line:focus-visible{background:var(--soft)}
+.board-controls button{width:auto;flex:none;font-size:15px}
+.board-count{font-weight:650;color:var(--link);margin:5px 0 10px}
+.board-issue{color:#ffd2bf;font-size:15px}.board-issue:empty{display:none}
+.soccer-board{position:relative;isolation:isolate;box-sizing:border-box;width:100%;max-width:510px;margin:6px auto 14px;aspect-ratio:4/5;min-height:400px;border-radius:14px;background:repeating-linear-gradient(0deg,#135844 0 10%,#11604b 10% 20%);box-shadow:inset 0 0 45px #08292344;overflow:hidden}
+.soccer-board::before,.soccer-board .area-top,.soccer-board .area-bottom,.soccer-board .centre-circle,.soccer-board .halfway{content:'';position:absolute;pointer-events:none;border:1.5px solid #d9fff688}
+.soccer-board::before{inset:9px;border-radius:3px}
+.soccer-board .halfway{top:50%;left:9px;right:9px;border-width:1px 0 0}
+.soccer-board .centre-circle{left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%}
+.soccer-board .centre-circle::after{position:absolute;content:'';top:50%;left:50%;width:6px;height:6px;transform:translate(-50%,-50%);background:#d9fff6bb;border-radius:50%}
+.soccer-board .area-top,.soccer-board .area-bottom{left:23%;width:54%;height:15%}
+.soccer-board .area-top{top:9px;border-top:0}
+.soccer-board .area-bottom{bottom:9px;border-bottom:0}
+.field-pin{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;align-content:center;width:19.7%;min-height:48px;margin:0;padding:0;border:0;background:transparent;color:white;font-size:15px;line-height:1.1;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button.field-pin.filled{touch-action:none;cursor:grab}
+button.field-pin.filled:active{z-index:2;cursor:grabbing}
+.field-pin strong{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#235bd3;color:white;border:2px solid #dae7ff;box-shadow:0 3px 7px #0004}
+.field-pin.empty strong{background:#10332fcc;border:1px dashed #ddfff2;font-size:20px}
+.field-pin.keeper.filled strong{background:#ffd579;color:#1a2434;border-color:#fff2c2}
+.field-pin small{box-sizing:border-box;min-width:0;max-width:100%;font-size:12px;color:white;background:#0a2235e8;padding:3px 5px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#quickDialog .pick-list{max-height:46dvh;overflow-y:auto;overscroll-behavior:contain}
+.pick-player{justify-content:flex-start;text-align:left;font-size:15px;background:var(--sub);color:var(--text);border-color:var(--line);padding:8px}
+.pick-player small{margin-left:auto;font-size:13px;color:var(--link)}
+.pick-player .jersey{width:36px;height:36px}
+.pick-player strong,.pick-player small{min-width:0;overflow-wrap:anywhere}
+@media(max-width:370px){#panel .fixture,#panel .lineup-card{padding:10px}.field-pin small{font-size:11px}.match-totals small{font-size:12px}.stat-line{font-size:14px}.fixture-score{padding:8px}}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -600,7 +644,7 @@ function plannerDialog(ctx,heading){
     wrapper.append(input);form.append(wrapper);return input;
   }
   const hint=text=>{const p=el('p',text);p.className='hint';form.append(p);return p};
-  function open(table,existing,read){
+  function open(table,existing,read,customWrite=null){
     form.append(error,footer);dialog.replaceChildren(context,title,form);dialog.oncancel=e=>{if(save.disabled)e.preventDefault()};
     form.onsubmit=async e=>{
       e.preventDefault();
@@ -615,7 +659,7 @@ function plannerDialog(ctx,heading){
       let writing=false;
       try{
         if(!await confirmCoach(tid,uid)||!current()){error.textContent='Mannschaft oder Berechtigung hat sich geändert.';return}
-        if(existing){
+        if(customWrite){writing=true;await customWrite(data)}else if(existing){
           const fresh=check(await db.from(table).select(Object.keys(data).join(',')).eq('team_id',tid).eq('id',existing.id).maybeSingle());
           if(!current())return;
           if(!fresh||Object.keys(data).some(k=>JSON.stringify(fresh[k]??null)!==JSON.stringify(existing[k]??null))){
@@ -623,10 +667,20 @@ function plannerDialog(ctx,heading){
           }
           writing=true;
           let query=db.from(table).update(data).eq('team_id',tid).eq('id',existing.id);
-          if(table==='events')query=query.eq('starts_at',existing.starts_at);
+          if(table==='events'||table==='matches')query=query.eq('starts_at',existing.starts_at);
+          if(table==='matches')for(const key of ['opponent','goals_for','goals_against']){
+            query=existing[key]==null?query.is(key,null):query.eq(key,existing[key]);
+          }
           const changed=check(await query.select('id'));
           if(changed?.length!==1||changed[0].id!==existing.id){error.textContent='Änderung nicht bestätigt. Bitte lade die Ansicht neu.';return}
         }else{
+          if(table==='matches'){
+            const games=check(await db.from(table).select('opponent').eq('team_id',tid).eq('starts_at',data.starts_at));
+            if(!current())return;
+            if(games.some(r=>squadText(r.opponent)===squadText(data.opponent))){
+              error.textContent='Diesen Spieltag gibt es bereits.';return;
+            }
+          }
           if(table==='events'){
             const sameTime=check(await db.from('events').select('title,kind').eq('team_id',tid).eq('starts_at',data.starts_at));
             if(!current())return;
@@ -647,13 +701,13 @@ function plannerDialog(ctx,heading){
       if(!current())return;
       dialog.close();dialog.replaceChildren();
       mode=table;
-      const message=table==='events'?'Termin gespeichert.':'Trainingsplan gespeichert.';
+      const message=({matches:'Spieltag gespeichert.',matchstats:'Spielwerte gespeichert.',lineups:'Aufstellung gespeichert.',events:'Termin gespeichert.',training_plans:'Trainingsplan gespeichert.'})[table];
       msg(message);
       try{await render()}catch{msg(message+' Bitte aktualisiere die App.')}
     };
     dialog.showModal();dialog.scrollTop=0;
   }
-  return {field,hint,form,open,current,save};
+  return {field,hint,form,open,current,save,error};
 }
 function eventEditor(ctx,row=null,copy=false,plan=null){
   const existing=copy?null:row;
@@ -1455,12 +1509,11 @@ async function showDashboard(p,id){
 
 const originalRender=render;
 render=async function(){
- if(!team||!['dashboard','attendance','pitch','cash_entries'].includes(mode))return originalRender();
+ if(!team||!['dashboard','attendance','cash_entries'].includes(mode))return originalRender();
  const p=$('panel'),id=team.id,m=mode;p.replaceChildren();
  const get=async t=>check(await db.from(t).select('*').eq('team_id',id));
  if(m==='dashboard')return showDashboard(p,id);
  if(m==='attendance'){p.append(el('h2','Anwesenheit'));const [players,events,records]=await Promise.all([get('players'),get('events'),get('attendance')]);const s=document.createElement('select'),list=el('div','');for(const e of events){const o=el('option',e.title+' · '+new Date(e.starts_at).toLocaleDateString());o.value=e.id;s.append(o)}p.append(s,list);const draw=()=>{list.replaceChildren();if(!s.value){list.append(el('p','Zuerst einen Termin erstellen.'));return}for(const player of players.filter(p=>!p.archived)){const a=el('article',player.name),v=document.createElement('select');for(const [k,label] of [['unknown','Offen'],['yes','Zusage'],['no','Absage']]){const o=el('option',label);o.value=k;v.append(o)}v.value=records.find(r=>r.event_id===s.value&&r.player_id===player.id)?.status||'unknown';v.onchange=act(async()=>{const data={team_id:id,event_id:s.value,player_id:player.id,status:v.value};check(await db.from('attendance').upsert(data,{onConflict:'event_id,player_id'}));const old=records.find(r=>r.event_id===data.event_id&&r.player_id===data.player_id);if(old)old.status=data.status;else records.push(data);msg('Gespeichert')});a.append(v);list.append(a)}};s.onchange=draw;draw();return}
- if(m==='pitch'){p.append(el('h2','Taktiktafel'));const players=await get('players'),name=document.createElement('input'),formation=document.createElement('select'),pitch=el('div',''),save=el('button','Aufstellung speichern');name.placeholder='Name der Aufstellung';for(const v of ['4-4-2','4-3-3','4-2-3-1','3-5-2'])formation.append(el('option',v));pitch.className='pitch';let slots=[];const draw=()=>{pitch.replaceChildren();slots=[];for(const n of formation.value.split('-').map(Number).reverse().concat(1)){const row=el('div','');row.className='pitchrow';for(let i=0;i<n;i++){const s=document.createElement('select');s.append(el('option','–'));for(const player of players){const o=el('option',player.name);o.value=player.id;s.append(o)}row.append(s);slots.push(s)}pitch.append(row)}};formation.onchange=draw;draw();save.onclick=act(async()=>{if(!name.value.trim())throw Error('Name fehlt');const ids=slots.map(s=>s.value).filter(v=>v!=='–');if(new Set(ids).size!==ids.length)throw Error('Spieler doppelt ausgewählt');check(await db.from('lineups').insert({team_id:id,title:name.value,formation:formation.value,positions:Object.fromEntries(slots.map((s,i)=>[i,s.selectedOptions[0].textContent]))}));msg('Aufstellung gespeichert')});p.append(name,formation,pitch,save);return}
  await originalRender();const rows=await get('cash_entries');const sum=rows.reduce((a,r)=>a+(r.paid?(r.kind==='expense'?-1:1)*Number(r.amount):0),0);p.prepend(el('article','Kontostand: '+sum.toFixed(2)+' € · Offen: '+rows.filter(r=>!r.paid&&r.kind==='fine').reduce((a,r)=>a+Number(r.amount),0).toFixed(2)+' €'));for(const r of rows.filter(r=>!r.paid)){const b=el('button',r.title+' – als bezahlt markieren');b.onclick=act(async()=>{check(await db.from('cash_entries').update({paid:true}).eq('id',r.id).eq('team_id',id));await render()});p.append(b)}if(team?.id!==id||mode!=='cash_entries')return;const uid=user.id;for(const r of rows.filter(r=>r.paid&&!r.reversal_of)){if(rows.some(x=>x.reversal_of===r.id)){p.append(el('p',r.title+' – storniert'));continue}const b=el('button',r.title+' – stornieren');b.className='cb-content-delete';b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id||mode!=='cash_entries'||b.disabled)return;const reason=prompt('Grund für die Stornierung (max. 300 Zeichen):');if(reason===null)return;if(!reason.trim()||reason.trim().length>300)throw Error('Bitte einen gültigen Stornogrund eingeben.');if(!confirm('Buchung „'+r.title+'“ über '+Number(r.amount).toFixed(2)+' € stornieren? Das Original bleibt erhalten.'))return;b.disabled=true;try{check(await db.rpc('coachbase_reverse_cash',{target:r.id,reason:reason.trim()}));if(user?.id===uid&&team?.id===id&&mode==='cash_entries'){await render();msg('Buchung storniert.')}}finally{b.disabled=false}});p.append(b)}
 };
 for(const [k,t] of [['dashboard','Übersicht'],['pitch','Taktiktafel'],['attendance','Anwesenheit'],['fine_catalog','Strafenkatalog'],['cash_entries','Kasse']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
@@ -1521,7 +1574,7 @@ function addContentActions(card,row,table,tid,deleteOnly=false){
  const actions=el('div','');actions.className='cb-content-actions';card.append(actions);
  const current=()=>user?.id===uid&&team?.id===tid&&mode===table&&card.isConnected;
  if(editAllowed&&!deleteOnly){const edit=el('button','Bearbeiten');edit.type='button';actions.append(edit);edit.onclick=()=>{if(!current()||card.querySelector('.cb-content-edit'))return;const f=el('form','');f.className='cb-content-edit';const inputs={};const fields=configs[table][1];for(const [key,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select'){for(const v of opts){const o=el('option',cbFieldLabel(key,v));o.value=v;i.append(o)}}else if(type!=='textarea')i.type=type||'text';let value=row[key]??'';if(key==='starts_at'&&value){const d=new Date(value);value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}if(key==='exercises')value=Array.isArray(value)?value.join('\n'):'';i.value=value;i.required=['title','starts_at','body','duration','description','opponent'].includes(key);if(key==='duration'){i.min=1;i.step=1}if(key.startsWith('goals_')){i.min=0;i.step=1}if(key==='amount'){i.min='0.01';i.step='0.01';i.required=true}l.append(i);f.append(l);inputs[key]=i}const save=el('button','Änderungen speichern'),cancel=el('button','Abbrechen');save.type='submit';cancel.type='button';cancel.onclick=()=>{f.remove();edit.disabled=false};f.append(save,cancel);card.append(f);edit.disabled=true;f.onsubmit=e=>{e.preventDefault();if(!current()||save.disabled)return;save.disabled=true;act(async()=>{try{const data={};for(const [key,i] of Object.entries(inputs)){const v=i.value.trim();if(['title','body','starts_at','opponent'].includes(key)&&!v)throw Error('Bitte Pflichtfelder ausfüllen.');data[key]=key==='starts_at'?new Date(v).toISOString():key==='exercises'?v.split('\n').filter(Boolean):['duration','amount'].includes(key)?Number(v):key==='paid'?v==='true':key.startsWith('goals_')?(v===''?null:Number(v)):v}if(table==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error('Bitte beide Ergebnisse eingeben oder beide leer lassen.');let query=db.from(table).update(data).eq('id',row.id).eq('team_id',tid);if(table==='cash_entries')query=query.eq('paid',false).is('source_event_id',null).is('source_fine_id',null);const changed=check(await query.select('id'));if(changed.length!==1)throw Error('Änderung nicht erlaubt oder Inhalt nicht mehr vorhanden.');if(current()){await render();msg('Änderungen gespeichert.')}}finally{save.disabled=false}})()};};}
- if(deleteAllowed){const del=el('button','Löschen');del.type='button';del.className='cb-content-delete';actions.append(del);del.onclick=act(async()=>{if(!current()||del.disabled)return;if(!confirm(isEvent?'Termin „'+row.title+'“ endgültig löschen? Zugehörige Rückmeldungen und Anwesenheitsdaten werden ebenfalls gelöscht. Verknüpfte Geldbuchungen blockieren die Löschung.':table==='messages'?'Nachricht endgültig löschen?':table==='training_plans'?'Trainingsplan „'+row.title+'“ endgültig löschen?':table==='fine_catalog'?'Strafenkatalog-Eintrag endgültig löschen? Bereits verknüpfte Buchungen blockieren die Löschung.':table==='cash_entries'?'Offene manuelle Buchung endgültig löschen?':table==='matches'?'Spieltag endgültig löschen? Vorhandene Spielerstatistiken blockieren die Löschung.':'Übung endgültig löschen?'))return;del.disabled=true;try{
+ if(deleteAllowed){const del=el('button','Löschen');del.type='button';del.className='cb-content-delete';actions.append(del);del.onclick=act(async()=>{if(!current()||del.disabled)return;if(!confirm(isEvent?'Termin „'+row.title+'“ endgültig löschen? Zugehörige Rückmeldungen und Anwesenheitsdaten werden ebenfalls gelöscht. Verknüpfte Geldbuchungen blockieren die Löschung.':table==='messages'?'Nachricht endgültig löschen?':table==='training_plans'?'Trainingsplan „'+row.title+'“ endgültig löschen?':table==='fine_catalog'?'Strafenkatalog-Eintrag endgültig löschen? Bereits verknüpfte Buchungen blockieren die Löschung.':table==='cash_entries'?'Offene manuelle Buchung endgültig löschen?':table==='lineups'?'Aufstellung „'+row.title+'“ endgültig löschen?':table==='matches'?'Spieltag gegen '+row.opponent+' endgültig löschen? Vorhandene Spielerstatistiken blockieren die Löschung.':'Übung endgültig löschen?'))return;del.disabled=true;try{
  if(deleteOnly&&(!await confirmCoach(tid,uid)||!current()))throw Error('Berechtigung fehlt oder Mannschaft gewechselt.');
  let query=db.from(table).delete().eq('id',row.id).eq('team_id',tid);if(table==='cash_entries')query=query.eq('paid',false).is('source_event_id',null).is('source_fine_id',null);const result=await query.select('id');if(table==='matches'&&result.error?.code==='23503')throw Error('Spieltag hat verknüpfte Statistiken und kann nicht gelöscht werden.');if(table==='fine_catalog'&&result.error?.code==='23503')throw Error('Dieser Verstoß ist mit einer Buchung verknüpft und kann nicht gelöscht werden.');if(isEvent&&result.error?.code==='23503')throw Error('Termin kann wegen verknüpfter Daten (z. B. Geldbuchungen) nicht gelöscht werden.');const changed=check(result);if(changed.length!==1)throw Error('Löschung nicht erlaubt oder Inhalt nicht mehr vorhanden.');if(current()){await render();msg(isEvent?'Termin gelöscht.':table==='messages'?'Nachricht gelöscht.':table==='training_plans'?'Trainingsplan gelöscht.':table==='fine_catalog'?'Strafenkatalog-Eintrag gelöscht.':table==='cash_entries'?'Buchung gelöscht.':table==='matches'?'Spieltag gelöscht.':'Übung gelöscht.')}}finally{del.disabled=false}});}
 }
@@ -1532,7 +1585,6 @@ render=async function(){
  const id=team.id,m=mode,p=$('panel');
  if(id!==team?.id||m!==mode)return;
  if(['cash_entries','fine_catalog','attendance','stats','members'].includes(m)&&role!=='owner'){p.replaceChildren(el('p','Nur der Haupttrainer hat Zugriff.'));return}
- if(m==='pitch'&&!canEdit('lineups')){mode='lineups';return v2render()}
  if(m==='members'){showInviteForm(p,id);return}
  if(m==='stats'){p.replaceChildren(el('h2','Trainingsbeteiligung'));const [ps,es,as]=await Promise.all(['players','events','attendance'].map(async t=>check(await db.from(t).select('*').eq('team_id',id))));const ids=new Set(es.filter(e=>e.kind==='training'&&new Date(e.starts_at)<=new Date()).map(e=>e.id));for(const player of ps.filter(p=>!p.archived)){const a=as.filter(r=>r.player_id===player.id&&ids.has(r.event_id)&&r.status!=='unknown');p.append(el('article',player.name+' · '+(a.length?Math.round(100*a.filter(r=>r.status==='yes').length/a.length)+' % Zusagen':'Keine Rückmeldungen')+' · '+a.length+' erfasste Termine'))}return}
  return v2render();
@@ -1552,29 +1604,445 @@ const nav=$('nav');const overview=[...nav.children].find(b=>b.textContent==='Üb
 configs.matches=['Spieltage',[['opponent','Gegner'],['starts_at','Anstoß','datetime-local'],['goals_for','Eigene Tore','number'],['goals_against','Gegentore','number']]];
 configs.exercise_library=['Übungsbibliothek',[['title','Übung'],['description','Beschreibung','textarea'],['duration','Dauer in Minuten','number']]];
 const v4render=render;
-render=async function(){if(team&&['matches','exercise_library'].includes(mode)){const p=$('panel'),id=team.id,m=mode;p.replaceChildren(el('h2',configs[m][0]));const rows=check(await db.from(m).select('*').eq('team_id',id));if(team?.id!==id||mode!==m)return;for(const r of rows){const card=el('article',m==='matches'?r.opponent+' · '+new Date(r.starts_at).toLocaleString('de-DE')+' · '+(r.goals_for===null?'Offen':r.goals_for+':'+r.goals_against):r.title+' · '+r.duration+' Min. · '+r.description);p.append(card);addContentActions(card,r,m,id);}const member=team.owner_id===user.id?'owner':check(await db.from('team_members').select('role').eq('team_id',id).eq('user_id',user.id).maybeSingle())?.role;if(!['owner','coach'].includes(member))return;const form=document.createElement('form'),fields={};for(const [k,label,type] of configs[m][1]){const l=el('label',label),i=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.required=!k.startsWith('goals_');if(type==='number'){i.min=k==='duration'?1:0;i.step=1}l.append(i);form.append(l);fields[k]=i}const b=el('button','Speichern');b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();act(async()=>{const data={team_id:id};for(const [k,i] of Object.entries(fields))data[k]=i.type==='number'?(i.value===''?null:Number(i.value)):i.type==='datetime-local'?new Date(i.value).toISOString():i.value.trim();if(m==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error('Bitte beide Ergebnisse eingeben oder beide leer lassen.');check(await db.from(m).insert(data));await render()})()};p.append(form);return}await v4render()};
+render=async function(){if(team&&mode==='exercise_library'){const p=$('panel'),id=team.id,m=mode;p.replaceChildren(el('h2',configs[m][0]));const rows=check(await db.from(m).select('*').eq('team_id',id));if(team?.id!==id||mode!==m)return;for(const r of rows){const card=el('article',r.title+' · '+r.duration+' Min. · '+r.description);p.append(card);addContentActions(card,r,m,id);}const member=team.owner_id===user.id?'owner':check(await db.from('team_members').select('role').eq('team_id',id).eq('user_id',user.id).maybeSingle())?.role;if(!['owner','coach'].includes(member))return;const form=document.createElement('form'),fields={};for(const [k,label,type] of configs[m][1]){const l=el('label',label),i=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.required=!k.startsWith('goals_');if(type==='number'){i.min=k==='duration'?1:0;i.step=1}l.append(i);form.append(l);fields[k]=i}const b=el('button','Speichern');b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();act(async()=>{const data={team_id:id};for(const [k,i] of Object.entries(fields))data[k]=i.type==='number'?(i.value===''?null:Number(i.value)):i.type==='datetime-local'?new Date(i.value).toISOString():i.value.trim();if(m==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error('Bitte beide Ergebnisse eingeben oder beide leer lassen.');check(await db.from(m).insert(data));await render()})()};p.append(form);return}await v4render()};
 for(const [k,t] of [['matches','⚽ Spieltage'],['exercise_library','📋 Übungen']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 
 
-const v5render=render;
-render=async function(){
-if(!team||!['matchstats','dragpitch'].includes(mode))return v5render();
-const id=team.id,m=mode,p=$('panel');p.replaceChildren(el('h2',m==='matchstats'?'Spielerstatistik':'Flexible Taktiktafel'));
-const get=async t=>check(await db.from(t).select('*').eq('team_id',id));
-const [ps,ms,rs]=await Promise.all([get('players'),get('matches'),get('match_player_stats')]);
-if(team?.id!==id||mode!==m)return;
-const editable=team.owner_id===user.id||check(await db.from('team_members').select('role').eq('team_id',id).eq('user_id',user.id).maybeSingle())?.role==='coach';
-if(m==='matchstats'){
-for(const a of ps){const rows=rs.filter(r=>r.player_id===a.id);p.append(el('article',a.name+' · '+rows.reduce((s,r)=>s+r.goals,0)+' Tore · '+rows.reduce((s,r)=>s+r.assists,0)+' Vorlagen · '+rows.reduce((s,r)=>s+r.minutes,0)+' Min.'))}
-if(!editable||!ms.length||!ps.length)return;
-const form=document.createElement('form'),select=(rows,label)=>{const l=el('label',label),s=document.createElement('select');for(const r of rows){const o=el('option',r.name||r.opponent+' · '+new Date(r.starts_at).toLocaleDateString('de-DE'));o.value=r.id;s.append(o)}l.append(s);form.append(l);return s},match=select(ms,'Spieltag'),player=select(ps,'Spieler'),fields={};
-for(const [k,t] of [['goals','Tore'],['assists','Vorlagen'],['minutes','Minuten']]){const l=el('label',t),i=document.createElement('input');i.type='number';i.min=0;i.max=k==='minutes'?150:999;i.required=true;l.append(i);form.append(l);fields[k]=i}
-const fill=()=>{const r=rs.find(r=>r.match_id===match.value&&r.player_id===player.value);for(const k in fields)fields[k].value=r?.[k]??0};match.onchange=player.onchange=fill;fill();const b=el('button','Statistik speichern');b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();act(async()=>{check(await db.from('match_player_stats').upsert({team_id:id,match_id:match.value,player_id:player.value,...Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,Number(i.value)]))},{onConflict:'match_id,player_id'}));await render()})()};const removeStat=el('button','Ausgewählte Spielerstatistik löschen');removeStat.type='button';removeStat.className='cb-content-delete';const uid=user.id,valid=()=>user?.id===uid&&team?.id===id&&mode===m&&form.isConnected;const sync=()=>{fill();removeStat.disabled=!rs.some(r=>r.match_id===match.value&&r.player_id===player.value)};match.onchange=player.onchange=sync;sync();removeStat.onclick=act(async()=>{if(!valid()||removeStat.disabled)return;const mid=match.value,pid=player.value;const selected=rs.find(r=>r.match_id===mid&&r.player_id===pid);if(!selected||!confirm('Statistik von '+player.selectedOptions[0].textContent+' für '+match.selectedOptions[0].textContent+' endgültig löschen?'))return;removeStat.disabled=true;try{const rows=check(await db.from('match_player_stats').delete().eq('team_id',id).eq('match_id',mid).eq('player_id',pid).select('match_id'));if(rows.length!==1)throw Error('Löschung nicht erlaubt oder Statistik nicht vorhanden.');if(valid()){await render();msg('Spielerstatistik gelöscht.')}}finally{if(valid())sync()}});form.append(removeStat);p.append(form);return}
-if(!editable){p.append(el('p','Nur Trainer können die Taktiktafel bearbeiten.'));return}
-const pitch=el('div','');pitch.className='dragfield';const positions={},drawers={};ps.filter(a=>!a.archived).slice(0,11).forEach((a,i)=>{const b=el('button',a.name);b.type='button';const pos=positions[a.id]={name:a.name,x:20+(i%3)*30,y:12+Math.floor(i/3)*24};const draw=()=>{b.style.left=pos.x+'%';b.style.top=pos.y+'%'};drawers[a.id]=draw;draw();b.onpointerdown=e=>{b.setPointerCapture(e.pointerId)};b.onpointermove=e=>{if(!b.hasPointerCapture(e.pointerId))return;const r=pitch.getBoundingClientRect();pos.x=Math.max(10,Math.min(90,(e.clientX-r.left)/r.width*100));pos.y=Math.max(6,Math.min(94,(e.clientY-r.top)/r.height*100));draw()};pitch.append(b)});const name=document.createElement('input');name.placeholder='Name der Aufstellung';const save=el('button','Taktik speichern');save.onclick=act(async()=>{if(save.disabled||!valid())return;const title=name.value.trim();if(!title)throw Error('Name fehlt');const snapshot=JSON.parse(JSON.stringify(positions));save.disabled=true;try{const same=r=>r.title===title&&Object.keys(r.positions||{}).length===Object.keys(snapshot).length&&Object.entries(snapshot).every(([k,v])=>r.positions?.[k]?.x===v.x&&r.positions?.[k]?.y===v.y&&r.positions?.[k]?.name===v.name);const existing=check(await db.from('lineups').select('id,title,positions').eq('team_id',id).eq('title',title));if(existing.some(same)){msg('Diese Taktik ist bereits gespeichert.');return}if(!valid())return;check(await db.from('lineups').insert({team_id:id,title,formation:'4-4-2',positions:snapshot}));if(valid()){await render();msg('Taktik gespeichert.')}}finally{save.disabled=false}});const saved=check(await db.from('lineups').select('*').eq('team_id',id));const load=document.createElement('select');load.append(el('option','Gespeicherte Taktik laden'));for(const r of saved.filter(r=>Object.values(r.positions||{}).some(v=>v&&typeof v==='object'&&Number.isFinite(v.x)))){const o=el('option',r.title);o.value=r.id;load.append(o)}load.onchange=()=>{const r=saved.find(x=>x.id===load.value);if(!r)return;name.value=r.title;for(const [k,v] of Object.entries(r.positions||{})){if(positions[k]&&Number.isFinite(v.x)&&Number.isFinite(v.y)){positions[k].x=Math.max(10,Math.min(90,v.x));positions[k].y=Math.max(6,Math.min(94,v.y));drawers[k]()}}};const uid=user.id,valid=()=>user?.id===uid&&team?.id===id&&mode==='dragpitch'&&load.isConnected&&canEdit('lineups');const overwrite=el('button','Geladene Taktik aktualisieren'),remove=el('button','Geladene Taktik löschen');remove.className='cb-content-delete';overwrite.disabled=remove.disabled=true;const originalLoad=load.onchange;load.onchange=()=>{for(const [j,k] of Object.keys(positions).entries()){positions[k].x=20+(j%3)*30;positions[k].y=12+Math.floor(j/3)*24;drawers[k]()}originalLoad();const selected=saved.find(x=>x.id===load.value);remove.disabled=!selected;overwrite.disabled=!selected||Object.keys(selected.positions||{}).some(k=>!positions[k])||Object.keys(positions).some(k=>!selected.positions?.[k]||!Number.isFinite(selected.positions[k].x)||!Number.isFinite(selected.positions[k].y));};save.textContent='Als neue Taktik speichern';overwrite.onclick=act(async()=>{if(!valid()||overwrite.disabled)return;const selected=saved.find(x=>x.id===load.value);if(!selected||!name.value.trim())throw Error('Taktik und Name erforderlich');if(!confirm('Geladene Taktik „'+selected.title+'“ überschreiben?'))return;overwrite.disabled=true;try{const rows=check(await db.from('lineups').update({title:name.value.trim(),positions}).eq('id',selected.id).eq('team_id',id).select('id'));if(rows.length!==1)throw Error('Aktualisierung nicht erlaubt oder Taktik nicht vorhanden.');if(valid()){await render();msg('Taktik aktualisiert.')}}finally{if(valid())load.onchange()}});remove.onclick=act(async()=>{if(!valid()||remove.disabled)return;const selected=saved.find(x=>x.id===load.value);if(!selected||!confirm('Taktik „'+selected.title+'“ endgültig löschen?'))return;remove.disabled=true;try{const rows=check(await db.from('lineups').delete().eq('id',selected.id).eq('team_id',id).select('id'));if(rows.length!==1)throw Error('Löschung nicht erlaubt oder Taktik nicht vorhanden.');if(valid()){await render();msg('Taktik gelöscht.')}}finally{if(valid())remove.disabled=false}});p.append(el('p','Spieler mit dem Finger verschieben. Bis zu elf aktive Spieler.'),load,pitch,name,save,overwrite,remove,el('p','Aktualisieren ist nur möglich, wenn die gespeicherten Spieler mit der aktuellen Taktiktafel übereinstimmen. Sonst als neue Taktik speichern.'))
-};
 for(const [k,t] of [['matchstats','📊 Spielwerte'],['dragpitch','⚽ Freie Taktik']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 
+
+// Match records, player stats and saved boards remain separate from calendar RSVPs.
+const sportTitles={matches:'Spieltage',matchstats:'Spielwerte',lineups:'Aufstellungen',pitch:'Taktiktafel',dragpitch:'Freie Taktik'};
+let sportTarget=null;
+function sportsJump(ctx,dest,values={}){
+  return act(async()=>{
+    if(!ctx.current())return;
+    sportTarget={tid:ctx.tid,uid:ctx.uid,dest,...values};
+    mode=dest;await render();
+  });
+}
+async function sportScreen(){
+  const panel=$('panel'),page=mode,tid=team.id,uid=user.id,head=el('div',''),note=el('p','Wird geladen …');
+  const target=sportTarget?.dest===page&&sportTarget.tid===tid&&sportTarget.uid===uid?sportTarget:{};
+  sportTarget=null;
+  head.className='planning-head';head.append(el('h2',sportTitles[page]));
+  note.className='sport-note';note.setAttribute('role','status');
+  panel.replaceChildren(head,note);
+  const current=()=>team?.id===tid&&user?.id===uid&&mode===page&&panel.contains(head);
+  const edit=()=>current()&&(team.owner_id===uid||role==='coach');
+  const ctx={panel,head,note,page,tid,uid,target,current,edit};
+  const read=(table,fields,first='id',last='id')=>{
+    let q=db.from(table).select(fields).eq('team_id',tid).order(first);
+    if(first!==last)q=q.order(last);
+    return squadPages(q,current);
+  };
+  const matches=()=>read('matches','id,opponent,starts_at,goals_for,goals_against','starts_at');
+  const players=()=>read('players','id,name,position,shirt_number,archived','name');
+  try{
+    if(page==='matches'){
+      const rows=await matches();
+      if(current())matchList(ctx,rows);
+    }else if(page==='matchstats'){
+      const [games,roster,records]=await Promise.all([matches(),players(),read('match_player_stats','match_id,player_id,minutes,goals,assists','match_id','player_id')]);
+      if(current())statList(ctx,games,roster,records);
+    }else{
+      const [saved,roster]=await Promise.all([read('lineups','id,title,formation,positions','title'),players()]);
+      if(!current())return;
+      const active=roster.filter(r=>!r.archived);
+      if(page==='lineups')lineupList(ctx,saved,active);
+      else if(edit())boardEditor(ctx,saved,active);
+    }
+  }catch{
+    if(current()){
+      note.textContent=sportTitles[page]+' konnten nicht geladen werden.';
+      panel.append(squadButton('Erneut versuchen','secondary',sportsJump(ctx,page,target)));
+    }
+  }
+}
+function gameWhen(row){
+  return new Date(row.starts_at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+' Uhr';
+}
+function resultOf(row){
+  if(row.goals_for==null||row.goals_against==null)return 'Offen';
+  return row.goals_for===row.goals_against?'Remis':row.goals_for>row.goals_against?'Sieg':'Niederlage';
+}
+function sportNumber(value,max=2147483647){
+  const s=value.trim();
+  if(!/^\d+$/.test(s)||Number(s)>max)throw Error(max===150?'Bitte gib 0 bis 150 Minuten ein.':'Bitte verwende ganze Zahlen ab 0.');
+  return Number(s);
+}
+function gameEditor(ctx,row){
+  const editor=plannerDialog(ctx,row?'Spieltag bearbeiten':'Spieltag anlegen');if(!editor)return;
+  const {field,hint,open}=editor;
+  const opponent=field('opponent','Gegner',row?.opponent,'text',true);
+  const initial=row?localMinute(new Date(row.starts_at)):'';
+  const date=field('starts_at','Anstoß',initial,'datetime-local',true);
+  hint('Das Ergebnis gilt aus Sicht von '+team.name+'. Lass beide Felder leer, solange es offen ist.');
+  const left=field('goals_for','Eigene Tore',row?.goals_for??'','number');
+  const right=field('goals_against','Gegentore',row?.goals_against??'','number');
+  for(const f of [left,right]){f.min=0;f.step=1;f.inputMode='numeric'}
+  if(!row)hint('Dieser Spieltag dient der Statistik. Für Zu- und Absagen brauchst du einen Kalendertermin.');
+  open('matches',row,()=>{
+    const name=opponent.value.trim(),when=new Date(date.value);
+    if(!name)throw Error('Bitte gib den Gegner ein.');
+    if(!Number.isFinite(when.getTime())||localMinute(when)!==date.value)throw Error('Bitte prüfe den Anstoß.');
+    const a=left.value.trim(),b=right.value.trim();
+    if(!!a!==!!b)throw Error('Bitte beide Torzahlen eingeben oder beide leer lassen.');
+    return {opponent:name,starts_at:row&&date.value===initial?row.starts_at:when.toISOString(),
+      goals_for:a?sportNumber(a):null,goals_against:b?sportNumber(b):null};
+  });
+}
+function matchList(ctx,games){
+  const {panel,note,head,edit,tid}=ctx;
+  if(edit())head.append(squadButton('+ Spieltag','',()=>gameEditor(ctx)));
+  if(!games.length){note.textContent='Noch keine Spieltage für diese Mannschaft.';return}
+  const now=Date.now(),upcoming=games.filter(r=>Date.parse(r.starts_at)>=now),past=games.filter(r=>Date.parse(r.starts_at)<now);
+  const counts={Sieg:0,Remis:0,Niederlage:0,Offen:0};
+  for(const game of games)counts[resultOf(game)]++;
+  note.textContent='Bilanz der eingetragenen Ergebnisse';
+  const totals=el('div','');totals.className='player-stats match-totals';
+  for(const [key,plural] of [['Sieg','Siege'],['Remis','Remis'],['Niederlage','Niederlagen']]){
+    const cell=el('span','');cell.append(el('strong',String(counts[key])),el('small',counts[key]===1?key:plural));totals.append(cell);
+  }
+  panel.append(totals);
+  for(const [label,rows,direction] of [['Kommend',upcoming,1],['Vergangen',past,-1]]){
+    if(!rows.length)continue;
+    panel.append(el('h3',label+' · '+rows.length));
+    for(const row of rows.sort((a,b)=>direction*(Date.parse(a.starts_at)-Date.parse(b.starts_at)))){
+      const card=el('article',''),top=el('div',''),text=el('div',''),result=resultOf(row);
+      card.className='fixture';top.className='fixture-head';
+      text.append(el('small',gameWhen(row)),el('h3','Gegen '+row.opponent));
+      const score=el('div','');score.className='fixture-score '+result;
+      if(result!=='Offen')score.append(el('strong',row.goals_for+' : '+row.goals_against));
+      score.append(el('small',result));top.append(text,score);card.append(top);
+      const buttons=el('div','');buttons.className='planning-buttons';
+      buttons.append(squadButton('Spielwerte','',sportsJump(ctx,'matchstats',{game:row.id})));
+      if(edit()){
+        buttons.append(squadButton('Aufstellen','',sportsJump(ctx,'pitch',{title:'Gegen '+row.opponent+' · '+gameWhen(row)})));
+        const tools=el('details','');tools.className='planning-tools';
+        tools.append(el('summary','Spieltag verwalten'));
+        addContentActions(tools,row,'matches',tid,true);
+        card.append(buttons,squadButton('Ergebnis & Anstoß','game-edit',()=>gameEditor(ctx,row)),tools);
+      }else card.append(buttons);
+      panel.append(card);
+    }
+  }
+}
+function statList(ctx,games,roster,records){
+  const {panel,note,target,edit}=ctx;
+  const game=planSelect('Spieltag',[['','Alle Spieltage'],...games.sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at))
+    .map(g=>[g.id,g.opponent+' · '+gameWhen(g)])]);
+  if(games.some(g=>g.id===target.game))game.value=target.game;
+  const sort=planSelect('Sortieren nach',[['goals','Tore'],['assists','Vorlagen'],['minutes','Minuten'],['name','Name']]);
+  if(target.sort)sort.value=target.sort;
+  const list=el('div',''),label=el('label','Sortieren nach');label.className='stat-sort';label.append(sort);
+  panel.append(game,label,list);
+  const draw=()=>{
+    const match=games.find(g=>g.id===game.value);
+    const sums=new Map();
+    for(const r of records){
+      if(match&&r.match_id!==match.id)continue;
+      const total=sums.get(r.player_id)||{goals:0,assists:0,minutes:0};
+      for(const k of Object.keys(total))total[k]+=r[k]??0;
+      sums.set(r.player_id,total);
+    }
+    const players=roster.filter(p=>!p.archived||sums.has(p.id));
+    const byName=(a,b)=>a.name.localeCompare(b.name,'de');
+    players.sort((a,b)=>sort.value==='name'?byName(a,b):
+      ((sums.get(b.id)?.[sort.value]??-1)-(sums.get(a.id)?.[sort.value]??-1))||byName(a,b));
+    note.textContent=!games.length?'Noch keine Spieltage.':!players.length?'Keine Spieler im Kader.':
+      match&&edit()?'Tippe auf einen Spieler, um seine Werte zu bearbeiten.':
+      !match&&edit()?'Wähle einen Spieltag, um Werte einzutragen.':'Ein Strich bedeutet, dass noch keine Werte erfasst wurden.';
+    list.replaceChildren();
+    const header=el('div','');header.className='stat-line stat-head';
+    for(const title of ['Spieler','Tore','Vorl.','Min.'])header.append(el('span',title));
+    list.append(header);
+    for(const p of players){
+      const data=sums.get(p.id);
+      const row=match&&edit()?squadButton('','',()=>statEditor(ctx,match,p,data,sort.value)):el('div','');
+      row.className='stat-line';row.append(el('strong',p.name+(p.shirt_number==null?'':' · '+p.shirt_number)+(p.archived?' (Archiv)':'')));
+      for(const key of ['goals','assists','minutes'])row.append(el('span',String(data?.[key]??'–')));
+      list.append(row);
+    }
+  };
+  game.onchange=sort.onchange=draw;draw();
+  panel.append(squadButton('Zu den Spieltagen','agenda-more',sportsJump(ctx,'matches')));
+}
+function statEditor(ctx,game,player,previous,sort){
+  const edit=plannerDialog(ctx,playerLabel(player));if(!edit)return;
+  const {tid,uid}=ctx;
+  edit.hint('Gegen '+game.opponent+' · '+gameWhen(game));
+  const fields={};
+  for(const [key,label] of [['goals','Tore'],['assists','Vorlagen'],['minutes','Minuten (0–150)']]){
+    const input=edit.field(key,label,String(previous?.[key]??0),'number',true);
+    input.min=0;input.step=1;input.inputMode='numeric';if(key==='minutes')input.max=150;
+    fields[key]=input;
+  }
+  const key={team_id:tid,match_id:game.id,player_id:player.id};
+  const write=async(data,remove=false)=>{
+    const table=db.from('match_player_stats');
+    let q;
+    if(previous){
+      q=remove?table.delete():table.update(data);
+      for(const [k,v] of Object.entries({...key,...previous}))q=q.eq(k,v);
+    }else q=table.insert({...key,...data});
+    const result=check(await q.select('match_id,player_id'));
+    if(result.length!==1||result[0].match_id!==game.id||result[0].player_id!==player.id)throw Error();
+    if(edit.current())sportTarget={tid,uid,dest:'matchstats',game:game.id,sort};
+  };
+  if(previous){
+    const del=squadButton('Spielwerte löschen','cb-content-delete',async()=>{
+      if(del.disabled||edit.save.disabled||!edit.current()||!confirm('Werte von '+player.name+' gegen '+game.opponent+' am '+gameWhen(game)+' endgültig löschen?'))return;
+      del.disabled=edit.save.disabled=true;
+      try{
+        if(!await confirmCoach(tid,uid)||!edit.current())throw Error();
+        await write(null,true);
+        if(edit.current()){$('quickDialog').close();msg('Spielwerte gelöscht.');await render()}
+      }catch{if(edit.current())edit.error.textContent='Löschen nicht bestätigt. Bitte lade die Spielwerte neu.'}
+      finally{edit.save.disabled=del.disabled=false}
+    });
+    edit.form.append(del);
+  }
+  edit.open('matchstats',null,()=>({goals:sportNumber(fields.goals.value),assists:sportNumber(fields.assists.value),minutes:sportNumber(fields.minutes.value,150)}),write);
+}
+const systems=['4-4-2','4-3-3','4-2-3-1','3-5-2'];
+function formationSlots(formation){
+  const rows=formation.split('-').map(Number).reverse().concat(1);
+  return rows.flatMap((n,i)=>Array.from({length:n},(_,j)=>({
+    role:i===rows.length-1?'Tor':i===rows.length-2?'Abwehr':i===0?'Angriff':'Mittelfeld',
+    x:100*(j+0.5)/n,y:10+80*i/(rows.length-1),id:null
+  })));
+}
+const within=(v,min,max)=>Math.min(max,Math.max(min,v));
+function lineupData(row,roster){
+  const formation=systems.includes(row.formation)?row.formation:systems[0];
+  const slots=formationSlots(formation),entries=Object.entries(row.positions||{});
+  const names=[],used=new Set();
+  let complete=formation===row.formation&&entries.length<=11&&!Array.isArray(row.positions);
+  for(const [key,value] of entries){
+    const text=typeof value==='string'?value:value?.name;
+    if(!text||text==='–'||text==='-')continue;
+    names.push(text);
+    const coordinate=Number.isFinite(value?.x)&&Number.isFinite(value?.y);
+    const found=coordinate?roster.filter(p=>p.id===key):roster.filter(p=>p.name===text);
+    const idx=coordinate?(Number.isInteger(value.slot)?value.slot:slots.findIndex(s=>!s.id)):Number(key);
+    const slot=slots[idx];
+    if(found.length!==1||!slot||slot.id||used.has(found[0].id)){complete=false;continue}
+    slot.id=found[0].id;used.add(slot.id);
+    if(coordinate){slot.x=within(value.x,10,90);slot.y=within(value.y,7,93)}
+  }
+  return {slots,formation,complete:complete&&names.length>0&&names.length===used.size,names};
+}
+function fieldBase(){
+  const field=el('div','');field.className='soccer-board';
+  for(const name of ['halfway','centre-circle','area-top','area-bottom']){
+    const line=el('span','');line.className=name;line.setAttribute('aria-hidden','true');field.append(line);
+  }
+  return field;
+}
+function pinAt(pin,slot){
+  pin.style.left=slot.x+'%';pin.style.top=slot.y+'%';
+}
+function positionPin(slot,player,action){
+  const pin=action?squadButton('','',action):el('span','');
+  pin.className='field-pin'+(player?' filled':' empty')+(slot.role==='Tor'?' keeper':'');
+  const number=player?String(player.shirt_number??player.name.trim().slice(0,2).toLocaleUpperCase('de-DE')):'+';
+  pin.append(el('strong',number),el('small',player?.name||slot.role));
+  pin.setAttribute('aria-label',slot.role+' · '+(player?playerLabel(player):'Spieler auswählen'));
+  pinAt(pin,slot);return pin;
+}
+function manualLineup(ctx){
+  const editor=plannerDialog(ctx,'Aufstellung als Liste');
+  if(!editor)return;
+  const name=editor.field('title','Name der Aufstellung','','text',true);
+  const shape=editor.field('formation','Formation',systems[0],planSelect('Formation',systems.map(s=>[s,s])));
+  const names=editor.field('positions','Spieler und Positionen, eine Zeile pro Spieler','','textarea',true);
+  names.rows=6;
+  editor.hint('Für die geschlossene Beta bitte nur erfundene Namen verwenden. Die Liste ist für dein Team sichtbar.');
+  editor.open('lineups',null,()=>{
+    const positions=names.value.split('\n').map(line=>line.trim()).filter(Boolean);
+    if(!name.value.trim()||!positions.length)throw Error('Bitte ergänze Titel und Aufstellung.');
+    return {title:name.value.trim(),formation:shape.value,positions};
+  });
+}
+function lineupList(ctx,saved,roster){
+  const {panel,head,note,edit}=ctx;
+  if(edit())head.append(squadButton('+ Aufstellung','',sportsJump(ctx,'pitch')));
+  note.textContent=saved.length?(saved.length===1?'1 Aufstellung':saved.length+' Aufstellungen'):'Noch keine gespeicherten Aufstellungen.';
+  if(edit())panel.append(squadButton('Als Textliste anlegen','agenda-more',()=>manualLineup(ctx)));
+  for(const row of saved){
+    const card=el('article',''),layout=lineupData(row,roster),details=el('details','');
+    card.className='lineup-card';details.className='plan-detail';
+    card.append(el('small',row.formation+' · '+layout.names.length+' Spieler'),el('h3',row.title));
+    details.append(el('summary','Aufstellung ansehen'));
+    if(layout.complete){
+      const field=fieldBase();
+      for(const slot of layout.slots.filter(s=>s.id))field.append(positionPin(slot,roster.find(p=>p.id===slot.id)));
+      details.append(field);
+    }
+    details.append(el('p',layout.names.join(' · ')||'Keine Namen hinterlegt.'));card.append(details);
+    if(edit()){
+      if(layout.complete)card.append(squadButton('Aufstellung öffnen','agenda-more',sportsJump(ctx,'dragpitch',{lineup:row.id})));
+      else if(!Array.isArray(row.positions))card.append(el('p','Einige Positionen lassen sich dem aktiven Kader nicht eindeutig zuordnen. Diese Aufstellung bleibt lesbar.'));
+      const tools=el('details','');tools.className='planning-tools';tools.append(el('summary','Aufstellung verwalten'));
+      addContentActions(tools,row,'lineups',ctx.tid,true);card.append(tools);
+    }
+    panel.append(card);
+  }
+}
+function boardEditor(ctx,saved,roster){
+  const {panel,head,note,tid,uid,target,edit}=ctx;
+  const available=saved.map(row=>({row,layout:lineupData(row,roster)})).filter(item=>item.layout.complete);
+  const options=planSelect('Aufstellung laden',[['','Neue Aufstellung'],...available.map(({row})=>[row.id,row.title+' · '+row.formation])]);
+  const formation=planSelect('Formation',systems.map(f=>[f,f]));
+  const name=el('input','');name.placeholder='Name der Aufstellung';name.setAttribute('aria-label',name.placeholder);
+  name.value=target.title||'';
+  const field=fieldBase(),count=el('p',''),issue=el('p',''),controls=el('div','');
+  issue.setAttribute('role','alert');issue.className='board-issue';
+  count.className='board-count';count.setAttribute('role','status');controls.className='board-controls';
+  const reset=squadButton('Ausrichten','agenda-more',()=>align());
+  controls.append(formation,reset);
+  const save=squadButton('Als neue Aufstellung speichern','',()=>persist(false));
+  const update=squadButton('Änderungen speichern','',()=>persist(true));
+  let slots,loaded,busy=false,changed=false;
+  const byId=new Map(roster.map(p=>[p.id,p]));
+  head.append(squadButton('Gespeicherte','agenda-more',()=>{
+    if(!busy&&(!changed||confirm('Ungespeicherte Änderungen verwerfen?')))return sportsJump(ctx,'lineups')();
+  }));
+  if(!roster.length){
+    note.textContent='Füge zuerst aktive Spieler zum Kader hinzu.';
+    panel.append(squadButton('Kader öffnen','',sportsJump(ctx,'players')));return;
+  }
+  note.textContent='Tippe auf eine Position, um Spieler auszuwählen oder zu tauschen. Ziehe sie mit dem Finger an ihren Platz.';
+  if(target.title)note.textContent+=' Der Spieltag ist als Name vorgeschlagen. Die Aufstellung wird separat gespeichert.';
+  function draw(){
+    field.replaceChildren(...Array.from(field.children).slice(0,4));
+    slots.forEach((slot,index)=>{
+      const pin=positionPin(slot,byId.get(slot.id),()=>{if(!busy&&edit())choose(index)});
+      if(slot.id)enableMove(pin,slot);
+      field.append(pin);
+    });
+    count.textContent=slots.filter(s=>s.id).length+' / 11 besetzt · '+roster.length+' im Kader';
+    update.hidden=!loaded;save.className=loaded?'agenda-more':'';
+  }
+  function align(){
+    if(busy||!edit())return;
+    slots=formationSlots(formation.value).map((s,i)=>({...s,id:slots[i].id}));
+    changed=true;draw();
+  }
+  function load(id){
+    const selected=available.find(v=>v.row.id===id);
+    loaded=selected?.row;options.value=loaded?.id||'';
+    formation.value=selected?.layout.formation||systems[0];
+    slots=selected?selected.layout.slots.map(s=>({...s})):formationSlots(formation.value);
+    name.value=loaded?.title||target.title||'';issue.textContent='';changed=false;
+    draw();
+  }
+  function choose(index){
+    const dialog=$('quickDialog'),slot=slots[index];
+    if(dialog.open)return;
+    const title=el('h2',slot.role),search=el('input',''),list=el('div','');
+    title.id='quickTitle';list.className='pick-list';search.type='search';search.placeholder='Name, Nummer oder Position';
+    search.setAttribute('aria-label','Spieler suchen');
+    const pick=id=>{
+      if(!edit()||busy||!dialog.open||!dialog.contains(list)||slots[index]!==slot)return;
+      const old=id?slots.find(s=>s.id===id):null;
+      if(old&&old!==slot)old.id=slot.id;
+      slot.id=id;changed=true;dialog.close();draw();
+    };
+    const searchPlayers=()=>{
+      list.replaceChildren();
+      for(const p of roster){
+        if(!squadText([p.name,p.shirt_number,p.position].join(' ')).includes(squadText(search.value)))continue;
+        const onField=slots.some(s=>s.id===p.id);
+        const button=squadButton('','pick-player',()=>pick(p.id));
+        const state=slot.id===p.id?'Ausgewählt':onField?(slot.id?'Tauschen':'Verschieben'):p.position||'Auswählen';
+        button.append(jersey(p.shirt_number),el('strong',p.name),el('small',state));
+        button.disabled=slot.id===p.id;list.append(button);
+      }
+      if(!list.children.length)list.append(el('p','Keine passenden Spieler.'));
+    };
+    search.oninput=searchPlayers;searchPlayers();
+    dialog.oncancel=null;dialog.replaceChildren(title,search);
+    if(slot.id)dialog.append(squadButton('Position freigeben','secondary',()=>pick(null)));
+    dialog.append(list,squadButton('Schließen','secondary',()=>dialog.close()));
+    dialog.showModal();dialog.scrollTop=0;
+  }
+  function enableMove(pin,slot){
+    let drag=null,suppress=false;
+    const tap=pin.onclick;
+    pin.onclick=e=>{if(suppress&&e?.detail!==0){suppress=false;return}tap()};
+    function place(x,y){
+      if(!edit()||busy)return;
+      slot.x=within(x,10,90);slot.y=within(y,7,93);pinAt(pin,slot);changed=true;
+    }
+    pin.onpointerdown=e=>{
+      if(busy||!edit()||e.isPrimary===false||e.button!==0)return;
+      suppress=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:slot.x,sy:slot.y};
+      pin.setPointerCapture(e.pointerId);
+    };
+    pin.onpointermove=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!suppress&&Math.hypot(dx,dy)<5)return;
+      const box=field.getBoundingClientRect();if(!box.width||!box.height)return;
+      suppress=true;place(drag.sx+100*dx/box.width,drag.sy+100*dy/box.height);
+    };
+    pin.onpointerup=pin.onpointercancel=pin.onlostpointercapture=()=>{drag=null};
+    pin.onkeydown=e=>{
+      const delta={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key];
+      if(delta){e.preventDefault();place(slot.x+delta[0],slot.y+delta[1])}
+    };
+  }
+  async function persist(overwrite){
+    if(busy||!edit()||(overwrite&&!loaded))return;
+    const title=name.value.trim();
+    if(!title){issue.textContent='Gib der Aufstellung einen Namen.';name.focus();return}
+    const chosen=slots.filter(s=>s.id);
+    if(!chosen.length){issue.textContent='Besetze mindestens eine Position.';return}
+    if(navigator.onLine===false){issue.textContent='Du bist offline. Deine Aufstellung bleibt hier geöffnet.';return}
+    if(overwrite&&!confirm('Aufstellung „'+loaded.title+'“ aktualisieren?'))return;
+    const positions={};
+    slots.forEach(({id,x,y},slot)=>{if(id)positions[id]={name:byId.get(id).name,x,y,slot}});
+    const draft={title,formation:formation.value,positions};
+    const same=(a,b)=>a.title===b.title&&a.formation===b.formation&&
+      Object.keys(a.positions||{}).length===Object.keys(b.positions||{}).length&&
+      Object.entries(b.positions||{}).every(([id,v])=>typeof v==='string'?a.positions?.[id]===v:
+        ['name','x','y','slot'].every(key=>a.positions?.[id]?.[key]===v[key]));
+    const lock=flag=>{busy=flag;for(const item of [save,update,options,name,formation,reset])item.disabled=flag};
+    lock(true);issue.textContent='Aufstellung wird geprüft …';
+    try{
+      if(!await confirmCoach(tid,uid)||!edit()){issue.textContent='Berechtigung oder Mannschaft hat sich geändert.';return}
+      const ids=Object.keys(positions);
+      const active=check(await db.from('players').select('id,name').eq('team_id',tid).eq('archived',false).in('id',ids));
+      if(!edit())return;
+      if(active.length!==ids.length||active.some(p=>p.name!==positions[p.id]?.name)){
+        issue.textContent='Der Kader hat sich geändert. Bitte öffne die Tafel erneut.';return
+      }
+      if(overwrite){
+        const fresh=check(await db.from('lineups').select('title,formation,positions').eq('team_id',tid).eq('id',loaded.id).maybeSingle());
+        if(!edit())return;
+        if(!fresh||!same(fresh,loaded)){issue.textContent='Aufstellung inzwischen geändert. Bitte lade sie erneut.';return}
+        const updated=check(await db.from('lineups').update(draft).eq('team_id',tid).eq('id',loaded.id).select('id'));
+        if(updated.length!==1||updated[0].id!==loaded.id)throw Error();
+      }else{
+        const found=check(await db.from('lineups').select('title,formation,positions').eq('team_id',tid).eq('title',title));
+        if(!edit())return;
+        if(found.some(r=>same(r,draft))){issue.textContent='Diese Aufstellung wurde bereits gespeichert.';return}
+        check(await db.from('lineups').insert({...draft,team_id:tid}));
+      }
+    }catch{issue.textContent='Speichern nicht bestätigt. Prüfe die Verbindung und die gespeicherten Aufstellungen.';return}
+    finally{lock(false)}
+    if(edit()){changed=false;msg('Aufstellung gespeichert.');mode='lineups';await render()}
+  }
+  name.oninput=()=>{changed=true};formation.onchange=align;
+  options.onchange=()=>{
+    if(changed&&!confirm('Ungespeicherte Änderungen verwerfen?')){options.value=loaded?.id||'';return}
+    load(options.value);
+  };
+  panel.append(options,name,controls,count,field,issue,update,save);
+  load(target.lineup);
+}
 
 const v6render=render;
 render=async function(){
@@ -1645,6 +2113,7 @@ help.onclick=()=>{
   const close=el('button','Schließen');close.onclick=()=>d.close();
   d.replaceChildren(title,el('p','Verwende ausschließlich erfundene Mannschafts- und Spielerdaten.'),
     el('h3','Mannschaft beitreten'),el('p','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink. Prüfe dein angemeldetes Konto und bestätige den Beitritt.'),
+    el('h3','Spieltag und Aufstellung'),el('p','Unter „Mehr“ → „Spieltage“ kannst du das Ergebnis und die Spielwerte erfassen. „Aufstellen“ öffnet die Taktiktafel. Tippe auf eine Position, um einen Spieler auszuwählen. Ziehe ihn an seinen Platz. Gespeicherte Aufstellungen sind für die Mannschaft sichtbar.'),
     el('h3','Training planen'),el('p','Unter „Training“ kannst du einen Plan aus eigenen Übungen und der Bibliothek zusammenstellen. „Training ansetzen“ öffnet einen Entwurf. Erst beim Speichern entsteht ein Termin mit einer Kopie des Ablaufs.'),
     el('h3','Kader'),el('p','Tippe auf einen Spieler, um seine Spielwerte zu sehen. Als Trainer kannst du das Profil bearbeiten oder archivieren. Im Spielerarchiv kannst du es wieder aufnehmen.'),
     el('h3','Termine und Spieltage'),el('p','Du kannst auf der Startseite und unter „Termine“ zu- oder absagen. Unter „Mehr“ findest du auch vergangene Termine. Spiele für die Statistik verwaltest du unter „Mehr“ und „Spieltage“. Schnellzugriffe erscheinen auf der Startseite für Haupt- und Co-Trainer.'),
@@ -1729,7 +2198,7 @@ async function startPasswordSetup(link){
 
 const inbox=el('button','🔔 Benachrichtigungen');inbox.onclick=act(async()=>{mode='inbox';await render()});
 const v8render=render;render=async function(){if(mode!=='inbox'||!team)return v8render();menu.hidden=true;const id=team.id,p=$('panel');p.replaceChildren(el('h2','Benachrichtigungen'));const [events,messages]=await Promise.all([db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(30),db.from('messages').select('id,body,created_at').eq('team_id',id).order('created_at',{ascending:false}).limit(30)]);if(team?.id!==id||mode!=='inbox'||!user)return;const upcoming=check(events),chat=check(messages);p.append(el('h3','Anstehende Termine'));for(const e of upcoming){const a=el('article','');a.className='notice-card';a.append(el('strong',(e.kind==='match'?'⚽ ': '📅 ')+e.title),el('p',new Date(e.starts_at).toLocaleString('de-DE')+' · '+(e.location||'Ort offen')));p.append(a)}if(!upcoming.length)p.append(el('p','Keine anstehenden Termine.'));p.append(el('h3','Teamnachrichten'));for(const m of chat){const a=el('article','');a.append(el('p',m.body),el('small',new Date(m.created_at).toLocaleString('de-DE')));p.append(a)}if(!chat.length)p.append(el('p','Keine Nachrichten.'));p.append(el('p','Diese Übersicht zeigt aktuelle Termine und Nachrichten. Unter „Mehr“ und „Push & Erinnerungen“ kannst du den Empfang auf diesem Gerät prüfen.'))};
-const version='0.9.15';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
+const version='0.9.16';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
 
 
 const prefKey=()=> 'coachbase-notices-'+user?.id;
@@ -1988,7 +2457,7 @@ function buildTeamMenu(){
   };
   menu.replaceChildren();
   const teamGroup=section('Mannschaft',[[inbox,'Benachrichtigungen'],['messages','Teamchat'],['responses','Rückmeldungen'],['members','Einladen'],['teamsettings','Team verwalten'],[calendarButton,'Kalender-Export']]);
-  const sports=section('Spielbetrieb',[['matches','Spieltage'],['matchstats','Spielwerte'],['lineups','Aufstellungen'],['exercise_library','Übungen'],['pitch','Taktiktafel'],['dragpitch','Freie Taktik']]);
+  const sports=section('Spielbetrieb',[['matches','Spieltage'],['matchstats','Spielwerte'],['lineups','Aufstellungen'],['exercise_library','Übungen'],['pitch','Taktiktafel']]);
   const manage=section('Verwaltung',[['attendance','Anwesenheit'],['syncattendance','Abgleich'],['stats','Trainingsstatistik'],['cash_entries','Kasse'],['fine_catalog','Strafenkatalog'],['autofines','Strafen zuordnen']]);
   section('Konto und App',[[prefsButton,'Push & Erinnerungen'],[privacyButton,'Konto & Daten'],[addTeam,'Mannschaft erstellen'],[installInMenu,'App installieren'],[refresh,'App aktualisieren'],[help,'Hilfe zur Testphase'],[legal,'Datenschutz & Impressum']]);
   return ()=>{
@@ -2048,6 +2517,7 @@ render=async function(){
     if((ownerOnly.has(mode)&&role!=='owner')||(trainerOnly.has(mode)&&!['owner','coach'].includes(role))){
       mode='dashboard';return render();
     }
+    if(team&&Object.hasOwn(sportTitles,mode))return await sportScreen();
     await renderSection();
   }finally{markNavigation()}
 };

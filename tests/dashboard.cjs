@@ -39,8 +39,8 @@ async function app(rows=fixtures()){
     getElementById:id=>e[id],querySelector:()=>new Element(),addEventListener(){}
   };
   function from(table){
-    const filters={};let patch=null,lo=0,hi=Infinity;
-    const results=()=>rows[table]?.filter(r=>Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(r[k]):r[k]===v));
+    const filters={};let patch=null,inserted=null,lo=0,hi=Infinity;
+    const results=()=>rows[table]?.filter(r=>Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(r[k]):k==='starts_at'?Date.parse(r[k])===Date.parse(v):r[k]===v));
     return {
       range(l,h){lo=l;hi=h+1;return this},in(k,v){filters[k]=v;return this},
       upsert(row,options){
@@ -57,8 +57,16 @@ async function app(rows=fixtures()){
       is(k,v){filters[k]=v;return this},
       eq(k,v){filters[k]=v;return this},gte(){return this},order(){return this},select(){return this},abortSignal(){return this},limit(){return this},
       maybeSingle(){return {data:results()?.[0]??null}},
-      insert(row){if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites")return {select:()=>({single:()=>({data:{token:"00000000-0000-4000-8000-000000000123",expires_at:tomorrow}})})};return {data:null}},
+      insert(row){
+        if(table==='match_player_stats'){inserted=row;return this}
+        if(table==='lineups'&&!rows.reject)rows.lineups.push({id:'new',...row});
+        if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites")return {select:()=>({single:()=>({data:{token:"00000000-0000-4000-8000-000000000123",expires_at:tomorrow}})})};return {data:null}},
       then(resolve){
+        if(inserted){
+          if(rows.reject)return resolve({error:Error()});
+          saved.push([table,JSON.parse(JSON.stringify(inserted))]);rows[table].push(inserted);
+          return resolve({data:[inserted]});
+        }
         if(patch){
           if(rows.reject)return resolve({error:{code:'42501'}});
           const found=results();
@@ -635,4 +643,170 @@ test('calendar rejects a nonexistent local time during the clock change',async()
     const v=plannerForm(e);v.fields.title.value='Zeittest';v.fields.starts_at.value='2027-03-28T02:30';
     await v.submit();assert.match(v.d.text,/Ortszeit/);assert.deepEqual(saved,[]);
   }finally{if(prev===undefined)delete process.env.TZ;else process.env.TZ=prev}
+});
+
+function sportData(role='owner'){
+  const rows=rosterData(role);
+  rows.lineups=[];
+  rows.matches=[
+    {id:'m1',team_id:'a',opponent:'SV Nord',starts_at:'2021-01-02T12:00:00Z',goals_for:2,goals_against:1},
+    {id:'m2',team_id:'a',opponent:'SV West',starts_at:'2021-01-03T12:00:00Z',goals_for:0,goals_against:0},
+    {id:'m3',team_id:'a',opponent:'SV Ost',starts_at:later,goals_for:null,goals_against:null},
+    {id:'other',team_id:'b',opponent:'Fremder Gegner',starts_at:later,goals_for:1,goals_against:4}
+  ];
+  for(let n=6;n<=19;n++)rows.players.push({id:'p'+n,team_id:'a',name:'Test '+n,position:'Abwehr',shirt_number:n,archived:false});
+  return rows;
+}
+async function sportApp(page,rows=sportData()){
+  const s=await app(rows),panel=s.e.panel;
+  const visit=k=>s.run("allNav.find(b=>b.cbMode==='"+k+"').onclick()");
+  await visit(page);
+  const pins=()=>descendants(panel).filter(x=>x.className?.startsWith('field-pin'));
+  const pick=(index,name)=>{
+    pins()[index].onclick();
+    assert(s.e.quickDialog.open);
+    const b=findClass(s.e.quickDialog,'pick-player').find(b=>b.text.includes(name));
+    assert(b&&!b.disabled);b.onclick();assert(!s.e.quickDialog.open);
+  };
+  const click=t=>textButton(panel,t).onclick();
+  return {...s,panel,rows,visit,pins,pick,click};
+}
+test('match list distinguishes unplayed and goalless games, validates both scores with a single write',async()=>{
+  const {panel,e,saved,rows}=await sportApp('matches');
+  assert.match(panel.text,/1 Sieg.*1 Remis.*0 Niederlagen.*SV Ost.*Offen.*SV West.*0 : 0.*SV Nord/);
+  assert.doesNotMatch(panel.text,/Fremder Gegner/);
+  textButton(panel,'Ergebnis & Anstoß').onclick();
+  const v=plannerForm(e);v.fields.goals_for.value='0';await v.submit();
+  assert.match(v.d.text,/beide Torzahlen/);
+  v.fields.goals_against.value='-1';await v.submit();assert.deepEqual(saved,[]);
+  v.fields.goals_against.value='2';await Promise.all([v.submit(),v.submit()]);
+  assert.equal(saved.length,1);assert.equal(rows.matches[2].goals_for,0);
+  assert.match(panel.text,/1 Niederlage/);
+});
+test('match creation permits past dates, rejects duplicates and does not create a calendar event',async()=>{
+  const {click,e,saved,run}=await sportApp('matches');
+  click('+ Spieltag');const v=plannerForm(e);
+  v.fields.opponent.value='SV Ost';
+  v.fields.starts_at.value=run("localMinute(new Date('2021-01-02T12:00:00Z'))");
+  v.fields.opponent.value='SV Nord';
+  await v.submit();assert.match(v.d.text,/gibt es bereits/);
+  v.fields.opponent.value='SV Süd';await v.submit();
+  assert.deepEqual(saved,[['matches',{team_id:'a',opponent:'SV Süd',starts_at:'2021-01-02T12:00:00.000Z',goals_for:null,goals_against:null}]]);
+});
+test('per-match stats keep selected game, guard 150-minute limit and avoid doubling updates',async()=>{
+  const {panel,e,rows,saved}=await sportApp('matches',sportData('coach'));
+  await textButton(findClass(panel,'fixture').at(-1),'Spielwerte').onclick();
+  assert.equal(panel.children[2].value,'m1');
+  const lines=()=>findClass(panel,'stat-line');
+  assert.match(lines()[0].text,/Lina Weiß.*1 0 33/);
+  lines()[0].onclick();const v=plannerForm(e);
+  v.fields.minutes.value='151';await v.submit();assert.match(v.d.text,/150/);assert.deepEqual(saved,[]);
+  v.fields.minutes.value='45';v.fields.goals.value='2';await Promise.all([v.submit(),v.submit()]);
+  assert.equal(saved.length,1);assert.equal(rows.match_player_stats[0].minutes,45);
+  assert.equal(panel.children[2].value,'m1');assert.match(lines()[0].text,/2 0 45/);
+  const blank=lines().find(r=>r.text.includes('Bela'));assert.match(blank.text,/– – –/);blank.onclick();
+  const newStat=plannerForm(e);await newStat.submit();assert.equal(saved.length,2);
+  assert.deepEqual(saved[1],['match_player_stats',{team_id:'a',match_id:'m1',player_id:'p3',goals:0,assists:0,minutes:0}]);
+});
+test('aggregate player stats sort by goals, assists and minutes, and never load other teams',async()=>{
+  const data=sportData();data.match_player_stats[3].assists=2;
+  const {panel}=await sportApp('matchstats',data);
+  const first=()=>findClass(panel,'stat-line')[0].text;
+  assert.match(first(),/Lina Weiß.*4 1 93/);assert.doesNotMatch(panel.text,/Fremdteam|Fremder Gegner/);
+  const order=findClass(panel,'stat-sort')[0].children[0];
+  order.value='assists';order.onchange();assert.match(first(),/Änne.*0 2 45/);
+  order.value='minutes';order.onchange();assert.match(first(),/Lina Weiß/);
+});
+test('stats reject stale records, changed account and lost coaching rights',async()=>{
+  const {panel,e,rows,saved}=await sportApp('matchstats',sportData('coach'));
+  const game=panel.children[2];game.value='m1';game.onchange();findClass(panel,'stat-line')[0].onclick();
+  const v=plannerForm(e);
+  rows.account='changed';await v.submit();assert.match(v.d.text,/Berechtigung/);
+  rows.account='u';rows.team_members[0].role='player';await v.submit();assert.match(v.d.text,/Berechtigung/);
+  rows.team_members[0].role='coach';rows.match_player_stats[0].minutes=99;await v.submit();
+  assert.match(v.d.text,/nicht bestätigt/);assert.equal(rows.match_player_stats[0].minutes,99);
+  assert.deepEqual(saved,[]);
+});
+test('lineup editor offers the full active squad, swaps instead of duplicating, keeps keeper and number zero',async()=>{
+  const s=await sportApp('matches');await s.click('Aufstellen');
+  const {e,panel,pins,pick,click,saved}=s;
+  assert.equal(pins().length,11);pins()[0].onclick();
+  assert.doesNotMatch(e.quickDialog.text,/Archivtest|Fremdteam/);
+  assert.match(e.quickDialog.text,/Test 19/);
+  textButton(e.quickDialog,'Schließen').onclick();
+  pick(0,'Lina');pick(1,'Test 19');pick(10,'Änne');
+  assert.match(pins()[10].text,/0 Änne/);
+  pick(1,'Lina');assert.match(pins()[0].text,/Test 19/);assert.match(pins()[1].text,/Lina/);
+  const shape=findClass(panel,'board-controls')[0].children[0];
+  shape.value='4-2-3-1';shape.onchange();
+  assert.match(pins()[10].text,/0 Änne/);assert.match(panel.text,/3 \/ 11/);
+  await Promise.all([click('Als neue Aufstellung speichern'),click('Als neue Aufstellung speichern')]);
+  assert.equal(saved.length,1);assert.equal(saved[0][0],'lineups');
+  const item=saved[0][1];assert.match(item.title,/SV Ost/);
+  assert.equal(item.formation,'4-2-3-1');assert.equal(item.positions.p19.slot,0);
+  assert.equal(item.positions.p2.slot,10);assert.equal(Object.keys(item.positions).length,3);
+});
+test('free tactics move by touch, respect boundaries, release positions and restore saved coordinates',async()=>{
+  const s=await sportApp('dragpitch'),{pins,pick,panel,click,e,saved,visit}=s;
+  pick(0,'Lina');pick(1,'Änne');pins()[1].onclick();textButton(e.quickDialog,'Position freigeben').onclick();
+  const pin=pins()[0];pin.setPointerCapture=()=>{};
+  findClass(panel,'soccer-board')[0].getBoundingClientRect=()=>({width:300,height:500});
+  pin.onpointerdown({button:0,pointerId:2,clientX:30,clientY:20});
+  pin.onpointermove({pointerId:2,clientX:500,clientY:-100});pin.onpointerup();
+  pin.onclick({detail:1});assert(!e.quickDialog.open);
+  assert.equal(pin.style.left,'90%');assert.equal(pin.style.top,'7%');
+  pin.onkeydown({key:'ArrowLeft',preventDefault(){}});assert.equal(pin.style.left,'88%');
+  descendants(panel).find(x=>x.placeholder==='Name der Aufstellung').value='Freie Elf';
+  await click('Als neue Aufstellung speichern');
+  assert.deepEqual(saved[0][1].positions,{p1:{name:'Lina Weiß',slot:0,x:88,y:7}});
+  await visit('lineups');await click('Aufstellung öffnen');
+  assert.equal(pins()[0].style.left,'88%');assert.equal(pins()[0].style.top,'7%');
+});
+test('old coordinate maps and indexed names open only when every player can be assigned',async()=>{
+  const data=sportData();data.lineups=[
+    {team_id:'a',id:'old1',title:'Alt',formation:'4-4-2',positions:{p19:{name:'Test 19',x:45,y:60}}},
+    {team_id:'a',id:'old2',title:'Rauten',formation:'3-5-2',positions:{0:'–',1:'Bela',10:'Änne'}},
+    {team_id:'a',id:'old3',title:'Archiv',formation:'4-4-2',positions:{0:'Archivtest'}}
+  ];
+  const {panel,pins,click,saved}=await sportApp('lineups',data);
+  assert.match(panel.text,/Archivtest.*bleibt lesbar/);
+  assert.equal(descendants(panel).filter(b=>b.textContent==='Aufstellung öffnen').length,2);
+  await click('Aufstellung öffnen');assert.match(pins()[0].text,/Test 19/);assert.equal(pins()[0].style.left,'45%');
+  assert.deepEqual(saved,[]);
+});
+test('board cannot post after a player was archived, a failed connection, or switching teams',async()=>{
+  const {panel,e,click,rows,saved,pick,run}=await sportApp('pitch');
+  pick(0,'Lina');descendants(panel).find(x=>x.placeholder==='Name der Aufstellung').value='Elf';
+  run('navigator.onLine=false');await click('Als neue Aufstellung speichern');assert.match(panel.text,/offline/);
+  run('navigator.onLine=true');rows.players[0].archived=true;await click('Als neue Aufstellung speichern');assert.match(panel.text,/Kader hat sich geändert/);
+  const stale=textButton(panel,'Als neue Aufstellung speichern');rows.players[0].archived=false;
+  e.teams.value='b';await e.teams.onchange();await stale.onclick();assert.deepEqual(saved,[]);
+});
+test('members see read-only scores, stats and saved lineups without privileged editor controls',async()=>{
+  const data=sportData('player');
+  data.lineups=[{id:'l1',team_id:'a',title:'Elf',formation:'4-4-2',positions:{0:'Bela'}}];
+  const {panel,visit,saved}=await sportApp('matches',data);
+  assert.match(panel.text,/SV West/);assert.doesNotMatch(panel.text,/Aufstellen|Anstoß|Löschen|Spieltag verwalten/);
+  await visit('matchstats');assert.match(panel.text,/Lina Weiß/);assert(!findClass(panel,'stat-line')[0].onclick);
+  await visit('lineups');assert.match(panel.text,/Bela/);assert.doesNotMatch(panel.text,/öffnen|verwalten|Löschen/);
+  await visit('dragpitch');assert.doesNotMatch(panel.text,/Ausrichten|Aufstellung speichern/);assert.deepEqual(saved,[]);
+});
+test('manually typed lineups stay accessible without guessing player identities',async()=>{
+  const {e,click,panel,saved}=await sportApp('lineups');
+  click('Als Textliste anlegen');const draft=plannerForm(e);
+  draft.fields.title.value='Startelf';draft.fields.positions.value='Keeper: Test 2\n\nLinks: Test 5';
+  await draft.submit();
+  assert.deepEqual(saved[0][1].positions,['Keeper: Test 2','Links: Test 5']);
+  assert.match(panel.text,/Keeper: Test 2.*Links: Test 5/);
+  assert.doesNotMatch(panel.text,/Aufstellung öffnen/);
+});
+test('overwriting a board requires confirmation and does not replace concurrent changes',async()=>{
+  const rows=sportData();rows.lineups=[{team_id:'a',id:'board',title:'Start',formation:'4-4-2',positions:{p1:{x:20,y:60,name:'Lina Weiß'}}}];
+  const {click,run,saved,pins,panel}=await sportApp('lineups',rows);
+  await click('Aufstellung öffnen');pins()[0].onkeydown({key:'ArrowRight',preventDefault(){}});
+  run('confirm=()=>false');await click('Änderungen speichern');assert.deepEqual(saved,[]);
+  run('confirm=()=>true');rows.lineups[0].title='Neue Aufstellung';
+  await click('Änderungen speichern');assert.deepEqual(saved,[]);assert.match(panel.text,/inzwischen geändert/);
+  rows.lineups[0].title='Start';await click('Änderungen speichern');
+  assert.equal(saved.length,1);assert.equal(rows.lineups[0].positions.p1.x,22);
 });

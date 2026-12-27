@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.8
+# CoachBase · Geschlossene Beta B3.9
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -10,13 +10,16 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.15 · B3.8. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.16 · B3.9. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
 | Training ansetzen | Zuerst abbrechen. Es entsteht kein Termin. Dann einen zukünftigen Testtermin speichern. Der Ablauf ist als Kopie in den Notizen für die Mannschaft sichtbar. Spätere Planänderungen verändern den Termin nicht. |
 | Kalender | Kommende und vergangene Termine nach Art filtern. Einen Testtermin kopieren, Uhrzeit prüfen und abbrechen. Die ursprünglichen Rückmeldungen bleiben unverändert. |
 | Spiel | Kalendereinträge erlauben Rückmeldungen. Ein als Spieltag angelegtes Spiel erscheint unter „Spieltage“ und lässt sich um ein Ergebnis ergänzen. |
+| Spielwerte | Bei einem Testspiel 0 zu 0 eintragen. Das Ergebnis zählt als Remis. Offene Ergebnisse zählen nicht. Über „Spielwerte“ einen Testspieler auswählen und seine Werte mit dem Profil vergleichen. |
+| Aufstellung | „Aufstellen“ am Spieltag öffnen. Den Spieler mit Nummer 0 und einen Spieler aus der zweiten Hälfte des Kaders auswählen. Positionen tauschen, Formation wechseln und per Finger verschieben. Als neue Testaufstellung speichern und erneut öffnen. |
+| Rollen | Spieler dürfen gespeicherte Aufstellungen und Statistiken lesen. Änderungen bleiben dem Trainerteam vorbehalten. |
 | Rückmeldung | Spieler und Co-Trainer können im Kalendertermin auf der Startseite zu- und absagen oder ihre Entscheidung wieder öffnen. Der Haupttrainer sieht die bestätigten Zahlen und kann verknüpfte Spieler prüfen. |
 | Kader | Einen erfundenen Testspieler mit Nummer 0 hinzufügen. Suche, Positionsfilter und Sortierung prüfen. Profil aufrufen und die erfassten Spielwerte mit „Mehr“ → „Spielwerte“ vergleichen. |
 | Profil bearbeiten | Als Trainer abbrechen, erneut öffnen und eine Position ändern. Für Spieler bleiben die Schaltflächen zum Hinzufügen und Bearbeiten sowie das Archiv ausgeblendet. |
