@@ -1,0 +1,42 @@
+// PWA assets and offline behaviour. No network, accounts or device permissions required.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+const read=file=>readFileSync(join(__dirname,'..',file));
+test('install manifest and iPhone icon reference the expected local images',()=>{
+  const html=read('index.html').toString();
+  const manifest=JSON.parse(read('manifest.webmanifest'));
+  assert.equal(manifest.start_url,'./');
+  assert.equal(manifest.display,'standalone');
+  assert(html.includes("rel='apple-touch-icon' sizes='180x180' href='./icon-180.png'"));
+  for(const size of [180,192,512]){
+    const src='icon-'+size+'.png',icon=read(src);
+    assert.equal(icon.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(icon.readUInt32BE(16),size);assert.equal(icon.readUInt32BE(20),size);
+    if(size!==180)assert(manifest.icons.some(i=>i.src===src&&i.sizes===size+'x'+size&&i.type==='image/png'));
+  }
+});
+function serviceWorker(fetch){
+  const handlers={};
+  vm.runInNewContext(read('sw.js').toString(),{Response,fetch,self:{addEventListener:(name,fn)=>handlers[name]=fn}});
+  assert(handlers.push&&handlers.notificationclick);
+  return function request(mode='navigate',method='GET'){
+    let response;
+    handlers.fetch({request:{mode,method},respondWith:value=>response=value});
+    return response;
+  };
+}
+test('offline page avoids caching and does not handle data requests',async()=>{
+  const request=serviceWorker(async()=>{throw Error('offline')});
+  const response=await request();
+  assert.equal(response.status,503);assert.equal(response.headers.get('cache-control'),'no-store');
+  assert.match(await response.text(),/Keine Verbindung.*Erneut versuchen/s);
+  assert.equal(request('cors'),undefined);assert.equal(request('navigate','POST'),undefined);
+});
+test('online navigation requests a fresh copy and returns the server response',async()=>{
+  const response=new Response('online');
+  const request=serviceWorker(async(_,options)=>{assert.equal(options.cache,'no-store');return response});
+  assert.equal(await request(),response);
+});

@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.3')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.4')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -34,7 +34,7 @@ function createClient(url,key,opts){
 }`;
 const {test}=require('node:test');
 const vm=require('node:vm');
-const source=html.split('<script type="module">')[1].split('</script>')[0];
+const source=html.split('<script id="coachbaseModule" type="module">')[1].split('</script>')[0];
 const part=(from,to)=>{
   const start=source.indexOf(from), end=source.indexOf(to,start);
   assert(start>=0&&end>start);
@@ -55,7 +55,7 @@ async function open(suffix=''){
   }
   const context={
     calls:[],location:new URL('https://coachbase.test/'+suffix),
-    window:{signed:suffix.includes('old=1')},
+    navigator:{onLine:true},window:{addEventListener(){},signed:suffix.includes('old=1')},
     document:{getElementById:id=>elements[id],createElement:()=>({})},
     history:{replaceState(a,b,path){context.location=new URL(path,context.location)}},
     URL,URLSearchParams,crypto,TextEncoder,AbortSignal,
