@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.14 · B3.7';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.15 · B3.8';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -181,6 +181,50 @@ body:has(dialog[open]){overflow:hidden}
 #playerDialog [role=alert]{color:#ffcbc4}
 @media(min-width:670px){.squad-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:375px){.squad select{padding:9px 4px}#playerDialog{padding:14px}.player-stats small{font-size:13px}}
+#panel:has(>.planning-head){margin:18px 0;padding:0;box-shadow:none;background:none;border:0}
+.planning-head,.agenda-top,.agenda-options,.agenda-times,.planning-buttons,.step-actions{display:flex;gap:8px;align-items:center}
+.planning-head{justify-content:space-between;margin-bottom:12px}
+#panel .planning-head h2{margin:0;font-size:22px}
+.planning-head button{font-size:15px;width:auto;flex:none;padding:9px 13px;margin:0}
+.agenda-options{flex-wrap:wrap}
+.agenda-times{flex:2 1 185px;gap:3px;border-radius:13px;padding:3px;background:var(--sub);border:1px solid var(--line)}
+.agenda-times button,.agenda-options select{min-width:0;margin:0;font-size:15px;padding:8px 6px}
+.agenda-options select{flex:1 1 114px;font-size:16px;min-height:50px}
+.agenda-times button[aria-pressed=false]{background:none;color:var(--muted)}
+.agenda-count,.plan-meta,#quickDialog .plan-total{color:var(--link);margin:14px 0 8px;font-size:14px;font-weight:600}
+#panel .agenda-card,#panel .plan-card{margin:0 0 12px;background:var(--surface);border:1px solid #394f70;overflow-wrap:anywhere;padding:15px}
+.agenda-top{gap:14px;align-items:flex-start}
+.agenda-info{min-width:0;font-size:15px;color:var(--muted)}
+.agenda-top small{font-size:14px;font-weight:600;color:var(--link)}
+.agenda-card h3,.plan-card h3{font-size:19px;color:var(--text);margin:2px 0 5px}
+.agenda-day{padding:8px 4px;min-width:50px;text-align:center;display:grid;color:var(--link);background:#263f67;border-radius:11px}
+.agenda-day strong{font-size:25px;line-height:1.2}
+.training .agenda-top small,.training .agenda-day{color:#91edcf}
+.training .agenda-day{background:#153e42}
+.other .agenda-top small,.other .agenda-day{color:#e0d1ff}
+.other .agenda-day{background:#3b3456}
+.agenda-card summary,.plan-card summary{cursor:pointer;font-size:15px;font-weight:550;color:var(--link);padding:11px 0}
+.planning-tools{margin-top:10px;border-top:1px solid var(--line)}
+.planning-tools summary{color:var(--muted);padding-bottom:5px;min-height:28px}
+.planning-buttons button,.agenda-more{background:var(--soft);color:var(--text);padding-inline:6px;font-size:15px}
+.planning-tools .cb-content-delete{background:transparent;color:#ffc2be;border-color:#805059;font-size:15px}
+.agenda-notes p,.plan-detail li span,.plan-library p{white-space:pre-wrap;font-size:15px;margin:0;overflow-wrap:anywhere}
+.plan-card .plan-meta{margin:6px 0}
+.plan-detail ol{padding-left:24px;margin:2px 0 10px}
+.plan-detail li{padding:8px 0;border-bottom:1px solid var(--line)}
+.plan-detail strong{display:block;color:#91edcf;font-size:14px}
+#quickDialog .plan-step{padding:10px 12px 12px;background:var(--sub);border-radius:12px;margin:8px 0}
+#quickDialog .plan-step label{margin:0}
+#quickDialog .plan-step textarea{background:var(--surface);min-height:60px}
+#quickDialog .step-actions{gap:6px}
+#quickDialog .step-actions :is(input,button){margin:0;width:auto;padding:6px;min-width:0;min-height:44px}
+#quickDialog .step-actions input{flex:1;width:68px;background:var(--surface)}
+#quickDialog .step-actions button{font-size:15px}
+#quickDialog .step-actions button:not(:last-child){min-width:38px;font-size:19px}
+#quickDialog .plan-library p{font-size:14px;color:var(--muted);max-height:120px;overflow:auto}
+@media(max-width:360px){#quickDialog .plan-step{padding:8px}#quickDialog .step-actions{gap:4px}#quickDialog .step-actions button{font-size:13px}}
+.step-actions small{color:var(--muted);font-size:13px}
+@media(max-width:375px){#quickDialog .step-actions{display:grid;grid-template-columns:minmax(0,1fr) auto 40px 40px}#quickDialog .step-actions input{width:100%}#quickDialog .step-actions button:last-child{grid-column:1/-1}}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -385,27 +429,15 @@ $('createTeamForm').onsubmit=async e=>{
 };
 
 for(const [k,c] of Object.entries(configs)){const b=el('button',c[0]);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
-async function render(){const p=$('panel');p.replaceChildren();if(!team){const first=el('button','Mannschaft erstellen');first.onclick=openTeamDialog;p.append(el('h2','Meine Mannschaft'),el('p','Erstelle deine erste Mannschaft oder öffne den Einladungslink deines Trainerteams.'),first);return}if(mode==='players')return showSquad(p,team.id,user.id);const [title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
+async function render(){const p=$('panel');p.replaceChildren();if(!team){const first=el('button','Mannschaft erstellen');first.onclick=openTeamDialog;p.append(el('h2','Meine Mannschaft'),el('p','Erstelle deine erste Mannschaft oder öffne den Einladungslink deines Trainerteams.'),first);return}if(mode==='players')return showSquad(p,team.id,user.id);
+if(mode==='events')return showAgenda(p);
+if(mode==='training_plans')return showTraining(p);
+const [title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
 if(table==='messages')query=query.order('created_at',{ascending:false});
 const rows=check(await query.limit(100));if(active!==team?.id||table!==mode)return;
-const calendarViews=[];
-if(table==='events'){
-  const now=Date.now();
-  rows.sort((a,b)=>{
-    const x=Date.parse(a.starts_at),y=Date.parse(b.starts_at);
-    return x<now?(y<now?y-x:1):(y<now?-1:x-y);
-  });
-}
-for(const r of rows){const a=el('article','');if(table==='messages'&&r.author_id===null)a.append(el('strong','Gelöschtes Mitglied'));for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString('de-DE');if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(el('p',label+': '+(v??'')))}if(table==='events'){
-  const block=replyBox();a.cbEventId=r.id;a.append(block);
-  calendarViews.push({event:r,block});
-}
-if(['events','messages','training_plans','fine_catalog','cash_entries'].includes(table))addContentActions(a,r,table,active);
+for(const r of rows){const a=el('article','');if(table==='messages'&&r.author_id===null)a.append(el('strong','Gelöschtes Mitglied'));for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString('de-DE');if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(el('p',label+': '+(v??'')))}
+if(['messages','fine_catalog','cash_entries'].includes(table))addContentActions(a,r,table,active);
 p.append(a)}
-if(calendarViews.length){
-  await fillReplyViews(calendarViews,p,active,user.id,'events');
-  if(active!==team?.id||table!==mode||!p.contains(calendarViews[0].block))return;
-}
 if(!canEdit(table)&&table!=='messages')return;const f=document.createElement('form'),inputs={};for(const [k,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select')for(const v of opts){const o=el('option',cbFieldLabel(k,v));o.value=v;i.append(o)}else if(type!=='textarea')i.type=type||'text';i.required=['name','title','body','starts_at','amount'].includes(k);if(k==='amount'){i.min='0.01';i.step='0.01'}l.append(i);f.append(l);inputs[k]=i}const b=el('button','Speichern');b.type='submit';f.append(b);const submit=act(async()=>{if(b.disabled||!f.isConnected||team?.id!==active||mode!==table)return;b.disabled=true;try{const data={team_id:active};if(table==='messages')data.author_id=user.id;for(const [k,i] of Object.entries(inputs)){let v=i.value.trim();if(k==='amount')v=Number(v);if(k==='paid')v=v==='true';if(k==='starts_at')v=new Date(v).toISOString();if(k==='exercises')v=v.split('\n').filter(Boolean);if(k==='positions')v=Object.fromEntries(v.split('\n').filter(Boolean).map((x,j)=>[j,x]));data[k]=v}check(await db.from(table).insert(data));msg('Gespeichert');await render()}finally{b.disabled=false}});f.onsubmit=e=>{e.preventDefault();submit()};p.append(f)}
 
 configs.fine_catalog=['Strafenkatalog',[['title','Verstoß'],['amount','Betrag','number']]];
@@ -429,6 +461,371 @@ function homeSchedule(events,matches,now){
   const rest=items.filter(item=>!featured.includes(item));
   return {featured,rest,count:items.length};
 }
+// Calendar and training plans use the existing team tables. Creating a draft never writes.
+const eventKinds={training:'Training',match:'Spiel',other:'Sonstiges'};
+const localMinute=date=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+function repeatDate(start,now=Date.now()){
+  const date=new Date(start);
+  if(!Number.isFinite(date.getTime()))return '';
+  const clock=localMinute(date).slice(11);
+  // Step by local calendar weeks. Avoid shifting all later weeks at a DST gap.
+  date.setHours(12,0,0,0);
+  let value;
+  do{
+    date.setDate(date.getDate()+7);
+    value=localMinute(date).slice(0,10)+'T'+clock;
+  }while(Date.parse(value)<=now);
+  return value;
+}
+function plannerContext(panel,head,table){
+  const tid=team.id,uid=user.id;
+  const current=()=>team?.id===tid&&user?.id===uid&&mode===table&&panel.contains(head);
+  const edit=()=>current()&&canEdit(table);
+  return {tid,uid,current,edit,table};
+}
+function planSelect(label,options){
+  const select=el('select','');select.setAttribute('aria-label',label);
+  for(const [key,text] of options){const option=el('option',text);option.value=key;select.append(option)}
+  select.value=options[0][0];return select;
+}
+function planningHeader(panel,table){
+  const head=el('div','');head.className='planning-head';
+  const calendar=table==='events';
+  head.append(el('h2',calendar?'Termine':'Trainingspläne'));panel.replaceChildren(head);
+  const ctx=plannerContext(panel,head,table);
+  if(ctx.edit())head.append(squadButton(calendar?'+ Termin':'+ Plan','',()=>calendar?eventEditor(ctx):planEditor(ctx)));
+  return ctx;
+}
+function planningActions(card,ctx,row){
+  if(!ctx.edit())return;
+  const event=ctx.table==='events';
+  const tools=el('details','');tools.className='planning-tools';
+  tools.append(el('summary',event?'Termin verwalten':'Plan verwalten'));
+  const group=el('div','');group.className='planning-buttons';
+  group.append(squadButton('Bearbeiten','',()=>event?eventEditor(ctx,row):planEditor(ctx,row)),
+    squadButton('Kopieren','',()=>event?eventEditor(ctx,row,true):planEditor(ctx,row,true)));
+  tools.append(group);card.append(tools);
+  addContentActions(tools,row,ctx.table,ctx.tid,true);
+}
+function agendaCard(event,ctx){
+  const card=el('article','');card.className='agenda-card '+event.kind;card.cbEventId=event.id;
+  const header=el('div',''),day=el('div',''),info=el('div',''),date=new Date(event.starts_at);
+  header.className='agenda-top';day.className='agenda-day';info.className='agenda-info';
+  day.append(el('strong',String(date.getDate())),el('small',date.toLocaleDateString('de-DE',{month:'short'})));
+  const timing=date.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})+' · '+
+    date.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
+  info.append(el('small',eventKinds[event.kind]),el('h3',event.title),el('div',timing));
+  if(event.location)info.append(el('div',event.location));
+  header.append(day,info);card.append(header);
+  if(event.notes){
+    const note=el('details','');note.className='agenda-notes';
+    note.append(el('summary','Notizen ansehen'),el('p',event.notes));card.append(note);
+  }
+  const block=replyBox();card.append(block);
+  planningActions(card,ctx,event);
+  return {card,block,event};
+}
+let notificationEvent=null;
+async function showAgenda(panel){
+  const ctx=planningHeader(panel,'events'),{tid,uid,current}=ctx;
+  const pin=notificationEvent?.tid===tid&&notificationEvent.uid===uid?notificationEvent:null;
+  notificationEvent=null;
+  const tools=el('div',''),times=el('div',''),count=el('p','');
+  tools.className='agenda-options';times.className='agenda-times';count.className='agenda-count';
+  const filter=planSelect('Terminart',[['all','Alle Termine'],['training','Training'],['match','Spiele'],['other','Sonstiges']]);
+  const next=squadButton('Kommend','',()=>show(false)),past=squadButton('Vergangen','',()=>show(true));
+  times.append(next,past);tools.append(times,filter);panel.append(tools,count);
+  count.setAttribute('role','status');count.textContent='Termine werden geladen …';
+  let events;
+  try{
+    events=await squadPages(db.from('events').select('id,title,kind,starts_at,location,notes')
+      .eq('team_id',tid).order('starts_at').order('id'),current);
+  }catch{
+    if(current()){
+      count.textContent='Termine konnten nicht geladen werden.';
+      next.disabled=past.disabled=filter.disabled=true;
+      panel.append(squadButton('Erneut versuchen','secondary',homeJump('events')));
+    }
+    return;
+  }
+  if(!current())return;
+  const head=panel.children[0];
+  let history=false,generation=0;
+  async function show(old,target){
+    if(!current()||!events)return;
+    history=old;
+    const seq=++generation,now=Date.now();
+    next.setAttribute('aria-pressed',String(!old));past.setAttribute('aria-pressed',String(old));
+    const sorted=events.filter(r=>(Date.parse(r.starts_at)<now)===old&&(filter.value==='all'||r.kind===filter.value))
+      .sort((a,b)=>(old?-1:1)*(Date.parse(a.starts_at)-Date.parse(b.starts_at)));
+    if(target){
+      const i=sorted.findIndex(r=>r.id===target);
+      if(i>0)sorted.unshift(...sorted.splice(i,1));
+    }
+    const cards=[];
+    let offset=0;
+    const more=squadButton('Weitere Termine anzeigen','agenda-more',()=>appendPage());
+    async function appendPage(){
+      if(!current()||seq!==generation||more.disabled)return;
+      more.disabled=true;
+      const views=sorted.slice(offset,offset+15).map(row=>agendaCard(row,ctx));
+      offset+=views.length;cards.push(...views.map(v=>v.card));
+      count.textContent=sorted.length?(offset<sorted.length?offset+' von ':'')+sorted.length+(sorted.length===1?' Termin':' Termine'):
+        old?'Keine vergangenen Termine für diese Auswahl.':'Keine kommenden Termine für diese Auswahl.';
+      panel.replaceChildren(head,tools,count,...cards);
+      if(offset<sorted.length)panel.append(more);
+      await fillReplyViews(views,panel,tid,uid,'events');
+      more.disabled=false;
+    }
+    await appendPage();
+  }
+  filter.onchange=()=>show(history);
+  const focus=events.find(r=>r.id===pin?.id);
+  await show(focus?Date.parse(focus.starts_at)<Date.now():false,focus?.id);
+}
+function plannerDialog(ctx,heading){
+  const dialog=$('quickDialog');
+  if(!ctx.edit()||dialog.open)return;
+  const form=el('form',''),title=el('h2',heading),context=el('p',team.name);
+  title.id='quickTitle';context.className='context';form.className='planner-form';
+  const error=el('p','');error.setAttribute('role','alert');
+  const save=el('button','Speichern');save.type='submit';
+  const cancel=squadButton('Abbrechen','secondary',()=>{if(!save.disabled)dialog.close()});
+  const footer=el('div','');footer.className='quick-footer';footer.append(cancel,save);
+  const current=()=>ctx.edit()&&dialog.open&&dialog.contains(form);
+  function field(name,label,value='',type='text',required=false){
+    const wrapper=el('label',label),input=typeof type==='string'?el(type==='textarea'?'textarea':'input',''):type;
+    if(typeof type==='string'&&type!=='textarea')input.type=type;
+    input.value=value??'';input.name=name;input.required=required;
+    wrapper.append(input);form.append(wrapper);return input;
+  }
+  const hint=text=>{const p=el('p',text);p.className='hint';form.append(p);return p};
+  function open(table,existing,read){
+    form.append(error,footer);dialog.replaceChildren(context,title,form);dialog.oncancel=e=>{if(save.disabled)e.preventDefault()};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(save.disabled||!current())return;
+      error.textContent='';
+      if(navigator.onLine===false){error.textContent='Du bist offline. Deine Eingaben bleiben erhalten.';return}
+      let data;
+      try{data=read()}catch(err){error.textContent=err.message;return}
+      const {tid,uid}=ctx;
+      save.disabled=cancel.disabled=true;save.textContent='Wird gespeichert …';
+      for(const item of Array.from(form.elements||[]))if(!item.disabled){item.disabled=true;item.cbLocked=true}
+      let writing=false;
+      try{
+        if(!await confirmCoach(tid,uid)||!current()){error.textContent='Mannschaft oder Berechtigung hat sich geändert.';return}
+        if(existing){
+          const fresh=check(await db.from(table).select(Object.keys(data).join(',')).eq('team_id',tid).eq('id',existing.id).maybeSingle());
+          if(!current())return;
+          if(!fresh||Object.keys(data).some(k=>JSON.stringify(fresh[k]??null)!==JSON.stringify(existing[k]??null))){
+            error.textContent='Dieser Eintrag wurde inzwischen geändert oder entfernt. Bitte öffne ihn erneut.';return;
+          }
+          writing=true;
+          let query=db.from(table).update(data).eq('team_id',tid).eq('id',existing.id);
+          if(table==='events')query=query.eq('starts_at',existing.starts_at);
+          const changed=check(await query.select('id'));
+          if(changed?.length!==1||changed[0].id!==existing.id){error.textContent='Änderung nicht bestätigt. Bitte lade die Ansicht neu.';return}
+        }else{
+          if(table==='events'){
+            const sameTime=check(await db.from('events').select('title,kind').eq('team_id',tid).eq('starts_at',data.starts_at));
+            if(!current())return;
+            if(sameTime.some(r=>r.kind===data.kind&&r.title.trim().toLocaleLowerCase('de-DE')===data.title.toLocaleLowerCase('de-DE'))){
+              error.textContent='Diesen Termin gibt es bereits. Bitte prüfe Titel und Uhrzeit.';return;
+            }
+          }
+          writing=true;
+          check(await db.from(table).insert({...data,team_id:tid}));
+        }
+      }catch{
+        error.textContent=writing?'Speichern nicht bestätigt. Prüfe vor dem nächsten Versuch, ob der Eintrag schon vorhanden ist.':'Prüfung fehlgeschlagen. Bitte versuche es erneut.';
+        return;
+      }finally{
+        for(const item of Array.from(form.elements||[]))if(item.cbLocked){item.disabled=false;delete item.cbLocked}
+        save.disabled=cancel.disabled=false;save.textContent='Speichern';
+      }
+      if(!current())return;
+      dialog.close();dialog.replaceChildren();
+      mode=table;
+      const message=table==='events'?'Termin gespeichert.':'Trainingsplan gespeichert.';
+      msg(message);
+      try{await render()}catch{msg(message+' Bitte aktualisiere die App.')}
+    };
+    dialog.showModal();dialog.scrollTop=0;
+  }
+  return {field,hint,form,open,current,save};
+}
+function eventEditor(ctx,row=null,copy=false,plan=null){
+  const existing=copy?null:row;
+  const editor=plannerDialog(ctx,plan?'Training ansetzen':copy?'Termin kopieren':row?'Termin bearbeiten':'Termin erstellen');
+  if(!editor)return;
+  const {field,hint,open}=editor;
+  if(copy)hint('Prüfe die vorgeschlagene Uhrzeit. Rückmeldungen bleiben beim ursprünglichen Termin.');
+  if(plan)hint('Der Ablauf wird als Kopie in den Notizen für das Team sichtbar. Spätere Planänderungen ändern diesen Termin nicht.');
+  const kind=field('kind','Art',row?.kind||'training',planSelect('Art',Object.entries(eventKinds)));
+  if(plan)kind.disabled=true;
+  const title=field('title','Titel',plan?.title||row?.title||'','text',true);
+  const initial=row?(copy?repeatDate(row.starts_at):localMinute(new Date(row.starts_at))):'';
+  const time=field('starts_at','Datum und Uhrzeit',initial,'datetime-local',true);
+  time.step=60;
+  const location=field('location','Ort',row?.location);
+  const notes=field('notes','Notizen für das Team',plan?plan.exercises.map((line,i)=>(i+1)+'. '+line).join('\n'):row?.notes,'textarea');
+  notes.rows=plan?5:3;
+  open('events',existing,()=>{
+    if(!title.value.trim())throw Error('Bitte gib einen Titel ein.');
+    const when=new Date(time.value),kept=existing&&time.value===initial;
+    if(!Number.isFinite(when.getTime())||localMinute(when)!==time.value)throw Error('Bitte prüfe das Datum und die Ortszeit.');
+    if(!kept&&when.getTime()<=Date.now())throw Error('Bitte wähle einen zukünftigen Termin.');
+    return {kind:kind.value,title:title.value.trim(),starts_at:kept?row.starts_at:when.toISOString(),location:location.value.trim()||null,notes:notes.value.trim()||null};
+  });
+}
+// Store plans as the same array of text lines earlier versions read.
+function planParts(line){
+  const match=/^(\d+) Min\. · ([\s\S]+)$/.exec(line);
+  return match?{minutes:match[1],text:match[2]}:{minutes:'',text:line};
+}
+function totalTime(steps){
+  const valid=steps.filter(s=>Number.isSafeInteger(Number(s.minutes))&&Number(s.minutes)>0);
+  const total=valid.reduce((sum,s)=>sum+Number(s.minutes),0);
+  return total?total+' Min.'+(valid.length===steps.length?'':' + offene Zeiten'):'Dauer offen';
+}
+function planEditor(ctx,row=null,copy=false){
+  const editor=plannerDialog(ctx,copy?'Plan kopieren':row?'Plan bearbeiten':'Trainingsplan erstellen');
+  if(!editor)return;
+  const {field,form,hint,open,current,save}=editor;
+  const name=field('title','Titel',copy?row.title+' (Kopie)':row?.title,'text',true);
+  const status=el('p',''),list=el('div',''),library=el('div','');
+  list.className='plan-steps';library.className='plan-library';
+  status.className='plan-total';status.setAttribute('role','status');
+  const steps=[];
+  function sum(){
+    const entries=steps.filter(s=>s.text.value.trim()||s.minutes.value);
+    status.textContent=entries.length+(entries.length===1?' Übung · ':' Übungen · ')+totalTime(entries.map(s=>({minutes:s.minutes.value})));
+  }
+  function draw(){
+    list.replaceChildren();
+    steps.forEach((step,i)=>{
+      step.label.textContent='Übung '+(i+1);
+      step.up.disabled=i===0;step.down.disabled=i===steps.length-1;
+      for(const [b,action] of [[step.up,'nach oben'],[step.down,'nach unten'],[step.remove,'entfernen']])
+        b.setAttribute('aria-label','Übung '+(i+1)+' '+action);
+      list.append(step.node);
+    });
+    sum();
+  }
+  function appendStep(value='',duration='',focus=false){
+    const node=el('div',''),label=el('strong',''),actions=el('div','');
+    node.className='plan-step';actions.className='step-actions';
+    const text=el('textarea',''),minutes=el('input','');
+    text.rows=2;text.placeholder='Übung oder Ablauf';text.value=value;
+    const wrapper=el('label','');wrapper.append(label,text);
+    minutes.type='number';minutes.min='1';minutes.step='1';minutes.inputMode='numeric';
+    minutes.placeholder='–';minutes.value=duration;
+    minutes.setAttribute('aria-label','Dauer in Minuten (optional)');minutes.title='Dauer in Minuten';
+    minutes.oninput=text.oninput=sum;
+    const step={node,label,text,minutes};
+    function move(delta){
+      const i=steps.indexOf(step),j=i+delta;
+      if(save.disabled||i<0||j<0||j>=steps.length)return;
+      [steps[i],steps[j]]=[steps[j],steps[i]];draw();text.focus();
+    }
+    step.up=squadButton('↑','secondary',()=>move(-1));step.down=squadButton('↓','secondary',()=>move(1));
+    step.remove=squadButton('Entfernen','secondary',()=>{
+      if(save.disabled)return;
+      const i=steps.indexOf(step);if(i<0)return;
+      steps.splice(i,1);draw();
+    });
+    actions.append(minutes,el('small','Min.'),step.up,step.down,step.remove);
+    node.append(wrapper,actions);steps.push(step);
+    if(focus){draw();text.focus()}
+  }
+  const add=squadButton('+ Eigene Übung','secondary',()=>appendStep('','',true));
+  const browse=squadButton('Aus Übungsbibliothek','secondary',async()=>{
+    if(!current()||browse.disabled||save.disabled)return;
+    browse.disabled=true;
+    library.replaceChildren(el('p','Übungen werden geladen …'));
+    try{
+      const rows=await squadPages(db.from('exercise_library').select('id,title,duration,description')
+        .eq('team_id',ctx.tid).order('title').order('id'),current);
+      if(!current())return;
+      if(!rows.length){
+        library.replaceChildren(el('p','Noch keine Übungen. Unter „Mehr“ und „Übungen“ kannst du welche anlegen.'));return;
+      }
+      const select=planSelect('Übung auswählen',rows.map((r,i)=>[String(i),r.title+' · '+r.duration+' Min.']));
+      const note=el('p','');
+      select.onchange=()=>{note.textContent=rows[Number(select.value)].description||''};select.onchange();
+      const pick=squadButton('Übung übernehmen','',()=>{
+        if(!current()||save.disabled)return;
+        const item=rows[Number(select.value)];
+        const text=item.title+(item.description?'\n'+item.description:'');
+        if(steps.length===1&&!steps[0].text.value.trim()&&!steps[0].minutes.value)steps.length=0;
+        appendStep(text,String(item.duration),true);
+      });
+      library.replaceChildren(select,note,pick);
+      browse.hidden=true;
+    }catch{
+      if(current())library.replaceChildren(el('p','Bibliothek nicht verfügbar. Eigene Übungen kannst du weiterhin eintragen.'));
+    }finally{browse.disabled=false}
+  });
+  form.append(status,browse,library,list,add);
+  hint('Minuten sind optional. Der Plan ist für die Mannschaft sichtbar. Einen Termin kannst du nach dem Speichern ansetzen.');
+  for(const entry of row?.exercises||[]){const part=planParts(entry);appendStep(part.text,part.minutes)}
+  if(!steps.length)appendStep();
+  draw();
+  open('training_plans',copy?null:row,()=>{
+    if(!name.value.trim())throw Error('Bitte gib dem Plan einen Titel.');
+    const exercises=[];
+    for(const step of steps){
+      const text=step.text.value.trim(),minutes=step.minutes.value.trim();
+      if(!text&&!minutes)continue;
+      if(!text)throw Error('Bitte ergänze die Übung zur eingetragenen Dauer.');
+      if(minutes&&(!/^\d+$/.test(minutes)||Number(minutes)<1||!Number.isSafeInteger(Number(minutes))))throw Error('Verwende ganze Minuten ab 1.');
+      exercises.push((minutes?Number(minutes)+' Min. · ':'')+text);
+    }
+    if(!exercises.length)throw Error('Füge mindestens eine Übung hinzu.');
+    return {title:name.value.trim(),exercises};
+  });
+}
+async function showTraining(panel){
+  const ctx=planningHeader(panel,'training_plans');
+  const note=el('p','Trainingspläne werden geladen …');note.className='agenda-count';panel.append(note);
+  let rows;
+  try{
+    rows=await squadPages(db.from('training_plans').select('id,title,exercises').eq('team_id',ctx.tid).order('title').order('id'),ctx.current);
+  }catch{
+    if(ctx.current()){
+      note.textContent='Pläne konnten nicht geladen werden.';
+      panel.append(squadButton('Erneut versuchen','secondary',homeJump('training_plans')));
+    }
+    return;
+  }
+  if(!ctx.current())return;
+  note.textContent=rows.length?rows.length+(rows.length===1?' Trainingsplan':' Trainingspläne'):
+    ctx.edit()?'Noch kein Plan. Mit „+ Plan“ stellst du Übungen für dein Team zusammen.':'Noch keine Trainingspläne für dein Team.';
+  for(const row of rows){
+    const card=el('article','');card.className='plan-card';
+    card.append(el('h3',row.title));panel.append(card);
+    if(row.exercises==null&&ctx.edit()){card.append(el('p','Noch keine Übungen eingetragen.'));planningActions(card,ctx,row);continue}
+    if(!Array.isArray(row.exercises)||!row.exercises.every(line=>typeof line==='string')){
+      card.append(el('p','Dieser ältere Plan hat ein unbekanntes Format. Die Daten bleiben unverändert.'));continue;
+    }
+    const lines=row.exercises.map(planParts);
+    const meta=el('p',lines.length+(lines.length===1?' Übung · ':' Übungen · ')+totalTime(lines));
+    meta.className='plan-meta';card.append(meta);
+    if(lines.length){
+      const details=el('details',''),items=el('ol','');details.className='plan-detail';
+      for(const line of lines){
+        const item=el('li','');
+        if(line.minutes)item.append(el('strong',line.minutes+' Min.'));
+        item.append(el('span',line.text));items.append(item);
+      }
+      details.append(el('summary','Ablauf ansehen'),items);card.append(details);
+      if(ctx.edit())card.append(squadButton('Training ansetzen','schedule-plan',()=>eventEditor(ctx,null,false,row)));
+    }
+    planningActions(card,ctx,row);
+  }
+}
+
 function homeWhen(row,now=new Date()){
   const date=new Date(row.starts_at),tomorrow=new Date(now);
   tomorrow.setDate(now.getDate()+1);
@@ -1118,13 +1515,15 @@ function showInviteForm(panel,tid){
 
 
 function cbFieldLabel(key,value){const labels=key==='kind'?{training:'Training',match:'Spiel',other:'Sonstiges',income:'Einnahme',expense:'Ausgabe',fine:'Strafe'}:key==='paid'?{true:'Ja',false:'Nein'}:null;return labels&&Object.prototype.hasOwnProperty.call(labels,String(value))?labels[String(value)]:value;}
-function addContentActions(card,row,table,tid){
+function addContentActions(card,row,table,tid,deleteOnly=false){
  const uid=user?.id,own=team?.owner_id===uid,isEvent=table==='events',editAllowed=table==='messages'?row.author_id===uid:['exercise_library','matches'].includes(table)?(own||role==='coach'):canEdit(table)&&(table!=='cash_entries'||(!row.paid&&!row.source_event_id&&!row.source_fine_id)),deleteAllowed=table==='messages'?editAllowed||own:editAllowed;
  if(!uid)return;if(table==='cash_entries'&&own&&!editAllowed){card.append(el('p','Bezahlte oder automatisch verknüpfte Buchung: keine direkte Änderung oder Löschung.'));return}if(!editAllowed&&!deleteAllowed)return;
  const actions=el('div','');actions.className='cb-content-actions';card.append(actions);
  const current=()=>user?.id===uid&&team?.id===tid&&mode===table&&card.isConnected;
- if(editAllowed){const edit=el('button','Bearbeiten');edit.type='button';actions.append(edit);edit.onclick=()=>{if(!current()||card.querySelector('.cb-content-edit'))return;const f=el('form','');f.className='cb-content-edit';const inputs={};const fields=configs[table][1];for(const [key,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select'){for(const v of opts){const o=el('option',cbFieldLabel(key,v));o.value=v;i.append(o)}}else if(type!=='textarea')i.type=type||'text';let value=row[key]??'';if(key==='starts_at'&&value){const d=new Date(value);value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}if(key==='exercises')value=Array.isArray(value)?value.join('\n'):'';i.value=value;i.required=['title','starts_at','body','duration','description','opponent'].includes(key);if(key==='duration'){i.min=1;i.step=1}if(key.startsWith('goals_')){i.min=0;i.step=1}if(key==='amount'){i.min='0.01';i.step='0.01';i.required=true}l.append(i);f.append(l);inputs[key]=i}const save=el('button','Änderungen speichern'),cancel=el('button','Abbrechen');save.type='submit';cancel.type='button';cancel.onclick=()=>{f.remove();edit.disabled=false};f.append(save,cancel);card.append(f);edit.disabled=true;f.onsubmit=e=>{e.preventDefault();if(!current()||save.disabled)return;save.disabled=true;act(async()=>{try{const data={};for(const [key,i] of Object.entries(inputs)){const v=i.value.trim();if(['title','body','starts_at','opponent'].includes(key)&&!v)throw Error('Bitte Pflichtfelder ausfüllen.');data[key]=key==='starts_at'?new Date(v).toISOString():key==='exercises'?v.split('\n').filter(Boolean):['duration','amount'].includes(key)?Number(v):key==='paid'?v==='true':key.startsWith('goals_')?(v===''?null:Number(v)):v}if(table==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error('Bitte beide Ergebnisse eingeben oder beide leer lassen.');let query=db.from(table).update(data).eq('id',row.id).eq('team_id',tid);if(table==='cash_entries')query=query.eq('paid',false).is('source_event_id',null).is('source_fine_id',null);const changed=check(await query.select('id'));if(changed.length!==1)throw Error('Änderung nicht erlaubt oder Inhalt nicht mehr vorhanden.');if(current()){await render();msg('Änderungen gespeichert.')}}finally{save.disabled=false}})()};};}
- if(deleteAllowed){const del=el('button','Löschen');del.type='button';del.className='cb-content-delete';actions.append(del);del.onclick=act(async()=>{if(!current()||del.disabled)return;if(!confirm(isEvent?'Termin endgültig löschen? Zugehörige Rückmeldungen und Anwesenheitsdaten werden ebenfalls gelöscht. Verknüpfte Geldbuchungen blockieren die Löschung.':table==='messages'?'Nachricht endgültig löschen?':table==='training_plans'?'Trainingsplan endgültig löschen?':table==='fine_catalog'?'Strafenkatalog-Eintrag endgültig löschen? Bereits verknüpfte Buchungen blockieren die Löschung.':table==='cash_entries'?'Offene manuelle Buchung endgültig löschen?':table==='matches'?'Spieltag endgültig löschen? Vorhandene Spielerstatistiken blockieren die Löschung.':'Übung endgültig löschen?'))return;del.disabled=true;try{let query=db.from(table).delete().eq('id',row.id).eq('team_id',tid);if(table==='cash_entries')query=query.eq('paid',false).is('source_event_id',null).is('source_fine_id',null);const result=await query.select('id');if(table==='matches'&&result.error?.code==='23503')throw Error('Spieltag hat verknüpfte Statistiken und kann nicht gelöscht werden.');if(table==='fine_catalog'&&result.error?.code==='23503')throw Error('Dieser Verstoß ist mit einer Buchung verknüpft und kann nicht gelöscht werden.');if(isEvent&&result.error?.code==='23503')throw Error('Termin kann wegen verknüpfter Daten (z. B. Geldbuchungen) nicht gelöscht werden.');const changed=check(result);if(changed.length!==1)throw Error('Löschung nicht erlaubt oder Inhalt nicht mehr vorhanden.');if(current()){await render();msg(isEvent?'Termin gelöscht.':table==='messages'?'Nachricht gelöscht.':table==='training_plans'?'Trainingsplan gelöscht.':table==='fine_catalog'?'Strafenkatalog-Eintrag gelöscht.':table==='cash_entries'?'Buchung gelöscht.':table==='matches'?'Spieltag gelöscht.':'Übung gelöscht.')}}finally{del.disabled=false}});}
+ if(editAllowed&&!deleteOnly){const edit=el('button','Bearbeiten');edit.type='button';actions.append(edit);edit.onclick=()=>{if(!current()||card.querySelector('.cb-content-edit'))return;const f=el('form','');f.className='cb-content-edit';const inputs={};const fields=configs[table][1];for(const [key,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select'){for(const v of opts){const o=el('option',cbFieldLabel(key,v));o.value=v;i.append(o)}}else if(type!=='textarea')i.type=type||'text';let value=row[key]??'';if(key==='starts_at'&&value){const d=new Date(value);value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}if(key==='exercises')value=Array.isArray(value)?value.join('\n'):'';i.value=value;i.required=['title','starts_at','body','duration','description','opponent'].includes(key);if(key==='duration'){i.min=1;i.step=1}if(key.startsWith('goals_')){i.min=0;i.step=1}if(key==='amount'){i.min='0.01';i.step='0.01';i.required=true}l.append(i);f.append(l);inputs[key]=i}const save=el('button','Änderungen speichern'),cancel=el('button','Abbrechen');save.type='submit';cancel.type='button';cancel.onclick=()=>{f.remove();edit.disabled=false};f.append(save,cancel);card.append(f);edit.disabled=true;f.onsubmit=e=>{e.preventDefault();if(!current()||save.disabled)return;save.disabled=true;act(async()=>{try{const data={};for(const [key,i] of Object.entries(inputs)){const v=i.value.trim();if(['title','body','starts_at','opponent'].includes(key)&&!v)throw Error('Bitte Pflichtfelder ausfüllen.');data[key]=key==='starts_at'?new Date(v).toISOString():key==='exercises'?v.split('\n').filter(Boolean):['duration','amount'].includes(key)?Number(v):key==='paid'?v==='true':key.startsWith('goals_')?(v===''?null:Number(v)):v}if(table==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error('Bitte beide Ergebnisse eingeben oder beide leer lassen.');let query=db.from(table).update(data).eq('id',row.id).eq('team_id',tid);if(table==='cash_entries')query=query.eq('paid',false).is('source_event_id',null).is('source_fine_id',null);const changed=check(await query.select('id'));if(changed.length!==1)throw Error('Änderung nicht erlaubt oder Inhalt nicht mehr vorhanden.');if(current()){await render();msg('Änderungen gespeichert.')}}finally{save.disabled=false}})()};};}
+ if(deleteAllowed){const del=el('button','Löschen');del.type='button';del.className='cb-content-delete';actions.append(del);del.onclick=act(async()=>{if(!current()||del.disabled)return;if(!confirm(isEvent?'Termin „'+row.title+'“ endgültig löschen? Zugehörige Rückmeldungen und Anwesenheitsdaten werden ebenfalls gelöscht. Verknüpfte Geldbuchungen blockieren die Löschung.':table==='messages'?'Nachricht endgültig löschen?':table==='training_plans'?'Trainingsplan „'+row.title+'“ endgültig löschen?':table==='fine_catalog'?'Strafenkatalog-Eintrag endgültig löschen? Bereits verknüpfte Buchungen blockieren die Löschung.':table==='cash_entries'?'Offene manuelle Buchung endgültig löschen?':table==='matches'?'Spieltag endgültig löschen? Vorhandene Spielerstatistiken blockieren die Löschung.':'Übung endgültig löschen?'))return;del.disabled=true;try{
+ if(deleteOnly&&(!await confirmCoach(tid,uid)||!current()))throw Error('Berechtigung fehlt oder Mannschaft gewechselt.');
+ let query=db.from(table).delete().eq('id',row.id).eq('team_id',tid);if(table==='cash_entries')query=query.eq('paid',false).is('source_event_id',null).is('source_fine_id',null);const result=await query.select('id');if(table==='matches'&&result.error?.code==='23503')throw Error('Spieltag hat verknüpfte Statistiken und kann nicht gelöscht werden.');if(table==='fine_catalog'&&result.error?.code==='23503')throw Error('Dieser Verstoß ist mit einer Buchung verknüpft und kann nicht gelöscht werden.');if(isEvent&&result.error?.code==='23503')throw Error('Termin kann wegen verknüpfter Daten (z. B. Geldbuchungen) nicht gelöscht werden.');const changed=check(result);if(changed.length!==1)throw Error('Löschung nicht erlaubt oder Inhalt nicht mehr vorhanden.');if(current()){await render();msg(isEvent?'Termin gelöscht.':table==='messages'?'Nachricht gelöscht.':table==='training_plans'?'Trainingsplan gelöscht.':table==='fine_catalog'?'Strafenkatalog-Eintrag gelöscht.':table==='cash_entries'?'Buchung gelöscht.':table==='matches'?'Spieltag gelöscht.':'Übung gelöscht.')}}finally{del.disabled=false}});}
 }
 function canEdit(t){return team?.owner_id===user?.id||(role==='coach'&&['players','events','training_plans','lineups'].includes(t))}
 const v2render=render;
@@ -1246,6 +1645,7 @@ help.onclick=()=>{
   const close=el('button','Schließen');close.onclick=()=>d.close();
   d.replaceChildren(title,el('p','Verwende ausschließlich erfundene Mannschafts- und Spielerdaten.'),
     el('h3','Mannschaft beitreten'),el('p','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink. Prüfe dein angemeldetes Konto und bestätige den Beitritt.'),
+    el('h3','Training planen'),el('p','Unter „Training“ kannst du einen Plan aus eigenen Übungen und der Bibliothek zusammenstellen. „Training ansetzen“ öffnet einen Entwurf. Erst beim Speichern entsteht ein Termin mit einer Kopie des Ablaufs.'),
     el('h3','Kader'),el('p','Tippe auf einen Spieler, um seine Spielwerte zu sehen. Als Trainer kannst du das Profil bearbeiten oder archivieren. Im Spielerarchiv kannst du es wieder aufnehmen.'),
     el('h3','Termine und Spieltage'),el('p','Du kannst auf der Startseite und unter „Termine“ zu- oder absagen. Unter „Mehr“ findest du auch vergangene Termine. Spiele für die Statistik verwaltest du unter „Mehr“ und „Spieltage“. Schnellzugriffe erscheinen auf der Startseite für Haupt- und Co-Trainer.'),
     el('h3','Aktualisieren'),el('p','Speichere zuerst offene Eingaben. Wähle anschließend unter „Mehr“ den Eintrag „App aktualisieren“.'),
@@ -1329,7 +1729,7 @@ async function startPasswordSetup(link){
 
 const inbox=el('button','🔔 Benachrichtigungen');inbox.onclick=act(async()=>{mode='inbox';await render()});
 const v8render=render;render=async function(){if(mode!=='inbox'||!team)return v8render();menu.hidden=true;const id=team.id,p=$('panel');p.replaceChildren(el('h2','Benachrichtigungen'));const [events,messages]=await Promise.all([db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(30),db.from('messages').select('id,body,created_at').eq('team_id',id).order('created_at',{ascending:false}).limit(30)]);if(team?.id!==id||mode!=='inbox'||!user)return;const upcoming=check(events),chat=check(messages);p.append(el('h3','Anstehende Termine'));for(const e of upcoming){const a=el('article','');a.className='notice-card';a.append(el('strong',(e.kind==='match'?'⚽ ': '📅 ')+e.title),el('p',new Date(e.starts_at).toLocaleString('de-DE')+' · '+(e.location||'Ort offen')));p.append(a)}if(!upcoming.length)p.append(el('p','Keine anstehenden Termine.'));p.append(el('h3','Teamnachrichten'));for(const m of chat){const a=el('article','');a.append(el('p',m.body),el('small',new Date(m.created_at).toLocaleString('de-DE')));p.append(a)}if(!chat.length)p.append(el('p','Keine Nachrichten.'));p.append(el('p','Diese Übersicht zeigt aktuelle Termine und Nachrichten. Unter „Mehr“ und „Push & Erinnerungen“ kannst du den Empfang auf diesem Gerät prüfen.'))};
-const version='0.9.14';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
+const version='0.9.15';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
 
 
 const prefKey=()=> 'coachbase-notices-'+user?.id;
@@ -1466,7 +1866,9 @@ render=async function(){
 
 let pushPrefsQueue=Promise.resolve();async function syncPushPrefs(uid,prefs){if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg?.pushManager)return;const sub=await reg.pushManager.getSubscription();if(!sub)return;if(user?.id!==uid)throw Error('Konto gewechselt');const result=await db.from('push_subscriptions').update({messages_enabled:!!prefs.messages,training_enabled:!!prefs.training,match_enabled:!!prefs.match,reminder_minutes:Number(prefs.minutes)}).eq('user_id',uid).eq('endpoint',sub.endpoint).select('id');if(result.error||!result.data?.length)throw Error('Push-Einstellungen nicht synchronisiert. Bitte Push erneut aktivieren.');msg('Push-Einstellungen synchronisiert.');return true;}const pushPrefsRender=render;render=async function(){await pushPrefsRender();if(mode!=='noticeprefs'||!user)return;const uid=user.id;for(const field of $('panel').querySelectorAll('input,select'))field.addEventListener('change',()=>{const prefs=readPrefs();pushPrefsQueue=pushPrefsQueue.catch(()=>{}).then(()=>syncPushPrefs(uid,prefs)).catch(e=>msg(e.message))});const b=el('button','Einstellungen synchronisieren');b.onclick=act(async()=>{if(!await syncPushPrefs(uid,readPrefs()))msg('Nur lokal gespeichert. Push ist auf diesem Gerät nicht aktiv.')});$('panel').append(b)};
 let pushNavigationQueue=Promise.resolve();
-async function openPushTarget(){const url=new URL(location.href),kind=url.searchParams.get('push'),id=url.searchParams.get('target');if(!['message','training','match'].includes(kind)||!id||!/^[0-9a-f-]{36}$/i.test(id)||!user)return;const uid=user.id,table=kind==='message'?'messages':'events';const result=await db.from(table).select('*').eq('id',id).maybeSingle();if(user?.id!==uid)return;url.searchParams.delete('push');url.searchParams.delete('target');history.replaceState(null,'',url);if(result.error||!result.data){msg('Dieser Inhalt ist nicht mehr verfügbar.');return}const item=result.data;if(table==='events'&&item.kind!==kind)return;const allowed=await db.from('teams').select('*').eq('id',item.team_id).maybeSingle();if(user?.id!==uid||allowed.error||!allowed.data)return;team=allowed.data;$('teams').value=team.id;mode=table;await render();if(table==='events'&&team?.id===item.team_id&&mode===table){const panel=$('panel'),existing=Array.from(panel.children).find(c=>c.cbEventId===item.id);
+async function openPushTarget(){const url=new URL(location.href),kind=url.searchParams.get('push'),id=url.searchParams.get('target');if(!['message','training','match'].includes(kind)||!id||!/^[0-9a-f-]{36}$/i.test(id)||!user)return;const uid=user.id,table=kind==='message'?'messages':'events';const result=await db.from(table).select('*').eq('id',id).maybeSingle();if(user?.id!==uid)return;url.searchParams.delete('push');url.searchParams.delete('target');history.replaceState(null,'',url);if(result.error||!result.data){msg('Dieser Inhalt ist nicht mehr verfügbar.');return}const item=result.data;if(table==='events'&&item.kind!==kind)return;const allowed=await db.from('teams').select('*').eq('id',item.team_id).maybeSingle();if(user?.id!==uid||allowed.error||!allowed.data)return;team=allowed.data;$('teams').value=team.id;mode=table;
+if(table==='events')notificationEvent={id:item.id,tid:item.team_id,uid};
+await render();if(table==='events'&&team?.id===item.team_id&&user?.id===uid&&mode===table){const panel=$('panel'),existing=Array.from(panel.children).find(c=>c.cbEventId===item.id);
 if(existing){existing.prepend(el('h3','Termin aus Benachrichtigung'));panel.prepend(existing);existing.scrollIntoView({block:'start'});return}
 const card=el('article','');card.append(el('h2','Termin aus Benachrichtigung'),el('p',item.title),el('p',new Date(item.starts_at).toLocaleString('de-DE')),el('p',item.location||'Ort offen'));panel.prepend(card);const block=replyBox();card.append(block);card.scrollIntoView({block:'start'});
 await fillReplyViews([{event:item,block}],panel,item.team_id,uid,'events');

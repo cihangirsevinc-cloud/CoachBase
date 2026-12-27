@@ -486,3 +486,153 @@ test('more than 250 active profiles are loaded and searchable',async()=>{
   const {panel}=await rosterApp(data);
   assert.equal(playerRows(panel).length,253);assert.match(panel.text,/Test 252/);
 });
+
+function plannerData(level='owner'){
+  const rows=level==='owner'?fixtures():member(level);
+  rows.training_plans=[
+    {id:'p',team_id:'a',title:'Passspiel',exercises:['10 Min. · Einlaufen','Doppelpass']},
+    {id:'p2',team_id:'b',title:'Andere Mannschaft',exercises:['Torschuss']}
+  ];
+  rows.exercise_library=[
+    {id:'a1',team_id:'a',title:'Rondo',duration:12,description:'Vier gegen zwei'},
+    {id:'b2',team_id:'b',title:'Fremde Übung',duration:30,description:'Nur B'}
+  ];
+  return rows;
+}
+function plannerForm(e){
+  const d=e.quickDialog;assert(d.open);
+  const form=d.children.at(-1);
+  const fields=Object.fromEntries(descendants(form).filter(n=>n.name).map(n=>[n.name,n]));
+  const submit=()=>form.onsubmit({preventDefault(){}});
+  return {d,form,fields,submit,click:t=>textButton(d,t).onclick()};
+}
+const eventCards=panel=>panel.children.filter(c=>c.cbEventId);
+test('agenda loads beyond the old 100 row cut-off, filters, paginates and keeps old events accessible',async()=>{
+  const rows=plannerData();
+  const older=Array.from({length:259},(_,i)=>({...rows.events[1],id:'past'+i}));
+  rows.events.unshift(...older);
+  rows.events.push({id:'x',team_id:'a',starts_at:later,title:'Testspiel',kind:'match'});
+  const {e,saved}=await app(rows);
+  await e.nav.children[2].onclick();
+  assert.deepEqual(eventCards(e.panel).map(r=>r.cbEventId),['training-id','x']);
+  const filter=findClass(e.panel,'agenda-options')[0].children[1];
+  filter.value='match';await filter.onchange();
+  assert.deepEqual(eventCards(e.panel).map(r=>r.cbEventId),['x']);
+  await textButton(e.panel,'Vergangen').onclick();assert.equal(eventCards(e.panel).length,15);
+  await textButton(e.panel,'Weitere Termine anzeigen').onclick();assert.equal(eventCards(e.panel).length,30);
+  filter.value='training';await filter.onchange();assert.match(e.panel.text,/Keine vergangenen/);
+  await textButton(e.panel,'Kommend').onclick();assert.match(e.panel.text,/Lauftraining/);
+  assert.deepEqual(saved,[]);
+});
+test('player reads plan, notes and replies, without edit, delete, copy or schedule actions',async()=>{
+  const rows=plannerData('player');rows.events[0].notes='Bitte mit Ball';
+  const {e,saved}=await app(rows);
+  await e.nav.children[2].onclick();assert.match(e.panel.text,/Bitte mit Ball.*Meine Rückmeldung/);
+  assert.doesNotMatch(e.panel.text,/\+ Termin|verwalten|Kopieren|Löschen/);
+  await e.nav.children[3].onclick();assert.match(e.panel.text,/Passspiel.*10 Min.*offene Zeiten.*Doppelpass/);
+  assert.doesNotMatch(e.panel.text,/\+ Plan|verwalten|Kopieren|Löschen|ansetzen|Andere Mannschaft/);
+  assert.deepEqual(saved,[]);
+});
+test('training builder imports a team exercise, reorders and removes steps, sums minutes, saves once',async()=>{
+  const {e,saved}=await app(plannerData('coach'));
+  await e.nav.children[3].onclick();textButton(e.panel,'+ Plan').onclick();
+  const v=plannerForm(e);v.fields.title.value='Plan A';await v.submit();
+  assert.match(v.d.text,/mindestens eine/);
+  await v.click('Aus Übungsbibliothek');assert.doesNotMatch(v.d.text,/Fremde Übung/);
+  v.click('Übung übernehmen');v.click('+ Eigene Übung');
+  const steps=()=>findClass(v.d,'plan-step');
+  assert.equal(steps().length,2);
+  const last=steps()[1];
+  last.children[0].children[1].value='Anlaufen';
+  const min=last.children[1].children[0];min.value='-1';await v.submit();assert.match(v.d.text,/ganze Minuten/);
+  min.value='8';min.oninput();assert.match(v.d.text,/2 Übungen · 20 Min\./);
+  textButton(last,'↑').onclick();v.click('+ Eigene Übung');
+  textButton(steps()[2],'Entfernen').onclick();assert.equal(steps().length,2);
+  await Promise.all([v.submit(),v.submit()]);
+  assert.deepEqual(saved,[['training_plans',{team_id:'a',title:'Plan A',exercises:['8 Min. · Anlaufen','12 Min. · Rondo\nVier gegen zwei']}]]);
+  assert(!v.d.open);
+});
+test('plan scheduling is explicit and copies the steps without modifying the plan',async()=>{
+  const rows=plannerData(),original=JSON.stringify(rows.training_plans);
+  const {e,saved,run}=await app(rows);await e.nav.children[3].onclick();
+  const schedule=()=>textButton(e.panel,'Training ansetzen').onclick();
+  schedule();plannerForm(e).click('Abbrechen');assert.deepEqual(saved,[]);
+  schedule();const v=plannerForm(e);
+  assert.equal(v.fields.title.value,'Passspiel');assert(v.fields.kind.disabled);
+  assert.equal(v.fields.notes.value,'1. 10 Min. · Einlaufen\n2. Doppelpass');
+  v.fields.starts_at.value='2000-01-01T15:30';await v.submit();assert.match(v.d.text,/zukünftigen/);
+  const local=run("localMinute(new Date('"+later+"'))");
+  v.fields.starts_at.value=local;v.fields.location.value=' Halle ';
+  await Promise.all([v.submit(),v.submit()]);
+  assert.deepEqual(saved,[['events',{team_id:'a',title:'Passspiel',kind:'training',starts_at:new Date(local).toISOString(),location:'Halle',notes:v.fields.notes.value}]]);
+  assert.equal(run('mode'),'events');assert.equal(JSON.stringify(rows.training_plans),original);
+});
+test('calendar copies at the same local time without copying attendance or changing the original',async()=>{
+  const rows=plannerData();rows.events[0].notes='Hütchen';
+  const {e,saved}=await app(rows);await e.nav.children[2].onclick();
+  textButton(e.panel,'Kopieren').onclick();const v=plannerForm(e);
+  const next=new Date(tomorrow);next.setDate(next.getDate()+7);next.setSeconds(0,0);
+  assert.equal(new Date(v.fields.starts_at.value).toISOString(),next.toISOString());
+  await v.submit();
+  assert.deepEqual(saved,[['events',{title:'Lauftraining',kind:'training',location:'Platz 2',notes:'Hütchen',starts_at:next.toISOString(),team_id:'a'}]]);
+  assert.equal(rows.events[0].starts_at,tomorrow);
+});
+test('event editor keeps original seconds and linked responses when adjusting a venue',async()=>{
+  const data=plannerData('coach');const replies=JSON.stringify(data.event_responses);
+  const {e,saved}=await app(data);await e.nav.children[2].onclick();
+  textButton(e.panel,'Bearbeiten').onclick();const v=plannerForm(e);
+  v.fields.location.value='Nordplatz';await v.submit();
+  assert.equal(saved.length,1);assert.equal(data.events[0].location,'Nordplatz');assert.equal(data.events[0].starts_at,tomorrow);
+  assert.equal(data.events[0].id,'training-id');assert.equal(JSON.stringify(data.event_responses),replies);
+});
+test('duplicate calendar entry, offline, revoked access and stale team cause no writes',async()=>{
+  const data=plannerData('coach'),date=new Date(tomorrow);date.setSeconds(0,0);data.events[0].starts_at=date.toISOString();
+  const {e,saved,run}=await app(data);await e.nav.children[2].onclick();
+  textButton(e.panel,'+ Termin').onclick();const v=plannerForm(e);
+  v.fields.starts_at.value=run("localMinute(new Date('"+date.toISOString()+"'))");v.fields.title.value='lauftraining';
+  await v.submit();assert.match(v.d.text,/gibt es bereits/);
+  run('navigator.onLine=false');await v.submit();assert.match(v.d.text,/offline/);
+  run('navigator.onLine=true');data.team_members[0].role='player';await v.submit();assert.match(v.d.text,/Berechtigung/);
+  e.teams.value='b';await e.teams.onchange();await v.submit();assert(!e.quickDialog.open);
+  assert.deepEqual(saved,[]);
+});
+test('older free-text steps survive edits, concurrent edits are detected and copies are independent',async()=>{
+  const data=plannerData();const {e,saved}=await app(data);
+  await e.nav.children[3].onclick();
+  textButton(e.panel,'Bearbeiten').onclick();let v=plannerForm(e);
+  data.training_plans[0].title='Geändert';await v.submit();assert.match(v.d.text,/inzwischen/);
+  v.click('Abbrechen');assert.deepEqual(saved,[]);
+  await e.nav.children[3].onclick();textButton(e.panel,'Bearbeiten').onclick();v=plannerForm(e);
+  v.fields.title.value='Plan B';await v.submit();assert.equal(data.training_plans[0].title,'Plan B');
+  assert.deepEqual(saved[0][1].exercises,['10 Min. · Einlaufen','Doppelpass']);
+  textButton(e.panel,'Kopieren').onclick();v=plannerForm(e);await v.submit();
+  assert.equal(saved[1][1].title,'Plan B (Kopie)');assert.equal(saved[1][1].id,undefined);
+});
+test('missing library permits manual planning, server rejection preserves draft',async()=>{
+  const rows=plannerData();delete rows.exercise_library;
+  const {e,saved}=await app(rows);await e.nav.children[3].onclick();textButton(e.panel,'+ Plan').onclick();
+  const v=plannerForm(e);await v.click('Aus Übungsbibliothek');assert.match(v.d.text,/nicht verfügbar/);
+  v.fields.title.value='Manuell';findClass(v.d,'plan-step')[0].children[0].children[1].value='Laufen';
+  rows.reject=true;await v.submit();assert(v.d.open);assert.match(v.d.text,/nicht bestätigt/);
+  rows.reject=false;await v.submit();assert.deepEqual(saved[0][1].exercises,['Laufen']);
+});
+test('weekly copy preserves local evening time across both 2027 clock changes in Berlin',async()=>{
+  const prev=process.env.TZ;
+  try{
+    process.env.TZ='Europe/Berlin';
+    const {run}=await app(plannerData());
+    assert.equal(run("repeatDate('2027-03-21T18:45',0)"),'2027-03-28T18:45');
+    assert.equal(run("repeatDate('2027-10-24T18:45',0)"),'2027-10-31T18:45');
+    assert.equal(run("repeatDate('2027-03-21T02:30',Date.parse('2027-04-01T12:00'))"),'2027-04-04T02:30');
+  }finally{if(prev===undefined)delete process.env.TZ;else process.env.TZ=prev}
+});
+test('calendar rejects a nonexistent local time during the clock change',async()=>{
+  const prev=process.env.TZ;
+  try{
+    process.env.TZ='Europe/Berlin';
+    const {e,saved}=await app(plannerData());
+    await e.nav.children[2].onclick();textButton(e.panel,'+ Termin').onclick();
+    const v=plannerForm(e);v.fields.title.value='Zeittest';v.fields.starts_at.value='2027-03-28T02:30';
+    await v.submit();assert.match(v.d.text,/Ortszeit/);assert.deepEqual(saved,[]);
+  }finally{if(prev===undefined)delete process.env.TZ;else process.env.TZ=prev}
+});
