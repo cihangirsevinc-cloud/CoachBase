@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.13 · B3.6';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.14 · B3.7';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -146,6 +146,41 @@ body:has(dialog[open]){overflow:hidden}
 .cb-event-info .reply-status.yes{color:#91edcf}
 .cb-event-info .reply-status.no{color:#ffb8b4}
 @media(max-width:350px){.reply-choice button{font-size:14px}}
+#panel:has(>.squad){margin:18px 0;padding:0;box-shadow:none;background:none;border:0}
+.squad-header,.player-heading{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.squad-header{justify-content:space-between}
+#panel .squad-header h2{margin:0;letter-spacing:-.5px}
+.squad-header button{width:auto;margin:0;padding:9px 14px;font-size:15px}
+.squad input,.squad select{font-size:16px;margin:0;min-height:46px;padding:10px 12px}
+.squad-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.squad-count,.player-caption{font-size:14px;font-weight:550;color:var(--link);margin:16px 0 8px}
+.squad-list{display:grid;gap:8px}
+.player-row{position:relative;display:flex;align-items:center;gap:12px;min-width:0;margin:0;background:var(--surface);color:var(--text);border:1px solid #394f70;border-radius:14px;text-align:left;padding:11px 32px 11px 12px}
+.player-row::after{content:'';position:absolute;right:17px;width:8px;height:8px;border:solid var(--link);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.player-row:focus-visible,.player-row:active{border-color:var(--link)}
+@media(hover:hover){.player-row:hover{background:var(--soft)}}
+.player-name{display:grid;min-width:0;gap:3px;overflow-wrap:anywhere;line-height:1.3}
+.player-name strong{font-size:17px}
+.player-name small,.player-stats small{color:var(--muted);font-weight:450;font-size:14px}
+.jersey{width:46px;height:46px;flex:none;overflow:visible}
+.jersey path{fill:#264879;stroke:#8ab3f7;stroke-width:1.35;stroke-linejoin:round}
+.jersey text{font:700 16px system-ui;fill:#f1f6ff}
+.squad-archive{margin-top:17px;border-top:1px solid var(--line)}
+.squad-archive summary{cursor:pointer;color:var(--link);padding:16px 0;font-weight:600}
+#playerDialog{overflow-wrap:anywhere;padding:20px}
+#playerDialog h2{font-size:23px;line-height:1.2;margin:0}
+#playerDialog h3{margin:18px 0 10px;font-size:17px}
+#playerDialog p{color:var(--muted);line-height:1.45;font-size:15px}
+#playerDialog .player-caption{color:var(--link);margin:0 0 12px}
+#playerDialog .jersey{height:62px;width:62px}
+.player-totals{margin-bottom:14px}
+.player-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.player-stats span{display:grid;place-items:center;gap:3px;padding:12px 2px;background:var(--sub);border:1px solid var(--line);border-radius:12px}
+.player-stats strong{font-size:22px;color:var(--link);font-variant-numeric:tabular-nums}
+#playerDialog .archive-action{background:transparent;border-color:var(--line);color:var(--text)}
+#playerDialog [role=alert]{color:#ffcbc4}
+@media(min-width:670px){.squad-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:375px){.squad select{padding:9px 4px}#playerDialog{padding:14px}.player-stats small{font-size:13px}}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -190,6 +225,8 @@ body:has(dialog[open]){overflow:hidden}
     <button id="cancelTeam" type="button" class="secondary">Abbrechen</button>
   </form>
 </dialog>
+<dialog id="playerDialog" aria-labelledby="playerTitle"></dialog>
+<datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
 <nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script>
@@ -348,9 +385,8 @@ $('createTeamForm').onsubmit=async e=>{
 };
 
 for(const [k,c] of Object.entries(configs)){const b=el('button',c[0]);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
-async function render(){const p=$('panel');p.replaceChildren();if(!team){const first=el('button','Mannschaft erstellen');first.onclick=openTeamDialog;p.append(el('h2','Meine Mannschaft'),el('p','Erstelle deine erste Mannschaft oder öffne den Einladungslink deines Trainerteams.'),first);return}const [title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
+async function render(){const p=$('panel');p.replaceChildren();if(!team){const first=el('button','Mannschaft erstellen');first.onclick=openTeamDialog;p.append(el('h2','Meine Mannschaft'),el('p','Erstelle deine erste Mannschaft oder öffne den Einladungslink deines Trainerteams.'),first);return}if(mode==='players')return showSquad(p,team.id,user.id);const [title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
 if(table==='messages')query=query.order('created_at',{ascending:false});
-if(table==='players')query=query.eq('archived',false).order('name');
 const rows=check(await query.limit(100));if(active!==team?.id||table!==mode)return;
 const calendarViews=[];
 if(table==='events'){
@@ -360,8 +396,7 @@ if(table==='events'){
     return x<now?(y<now?y-x:1):(y<now?-1:x-y);
   });
 }
-for(const r of rows){if(table==='players'&&r.archived)continue;const a=el('article','');if(table==='messages'&&r.author_id===null)a.append(el('strong','Gelöschtes Mitglied'));for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString('de-DE');if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(el('p',label+': '+(v??'')))}if(table==='players'&&canEdit(table)){const edit=el('button','Bearbeiten'),del=el('button','Aus Kader entfernen');edit.onclick=act(async()=>{const name=prompt('Name',r.name);if(!name?.trim())return;const position=prompt('Position',r.position||'');if(position===null)return;const nr=prompt('Rückennummer',r.shirt_number??'');if(nr===null)return;if(nr!==''&&(!/^\d+$/.test(nr)||Number(nr)>99))throw Error('Ungültige Nummer');check(await db.from('players').update({name:name.trim(),position,shirt_number:nr===''?null:Number(nr)}).eq('id',r.id).eq('team_id',active));await render()});del.onclick=act(async()=>{if(confirm('Spieler archivieren?')){check(await db.from('players').update({archived:true}).eq('id',r.id).eq('team_id',active));await render()}});a.append(edit,del)}
-if(table==='events'){
+for(const r of rows){const a=el('article','');if(table==='messages'&&r.author_id===null)a.append(el('strong','Gelöschtes Mitglied'));for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString('de-DE');if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(el('p',label+': '+(v??'')))}if(table==='events'){
   const block=replyBox();a.cbEventId=r.id;a.append(block);
   calendarViews.push({event:r,block});
 }
@@ -371,7 +406,7 @@ if(calendarViews.length){
   await fillReplyViews(calendarViews,p,active,user.id,'events');
   if(active!==team?.id||table!==mode||!p.contains(calendarViews[0].block))return;
 }
-if(table==='players'&&canEdit(table)){const uid=user.id,archive=el('details','');archive.append(el('summary','Spielerarchiv öffnen'));const list=el('div','');archive.append(list);const valid=()=>user?.id===uid&&team?.id===active&&mode==='players'&&archive.isConnected&&canEdit('players');archive.ontoggle=act(async()=>{if(!archive.open||!valid())return;list.replaceChildren(el('p','Archiv wird geladen…'));const archived=check(await db.from('players').select('id,name,shirt_number,position').eq('team_id',active).eq('archived',true).order('name').limit(100));if(!valid())return;list.replaceChildren();if(!archived.length)list.append(el('p','Keine archivierten Spieler.'));for(const player of archived){const card=el('article',player.name+' · '+(player.shirt_number??'–')+' · '+(player.position||'–')),restore=el('button','Wieder in Kader aufnehmen');restore.onclick=act(async()=>{if(!valid()||!confirm('Spieler „'+player.name+'“ wieder aufnehmen?'))return;restore.disabled=true;try{const result=check(await db.from('players').update({archived:false}).eq('id',player.id).eq('team_id',active).eq('archived',true).select('id'));if(result.length!==1)throw Error('Wiederherstellung nicht möglich.');if(valid()){await render();msg('Spieler wieder im Kader.')}}finally{restore.disabled=false}});card.append(restore);list.append(card)}});p.append(archive)}if(!canEdit(table)&&table!=='messages')return;const f=document.createElement('form'),inputs={};for(const [k,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select')for(const v of opts){const o=el('option',cbFieldLabel(k,v));o.value=v;i.append(o)}else if(type!=='textarea')i.type=type||'text';i.required=['name','title','body','starts_at','amount'].includes(k);if(k==='shirt_number'){i.min=0;i.max=99}if(k==='amount'){i.min='0.01';i.step='0.01'}l.append(i);f.append(l);inputs[k]=i}const b=el('button','Speichern');b.type='submit';f.append(b);const submit=act(async()=>{if(b.disabled||!f.isConnected||team?.id!==active||mode!==table)return;b.disabled=true;try{const data={team_id:active};if(table==='messages')data.author_id=user.id;for(const [k,i] of Object.entries(inputs)){let v=i.value.trim();if(k==='shirt_number')v=v?Number(v):null;if(k==='amount')v=Number(v);if(k==='paid')v=v==='true';if(k==='starts_at')v=new Date(v).toISOString();if(k==='exercises')v=v.split('\n').filter(Boolean);if(k==='positions')v=Object.fromEntries(v.split('\n').filter(Boolean).map((x,j)=>[j,x]));data[k]=v}check(await db.from(table).insert(data));msg('Gespeichert');await render()}finally{b.disabled=false}});f.onsubmit=e=>{e.preventDefault();submit()};p.append(f)}
+if(!canEdit(table)&&table!=='messages')return;const f=document.createElement('form'),inputs={};for(const [k,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select')for(const v of opts){const o=el('option',cbFieldLabel(k,v));o.value=v;i.append(o)}else if(type!=='textarea')i.type=type||'text';i.required=['name','title','body','starts_at','amount'].includes(k);if(k==='amount'){i.min='0.01';i.step='0.01'}l.append(i);f.append(l);inputs[k]=i}const b=el('button','Speichern');b.type='submit';f.append(b);const submit=act(async()=>{if(b.disabled||!f.isConnected||team?.id!==active||mode!==table)return;b.disabled=true;try{const data={team_id:active};if(table==='messages')data.author_id=user.id;for(const [k,i] of Object.entries(inputs)){let v=i.value.trim();if(k==='amount')v=Number(v);if(k==='paid')v=v==='true';if(k==='starts_at')v=new Date(v).toISOString();if(k==='exercises')v=v.split('\n').filter(Boolean);if(k==='positions')v=Object.fromEntries(v.split('\n').filter(Boolean).map((x,j)=>[j,x]));data[k]=v}check(await db.from(table).insert(data));msg('Gespeichert');await render()}finally{b.disabled=false}});f.onsubmit=e=>{e.preventDefault();submit()};p.append(f)}
 
 configs.fine_catalog=['Strafenkatalog',[['title','Verstoß'],['amount','Betrag','number']]];
 configs.cash_entries=['Mannschaftskasse',[['title','Beschreibung / Spieler'],['amount','Betrag','number'],['kind','Art','select',['income','expense','fine']],['paid','Bezahlt','select',['true','false']]]];
@@ -609,6 +644,205 @@ function homeEvent(item,featured,views){
   b.onclick=()=>openHomeEvent(item,replyStamp);
   return b;
 }
+// The roster and its dialogs belong to a single team and signed-in account.
+function jersey(number){
+  const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg');
+  icon.setAttribute('aria-hidden','true');icon.setAttribute('viewBox','0 0 48 48');
+  icon.setAttribute('class','jersey');
+  const outline=document.createElementNS(ns,'path');
+  outline.setAttribute('d','M16 5 Q24 14 32 5 L39 8 L46 18 L39 23 L36 19 V42 Q36 44 34 44 H14 Q12 44 12 42 V19 L9 23 L2 18 L9 8 Z');
+  const label=document.createElementNS(ns,'text');
+  label.setAttribute('x','24');label.setAttribute('y','33');label.setAttribute('text-anchor','middle');
+  label.textContent=String(number??'–');icon.append(outline,label);return icon;
+}
+function playerLabel(player){
+  return player.name+(player.shirt_number==null?'':' · Nr. '+player.shirt_number);
+}
+function squadButton(label,style,action){
+  const button=el('button',label);
+  button.type='button';button.className=style;button.onclick=action;
+  return button;
+}
+function playerHeading(player,profile){
+  const body=el(profile?'div':'span',''),name=el(profile?'h2':'strong',player.name);
+  if(profile)name.id='playerTitle';
+  body.className='player-name';
+  body.append(name,el('small',player.position||'Position offen'));
+  return body;
+}
+async function squadPages(query,current){
+  const rows=[];
+  for(let offset=0;current();offset+=250){
+    const part=check(await query.range(offset,offset+249));
+    rows.push(...part);
+    if(part.length<250)break;
+  }
+  return rows;
+}
+async function playerTotals(box,player,tid,current){
+  if(!current())return;
+  box.replaceChildren(el('p','Spielwerte werden geladen …'));
+  try{
+    const query=db.from('match_player_stats').select('goals,assists,minutes,match_id')
+      .eq('team_id',tid).eq('player_id',player.id).order('match_id');
+    const rows=await squadPages(query,current);
+    if(!current())return;
+    if(!rows.length){box.replaceChildren(el('p','Für dieses Profil sind noch keine Spielwerte erfasst.'));return}
+    const grid=el('div','');grid.className='player-stats';
+    for(const [key,label,single] of [['goals','Tore','Tor'],['assists','Vorlagen','Vorlage'],['minutes','Minuten','Minute']]){
+      const total=rows.reduce((sum,row)=>sum+(row[key]??0),0),cell=el('span','');
+      cell.append(el('strong',String(total)),el('small',total===1?single:label));grid.append(cell);
+    }
+    box.replaceChildren(grid,el('p',rows.length===1?'1 erfasster Spieltag':rows.length+' erfasste Spieltage'));
+  }catch{
+    if(!current())return;
+    box.replaceChildren(el('p','Spielwerte konnten nicht geladen werden.'),
+      squadButton('Erneut versuchen','secondary',()=>playerTotals(box,player,tid,current)));
+  }
+}
+function showPlayer(player,ctx){
+  const dialog=$('playerDialog'),{tid,uid,active,editable}=ctx;
+  if(dialog.open||!active())return;
+  const head=el('div','');head.className='player-heading';
+  head.append(jersey(player.shirt_number),playerHeading(player,true));
+  const caption=el('p',team.name+' · '+(player.shirt_number==null?'Ohne Rückennummer':'Nr. '+player.shirt_number));
+  caption.className='player-caption';
+  const stats=el('div','');stats.className='player-totals';
+  const close=squadButton('Schließen','secondary',()=>dialog.close());
+  const current=()=>active()&&dialog.open&&dialog.contains(head);
+  dialog.oncancel=null;
+  dialog.replaceChildren(caption,head);
+  if(team.owner_id===uid){
+    dialog.append(el('p',player.account_id?'Spielerkonto verknüpft':'Kein Spielerkonto verknüpft'));
+  }
+  dialog.append(el('h3','Spielwerte'),stats);
+  if(editable()){
+    const edit=squadButton('Profil bearbeiten','',()=>{
+      if(!current()||!editable())return;
+      dialog.close();openQuick('player',tid,uid,player);
+    });
+    const archive=squadButton(player.archived?'Wieder aufnehmen':'Ins Archiv verschieben','archive-action',()=>{
+      if(!current()||!editable())return;
+      const restore=player.archived;
+      const note=el('p',restore?'Dieses Profil erscheint wieder im aktiven Kader.':'Das Profil verschwindet aus dem aktiven Kader. Die Spielwerte bleiben erhalten. Du kannst das Profil später wieder aufnehmen.');
+      const error=el('p','');error.setAttribute('role','alert');
+      const cancel=squadButton('Abbrechen','secondary',()=>{if(!cancel.disabled)dialog.close()});
+      const save=squadButton(restore?'Wieder aufnehmen':'Archivieren','',async()=>{
+        if(save.disabled||!current()||!editable()||!dialog.contains(save))return;
+        if(navigator.onLine===false){error.textContent='Du bist offline. Bitte prüfe die Verbindung.';return}
+        cancel.disabled=save.disabled=true;error.textContent='';
+        try{
+          await changePlayer(player,{archived:!restore},tid,uid,()=>current()&&editable()&&dialog.contains(save));
+        }catch(err){error.textContent=err.message;return}
+        finally{cancel.disabled=save.disabled=false}
+        if(!current())return;
+        dialog.close();msg(restore?'Spieler wieder im Kader.':'Spieler archiviert.');
+        try{await render()}catch{msg('Profil aktualisiert. Bitte lade den Kader neu.')}
+      });
+      dialog.oncancel=e=>{if(save.disabled)e.preventDefault()};
+      const footer=el('div','');footer.className='quick-footer';footer.append(cancel,save);
+      dialog.replaceChildren(caption,head,note,error,footer);cancel.focus();
+    });
+    if(!player.archived)dialog.append(edit);
+    dialog.append(archive);
+  }
+  dialog.append(close);dialog.showModal();
+  return playerTotals(stats,player,tid,()=>current()&&dialog.contains(stats));
+}
+async function changePlayer(player,patch,tid,uid,current){
+  if(!current())throw Error('Bitte öffne das Profil erneut.');
+  let allowed;
+  try{allowed=await confirmCoach(tid,uid)}catch{throw Error('Berechtigung konnte nicht geprüft werden. Bitte versuche es erneut.')}
+  if(!allowed||!current())throw Error('Mannschaft oder Berechtigung hat sich geändert. Bitte lade den Kader neu.');
+  let rows;
+  try{
+    let query=db.from('players').update(patch).eq('team_id',tid).eq('id',player.id).eq('archived',player.archived);
+    // Compare the visible fields as part of the update to protect concurrent edits.
+    for(const field of ['name','shirt_number','position']){
+      query=player[field]==null?query.is(field,null):query.eq(field,player[field]);
+    }
+    rows=check(await query.select('id'));
+  }catch(err){
+    throw Error(err.code==='23505'?'Dieser Eintrag ist bereits vorhanden.':'Änderung nicht bestätigt. Prüfe die Verbindung und öffne den Kader erneut.');
+  }
+  if(rows?.length!==1||rows[0].id!==player.id)throw Error('Profil geändert oder nicht mehr verfügbar. Bitte lade den Kader neu.');
+}
+const squadText=value=>String(value??'').trim().toLocaleLowerCase('de-DE').normalize('NFD').replace(/\p{M}/gu,'').replace(/ß/g,'ss');
+async function showSquad(panel,tid,uid){
+  const root=el('div','');root.className='squad';
+  const active=()=>mode==='players'&&team?.id===tid&&user?.id===uid&&panel.contains(root);
+  const editable=()=>active()&&canEdit('players');
+  const ctx={active,editable,tid,uid};
+  panel.replaceChildren(root);
+  const top=el('div',''),title=el('h2','Kader');top.className='squad-header';top.append(title);
+  if(editable()){
+    const add=squadButton('+ Spieler','',()=>{if(editable())openQuick('player',tid,uid)});
+    add.setAttribute('aria-label','Spieler hinzufügen');add.setAttribute('aria-haspopup','dialog');top.append(add);
+  }
+  const body=el('div','');root.append(top,body);
+  async function load(archived,target){
+    target.replaceChildren(el('p',archived?'Archiv wird geladen …':'Kader wird geladen …'));
+    const valid=()=>active()&&(!archived||editable());
+    if(!valid())return;
+    let rows;
+    try{
+      const fields='id,name,shirt_number,position,archived'+(team.owner_id===uid?',account_id':'');
+      const query=db.from('players').select(fields).eq('team_id',tid).eq('archived',archived).order('name').order('id');
+      rows=await squadPages(query,valid);
+    }catch{
+      if(valid())target.replaceChildren(el('p',archived?'Archiv nicht verfügbar.':'Kader nicht verfügbar.'),
+        squadButton('Erneut versuchen','secondary',()=>load(archived,target)));
+      return;
+    }
+    if(!valid())return;
+    target.replaceChildren();
+    if(!rows.length){
+      target.append(el('p',archived?'Das Archiv ist leer.':editable()?'Noch keine Spieler. Über „+ Spieler“ legst du das erste Profil an.':'Noch keine Spieler im Kader.'));
+      return;
+    }
+    const search=el('input','');search.type='search';search.autocomplete='off';
+    search.placeholder='Name, Nummer oder Position';search.setAttribute('aria-label',archived?'Archiv durchsuchen':'Kader durchsuchen');
+    const filter=el('select',''),order=el('select',''),bar=el('div','');
+    filter.setAttribute('aria-label','Position filtern');order.setAttribute('aria-label','Sortieren nach');
+    const option=(select,value,text)=>{const o=el('option',text);o.value=value;select.append(o)};
+    const compare=new Intl.Collator('de',{numeric:true,sensitivity:'base'}).compare;
+    const positions=[...new Set(rows.map(r=>(r.position||'').trim()))].sort(compare);
+    option(filter,'','Alle Positionen');
+    positions.forEach((pos,i)=>option(filter,String(i),pos||'Position offen'));
+    option(order,'name','Name');option(order,'number','Rückennummer');
+    bar.className='squad-filters';bar.append(filter,order);
+    const count=el('p',''),list=el('div','');list.className='squad-list';count.className='squad-count';
+    count.setAttribute('role','status');
+    target.append(search,bar,count,list);
+    const draw=()=>{
+      const term=squadText(search.value);
+      const shown=rows.filter(r=>(filter.value===''||positions[Number(filter.value)]===(r.position||'').trim())&&
+        (!term||[r.name,r.position,r.shirt_number].some(v=>squadText(v).includes(term))));
+      shown.sort((a,b)=>(order.value==='number'?(a.shirt_number??Infinity)-(b.shirt_number??Infinity):0)||compare(a.name,b.name));
+      count.textContent=(shown.length===rows.length?rows.length:shown.length+' von '+rows.length)+(archived?' im Archiv':' im Kader');
+      list.replaceChildren();
+      if(!shown.length)list.append(squadButton('Keine Treffer · Filter zurücksetzen','secondary',()=>{
+        search.value=filter.value='';draw();search.focus();
+      }));
+      for(const player of shown){
+        const row=squadButton('','player-row',()=>showPlayer(player,ctx));
+        row.setAttribute('aria-haspopup','dialog');
+        row.setAttribute('aria-label',playerLabel(player)+' · '+(player.position||'Position offen')+' · Profil öffnen');
+        row.append(jersey(player.shirt_number),playerHeading(player,false));
+        list.append(row);
+      }
+    };
+    search.oninput=filter.onchange=order.onchange=draw;draw();
+  }
+  if(editable()){
+    const archive=el('details',''),list=el('div','');archive.className='squad-archive';
+    archive.append(el('summary','Spielerarchiv'),list);
+    archive.ontoggle=()=>{if(archive.open&&!list.children.length&&editable())return load(true,list)};
+    root.append(archive);
+  }
+  await load(false,body);
+}
+
 // Shortcuts reuse existing data types. No background inserts or cross-table copies.
 const quickActions={
   training:{label:'Training erstellen',path:'M4 18h16l2 3H2z M6 18l5-15h2l5 15 M9 9h6 M8 13h8'},
@@ -673,10 +907,13 @@ async function confirmCoach(tid,uid){
   const membership=check(await db.from('team_members').select('role').eq('team_id',tid).eq('user_id',uid).maybeSingle());
   return membership?.role==='coach';
 }
-function openQuick(kind,tid,uid){
+function openQuick(kind,tid,uid,player=null){
+  const origin=mode;
+  const permitted=()=>origin===mode&&(origin==='dashboard'?quickAccessAllowed(tid,uid):
+    origin==='players'&&kind==='player'&&team?.id===tid&&user?.id===uid&&canEdit('players'));
   const dialog=$('quickDialog');
-  if(dialog.open||!quickAccessAllowed(tid,uid))return;
-  const title=el('h2',quickActions[kind].label);title.id='quickTitle';
+  if(dialog.open||!permitted())return;
+  const title=el('h2',player?'Profil bearbeiten':quickActions[kind].label);title.id='quickTitle';
   const context=el('p',team.name);context.className='context';
   const form=el('form',''),fields={},labels={};
   const save=el('button',kind==='message'?'Im Teamchat senden':'Speichern');
@@ -700,7 +937,8 @@ function openQuick(kind,tid,uid){
     field('name','Spielername','text',true).autocomplete='off';
     const nr=field('shirt_number','Rückennummer (optional)');
     nr.inputMode='numeric';nr.maxLength=2;
-    field('position','Position (optional)');
+    field('position','Position (optional)').setAttribute('list','positionList');
+    if(player)for(const key of ['name','shirt_number','position'])fields[key].value=String(player[key]??'');
   }else{
     if(kind==='match'){
       field('opponent','Gegner','text',true);
@@ -726,7 +964,7 @@ function openQuick(kind,tid,uid){
   }
   form.append(error,footer);
   dialog.replaceChildren(context,title,form);
-  const current=()=>dialog.open&&dialog.contains(form)&&quickAccessAllowed(tid,uid);
+  const current=()=>dialog.open&&dialog.contains(form)&&permitted();
   const idleText=save.textContent;
   const busy=flag=>{
     for(const input of Object.values(fields))input.disabled=flag;
@@ -751,18 +989,25 @@ function openQuick(kind,tid,uid){
     busy(true);
     let sent=false;
     try{
-      if(!await confirmCoach(tid,uid)||!current()){error.textContent=changed;return}
-      sent=true;
-      check(await db.from(table).insert(data));
+      if(player){
+        const {name,position,shirt_number}=data;
+        await changePlayer(player,{name,position,shirt_number},tid,uid,current);
+      }else{
+        if(!await confirmCoach(tid,uid)||!current()){error.textContent=changed;return}
+        sent=true;
+        check(await db.from(table).insert(data));
+      }
     }catch(err){
+      if(player){error.textContent=err.message;return}
       error.textContent=err.code==='42501'?changed:err.code==='23505'?'Dieser Eintrag ist bereits vorhanden.':
         sent?'Speichern nicht bestätigt. Prüfe vor einem neuen Versuch, ob der Eintrag schon vorhanden ist.':'Berechtigung konnte nicht geprüft werden. Prüfe deine Verbindung und versuche es erneut.';
       return;
     }finally{busy(false)}
     if(!current()){if(dialog.contains(form))dialog.close();return}
     dialog.close();dialog.replaceChildren();
-    msg(success);
-    try{await render()}catch{msg(success+' Bitte lade die Ansicht neu.')}
+    const notice=player?'Spielerprofil gespeichert.':success;
+    msg(notice);
+    try{await render()}catch{msg(notice+' Bitte lade die Ansicht neu.')}
   };
   dialog.showModal();
 }
@@ -1001,6 +1246,7 @@ help.onclick=()=>{
   const close=el('button','Schließen');close.onclick=()=>d.close();
   d.replaceChildren(title,el('p','Verwende ausschließlich erfundene Mannschafts- und Spielerdaten.'),
     el('h3','Mannschaft beitreten'),el('p','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink. Prüfe dein angemeldetes Konto und bestätige den Beitritt.'),
+    el('h3','Kader'),el('p','Tippe auf einen Spieler, um seine Spielwerte zu sehen. Als Trainer kannst du das Profil bearbeiten oder archivieren. Im Spielerarchiv kannst du es wieder aufnehmen.'),
     el('h3','Termine und Spieltage'),el('p','Du kannst auf der Startseite und unter „Termine“ zu- oder absagen. Unter „Mehr“ findest du auch vergangene Termine. Spiele für die Statistik verwaltest du unter „Mehr“ und „Spieltage“. Schnellzugriffe erscheinen auf der Startseite für Haupt- und Co-Trainer.'),
     el('h3','Aktualisieren'),el('p','Speichere zuerst offene Eingaben. Wähle anschließend unter „Mehr“ den Eintrag „App aktualisieren“.'),
     el('p','Bei einer Fehlermeldung reichen Versionsnummer und die letzten Schritte. Teile keine Zugangsdaten oder Einladungslinks.'),close);
@@ -1083,7 +1329,7 @@ async function startPasswordSetup(link){
 
 const inbox=el('button','🔔 Benachrichtigungen');inbox.onclick=act(async()=>{mode='inbox';await render()});
 const v8render=render;render=async function(){if(mode!=='inbox'||!team)return v8render();menu.hidden=true;const id=team.id,p=$('panel');p.replaceChildren(el('h2','Benachrichtigungen'));const [events,messages]=await Promise.all([db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(30),db.from('messages').select('id,body,created_at').eq('team_id',id).order('created_at',{ascending:false}).limit(30)]);if(team?.id!==id||mode!=='inbox'||!user)return;const upcoming=check(events),chat=check(messages);p.append(el('h3','Anstehende Termine'));for(const e of upcoming){const a=el('article','');a.className='notice-card';a.append(el('strong',(e.kind==='match'?'⚽ ': '📅 ')+e.title),el('p',new Date(e.starts_at).toLocaleString('de-DE')+' · '+(e.location||'Ort offen')));p.append(a)}if(!upcoming.length)p.append(el('p','Keine anstehenden Termine.'));p.append(el('h3','Teamnachrichten'));for(const m of chat){const a=el('article','');a.append(el('p',m.body),el('small',new Date(m.created_at).toLocaleString('de-DE')));p.append(a)}if(!chat.length)p.append(el('p','Keine Nachrichten.'));p.append(el('p','Diese Übersicht zeigt aktuelle Termine und Nachrichten. Unter „Mehr“ und „Push & Erinnerungen“ kannst du den Empfang auf diesem Gerät prüfen.'))};
-const version='0.9.13';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
+const version='0.9.14';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
 
 
 const prefKey=()=> 'coachbase-notices-'+user?.id;
@@ -1375,7 +1621,8 @@ let lastMode,lastTeam,lastPhoto;
 const renderSection=render;
 render=async function(){
   setMenu(false);
-  if($('quickDialog').open&&(lastTeam!==team?.id||mode!=='dashboard'))$('quickDialog').close();
+  if($('quickDialog').open&&(lastTeam!==team?.id||lastMode!==mode))$('quickDialog').close();
+  if($('playerDialog').open)$('playerDialog').close();
   if($('eventDialog').open&&(lastTeam!==team?.id||mode!=='dashboard'))$('eventDialog').close();
   const home=mode==='dashboard'&&!!team;
   const changed=lastTeam!==team?.id||lastMode!==mode;

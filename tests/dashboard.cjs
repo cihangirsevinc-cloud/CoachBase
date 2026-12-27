@@ -39,7 +39,7 @@ async function app(rows=fixtures()){
     getElementById:id=>e[id],querySelector:()=>new Element(),addEventListener(){}
   };
   function from(table){
-    const filters={};let lo=0,hi=Infinity;
+    const filters={};let patch=null,lo=0,hi=Infinity;
     const results=()=>rows[table]?.filter(r=>Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(r[k]):r[k]===v));
     return {
       range(l,h){lo=l;hi=h+1;return this},in(k,v){filters[k]=v;return this},
@@ -53,12 +53,22 @@ async function app(rows=fixtures()){
           return {data:row};
         }})};
       },
+      update(value){patch=value;return this},
+      is(k,v){filters[k]=v;return this},
       eq(k,v){filters[k]=v;return this},gte(){return this},order(){return this},select(){return this},abortSignal(){return this},limit(){return this},
       maybeSingle(){return {data:results()?.[0]??null}},
       insert(row){if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites")return {select:()=>({single:()=>({data:{token:"00000000-0000-4000-8000-000000000123",expires_at:tomorrow}})})};return {data:null}},
       then(resolve){
+        if(patch){
+          if(rows.reject)return resolve({error:{code:'42501'}});
+          const found=results();
+          for(const item of found){
+            saved.push([table,JSON.parse(JSON.stringify(patch))]);Object.assign(item,patch);
+          }
+          return resolve({data:found});
+        }
         const data=rows[table];
-        resolve(data?{data:results().slice(lo,hi)}:{error:Error('unavailable')});
+        resolve(data?{data:results().slice(lo,hi).map(row=>({...row}))}:{error:Error('unavailable')});
       }
     };
   }
@@ -352,4 +362,127 @@ test('opening an event from a push reuses the calendar card and saves nothing',a
   assert.equal(e.panel.text.split('Lauftraining').length,2);
   assert.match(e.panel.text,/Termin aus Benachrichtigung.*Meine Rückmeldung/);
   assert.deepEqual(saved,[]);
+});
+
+const descendants=node=>[node,...node.children.flatMap(descendants)];
+const findClass=(node,cl)=>descendants(node).filter(n=>n.className===cl);
+const textButton=(node,label)=>descendants(node).find(n=>n.textContent===label);
+const playerRows=node=>findClass(node,'player-row');
+const rosterData=(level='owner')=>{
+  const data=level==='owner'?fixtures():member(level);
+  data.players=[
+    {id:'p1',team_id:'a',name:'Lina Weiß',shirt_number:12,position:'Sturm',account_id:'hidden-account',archived:false},
+    {id:'p2',team_id:'a',name:'Änne',shirt_number:0,position:'Torwart',archived:false},
+    {id:'p3',team_id:'a',name:'Bela',shirt_number:null,position:null,archived:false},
+    {id:'p4',team_id:'a',name:'Archivtest',shirt_number:7,position:'Abwehr',archived:true},
+    {id:'p5',team_id:'b',name:'Fremdteam',shirt_number:1,position:'Sturm',archived:false}
+  ];
+  data.match_player_stats=[
+    {team_id:'a',match_id:'m1',player_id:'p1',goals:1,assists:0,minutes:33},
+    {team_id:'a',match_id:'m2',player_id:'p1',goals:3,assists:1,minutes:60},
+    {team_id:'b',match_id:'m3',player_id:'p1',goals:10,assists:2,minutes:90},
+    {team_id:'a',match_id:'m1',player_id:'p2',goals:0,assists:1,minutes:45}
+  ];
+  return data;
+};
+async function rosterApp(rows=rosterData()){
+  const s=await app(rows);await s.e.nav.children[1].onclick();
+  const panel=s.e.panel,profile=s.e.playerDialog;
+  const open=name=>playerRows(panel).find(c=>c.text.includes(name)).onclick();
+  function editor(){
+    const dialog=s.e.quickDialog;assert(dialog.open);
+    const form=dialog.children.at(-1);
+    const fields=Object.fromEntries(descendants(form).filter(n=>n.name).map(n=>[n.name,n]));
+    return {fields,submit:()=>form.onsubmit({preventDefault(){}})};
+  }
+  return {...s,panel,open,profile,editor};
+}
+test('roster combines search, position and numeric order, keeps 0 and missing numbers distinct',async()=>{
+  const {panel,saved}=await rosterApp();
+  assert.match(panel.text,/3 im Kader/);assert.doesNotMatch(panel.text,/Archivtest|Fremdteam|hidden-account/);
+  const search=descendants(panel).find(n=>n.type==='search');
+  const [filter,sort]=findClass(panel,'squad-filters')[0].children;
+  const names=()=>playerRows(panel).map(r=>r.children[1].children[0].textContent);
+  assert.deepEqual(names(),['Änne','Bela','Lina Weiß']);
+  sort.value='number';sort.onchange();assert.deepEqual(names(),['Änne','Lina Weiß','Bela']);
+  search.value='0';search.oninput();assert.deepEqual(names(),['Änne']);
+  search.value='weiss';search.oninput();assert.deepEqual(names(),['Lina Weiß']);
+  filter.value=textButton(filter,'Torwart').value;filter.onchange();
+  assert.equal(names().length,0);textButton(panel,'Keine Treffer · Filter zurücksetzen').onclick();
+  assert.equal(names().length,3);filter.value=textButton(filter,'Position offen').value;filter.onchange();
+  assert.deepEqual(names(),['Bela']);assert.deepEqual(saved,[]);
+});
+test('profile totals are restricted to the selected team and player, with a real empty state',async()=>{
+  const {profile,open,saved}=await rosterApp();
+  await open('Lina');
+  assert.match(profile.text,/Spielerkonto verknüpft.*4 Tore.*1 Vorlage.*93 Minuten.*2 erfasste Spieltage/);
+  assert.doesNotMatch(profile.text,/hidden-account/);
+  profile.close();await open('Bela');assert.match(profile.text,/noch keine Spielwerte/);
+  assert.deepEqual(saved,[]);
+});
+test('player sees read-only roster without linking, editing or archive controls',async()=>{
+  const {panel,profile,open,saved}=await rosterApp(rosterData('player'));
+  await open('Lina');assert.match(profile.text,/4 Tore/);
+  assert.doesNotMatch(panel.text+profile.text,/Spielerkonto|hidden-account|bearbeiten|Archiv|archiv|\+ Spieler/);
+  assert.deepEqual(saved,[]);
+});
+test('coach can edit only profile fields, validates and saves once, keeping the account link',async()=>{
+  const data=rosterData('coach');const {panel,open,profile,editor,saved,e}=await rosterApp(data);
+  await open('Lina');textButton(profile,'Profil bearbeiten').onclick();
+  const {fields,submit}=editor();assert.equal(fields.name.value,'Lina Weiß');
+  fields.name.value='  ';await submit();assert.match(e.quickDialog.text,/Spielernamen/);
+  fields.name.value=' Lina ';fields.shirt_number.value='100';await submit();
+  assert.match(e.quickDialog.text,/0 und 99/);assert.deepEqual(saved,[]);
+  fields.shirt_number.value='';fields.position.value=' Rechtsaußen ';
+  await Promise.all([submit(),submit()]);
+  assert.deepEqual(saved,[['players',{name:'Lina',shirt_number:null,position:'Rechtsaußen'}]]);
+  assert.equal(data.players[0].account_id,'hidden-account');assert.match(panel.text,/Rechtsaußen/);
+  assert(!e.quickDialog.open);
+});
+test('adding via Kader opens a clean form, cancelling writes nothing',async()=>{
+  const {panel,editor,saved,e}=await rosterApp();
+  textButton(panel,'+ Spieler').onclick();editor().fields.name.value='Entwurf';
+  textButton(e.quickDialog,'Abbrechen').onclick();assert.deepEqual(saved,[]);
+  textButton(panel,'+ Spieler').onclick();const v=editor();assert.equal(v.fields.name.value,'');
+  v.fields.name.value='Test';v.fields.shirt_number.value='0';await v.submit();
+  assert.deepEqual(saved,[['players',{name:'Test',team_id:'a',shirt_number:0,position:null}]]);
+});
+test('concurrent edit, lost role, offline, denied write and team switch protect profile',async()=>{
+  const data=rosterData('coach');const {open,profile,editor,e,saved,run}=await rosterApp(data);
+  await open('Änne');textButton(profile,'Profil bearbeiten').onclick();const v=editor();
+  assert.equal(v.fields.shirt_number.value,'0');v.fields.name.value='Neuer Name';
+  run('navigator.onLine=false');await v.submit();assert.match(e.quickDialog.text,/offline/);
+  run('navigator.onLine=true');data.team_members[0].role='player';await v.submit();assert.match(e.quickDialog.text,/Berechtigung/);
+  data.team_members[0].role='coach';data.reject=true;await v.submit();assert.match(e.quickDialog.text,/nicht bestätigt/);
+  data.reject=false;data.players[1].name='Zwischenzeitlich geändert';await v.submit();
+  assert.match(e.quickDialog.text,/Profil geändert/);assert.equal(v.fields.name.value,'Neuer Name');
+  e.teams.value='b';await e.teams.onchange();await v.submit();assert(!e.quickDialog.open);
+  assert.deepEqual(saved,[]);assert.match(e.panel.text,/Fremdteam/);assert.doesNotMatch(e.panel.text,/Lina/);
+});
+test('archive and restore are explicit, reversible and retain linked statistics',async()=>{
+  const data=rosterData(),{profile,panel,open,saved}=await rosterApp(data);
+  await open('Lina');textButton(profile,'Ins Archiv verschieben').onclick();textButton(profile,'Abbrechen').onclick();
+  assert.deepEqual(saved,[]);
+  await open('Lina');textButton(profile,'Ins Archiv verschieben').onclick();
+  const confirm=textButton(profile,'Archivieren');await Promise.all([confirm.onclick(),confirm.onclick()]);
+  assert.doesNotMatch(panel.text,/Lina/);
+  const archive=findClass(panel,'squad-archive')[0];archive.open=true;await archive.ontoggle();
+  assert.match(archive.text,/Lina/);await open('Lina');
+  assert.match(profile.text,/4 Tore/);assert.doesNotMatch(profile.text,/Profil bearbeiten/);
+  textButton(profile,'Wieder aufnehmen').onclick();await textButton(profile,'Wieder aufnehmen').onclick();
+  assert.deepEqual(saved,[['players',{archived:true}],['players',{archived:false}]]);
+  assert.equal(data.players[0].account_id,'hidden-account');assert.match(panel.text,/Lina/);
+});
+test('failed stats query can be retried and old dialogs close on team switch',async()=>{
+  const data=rosterData();delete data.match_player_stats;
+  const {open,profile,e}=await rosterApp(data);await open('Lina');
+  assert.match(profile.text,/konnten nicht geladen/);
+  data.match_player_stats=rosterData().match_player_stats;
+  await textButton(profile,'Erneut versuchen').onclick();assert.match(profile.text,/93 Minuten/);
+  e.teams.value='b';await e.teams.onchange();assert(!profile.open);
+});
+test('more than 250 active profiles are loaded and searchable',async()=>{
+  const data=rosterData();data.players=Array.from({length:253},(_,i)=>({team_id:'a',archived:false,id:String(i),name:'Test '+i}));
+  const {panel}=await rosterApp(data);
+  assert.equal(playerRows(panel).length,253);assert.match(panel.text,/Test 252/);
 });
