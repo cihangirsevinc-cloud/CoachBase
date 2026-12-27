@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.13
+# CoachBase · Geschlossene Beta B3.14
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -20,7 +20,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.20 · B3.13. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.21 · B3.14. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
@@ -44,6 +44,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 | Bestehende Mitglieder | Ein weiterer Mannschaftslink ändert keine bestehende Rolle. Auch bei einem bestehenden Mitglied wird der Link durch Bestätigen verbraucht. Für einen Rollenwechsel keinen Einladungslink verwenden. |
 | Einladungen | Unter einer bisher unbenutzten, zugelassenen Testadresse eine Kontoeinladung öffnen, Passwort setzen und anmelden. Den Mannschaftslink separat öffnen, zuerst abbrechen und erneut öffnen. Prüfen, ob die richtige E-Mail-Adresse erscheint. Erst nach ausdrücklicher Bestätigung darf die Mannschaft ausgewählt werden. Anschließend den abgelaufenen Link prüfen. |
 | Passwort zurücksetzen | Nur am dafür vorgesehenen Testkonto den Rücksetzlink öffnen. Die angezeigte Adresse muss zu diesem Konto gehören, auch wenn ein anderes Konto angemeldet war. |
+| Anleitung wechseln | Unter „App installieren“ auf dem iPhone „Android“ wählen. Die Chrome-Schritte erscheinen. Auf Android „iPhone & iPad“ wählen und die Safari-Schritte prüfen. Der Wechsel selbst startet keine Installation. In der installierten App unter „Mehr“ → „Installationshilfe“ wiederholen. |
 | Installation abbrechen | Installationsdialog schließen. Die App bleibt im Browser nutzbar. Der nächste Start über ein App-Symbol öffnet keine alte Einladung. |
 | Aktualisierung | „App aktualisieren“ wählen und abbrechen. Ein offener Chatentwurf bleibt erhalten. Erst nach dem Sichern wichtiger Eingaben neu laden. |
 | Startbildschirm und Verbindung | Auf iOS und Android installieren, neu starten, kurz offline gehen, eine Eingabe ohne Speichern testen und die Verbindung wiederherstellen. |

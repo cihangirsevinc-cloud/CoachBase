@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.20 · B3.13';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.21 · B3.14';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -342,6 +342,11 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 .device-steps li::before{content:counter(step);position:absolute;inset:1px auto auto 0;border-radius:50%;display:grid;place-items:center;background:#25467b;color:#d7e6ff;width:32px;height:32px;font-size:16px;font-weight:750}
 .device-steps strong{font-size:17px}
 .device-steps p{margin-top:3px;color:var(--muted)}
+.install-picker{display:flex;align-items:stretch;gap:4px;padding:4px;margin:0 0 16px;background:#101c30;border:1px solid #394f70;border-radius:14px}
+.install-picker button{flex:1 1 auto;min-width:0;width:auto;margin:0;padding:8px 5px;line-height:1.25;font-size:14px;background:transparent;color:var(--muted);border-radius:10px}
+.install-picker button[aria-pressed=true]{background:#235bd3;color:#fff}
+.install-picker button:focus-visible{outline-offset:0}
+@media(max-width:365px){.install-picker{gap:2px}.install-picker button{font-size:13px;padding-inline:3px}}
 .device-body .device-kicker{font-weight:650;color:#94eed2;margin-bottom:18px}
 .device-body .device-tip{font-size:14px;padding:12px 14px;background:var(--sub);border-radius:12px;color:var(--muted);margin-bottom:8px}
 .device-status{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);margin:0 0 16px;font-size:15px}
@@ -2396,6 +2401,7 @@ const a=select(players,'Spieler'),f=select(fines,'Verstoß');const b=el('button'
 for(const [k,t] of [['teamsettings','🛡 Team'],['autofines','€ Strafen'],['syncattendance','✓ Abgleich']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 
+const installHelp=el('button','Installationshilfe');
 const installInMenu=el('button','App installieren'),install=el('button','App installieren');
 const deviceCheck=el('button','Beta-Check'),guide=$('deviceDialog');
 const standalone=window.matchMedia('(display-mode: standalone)');
@@ -2408,6 +2414,8 @@ function appWindow(){
 }
 function updateInstall(){
   installInMenu.hidden=install.hidden=appWindow()||installedHere;
+  installHelp.hidden=!installInMenu.hidden;
+  if(guide.open)guide.refreshPrompt?.();
 }
 function deviceSheet(title){
   const seq=++deviceView;
@@ -2416,40 +2424,41 @@ function deviceSheet(title){
   const top=el('div','');top.className='device-top';
   top.append(heading,close);
   const content=el('div','');content.className='device-body';
-  guide.replaceChildren(top,content);guide.cbHeading=heading;
+  guide.replaceChildren(top,content);guide.refreshPrompt=null;
   if(!guide.open)guide.showModal();
   guide.scrollTop=0;
   return {content,current:()=>guide.open&&seq===deviceView&&guide.contains(content)};
 }
 function showInstallation(){
-  const {content,current}=deviceSheet('App installieren');
-  const ios=isAppleMobile(),android=/Android/i.test(navigator.userAgent||'');
-  if(installedHere||appWindow()){
-    content.append(el('p',appWindow()?'CoachBase läuft bereits als App.':'CoachBase wurde installiert. Öffne die App über das neue Symbol.'));
-    return;
-  }
-  const instructions=ios?[
-    ['In Safari öffnen','Öffne CoachBase in Safari. Tippe auf „Teilen“. Je nach Ansicht findest du die Taste im Seitenmenü.'],
-    ['Zum Home-Bildschirm','Scrolle in der Liste zu „Zum Home-Bildschirm“. Fehlt der Eintrag, prüfe „Aktionen bearbeiten“.'],
-    ['Hinzufügen','Aktiviere „Als Web-App öffnen“, falls angezeigt. Tippe auf „Hinzufügen“.']
-  ]:android?[
-    ['In Chrome öffnen','Öffne CoachBase in Chrome und tippe oben auf das Dreipunkt-Menü.'],
-    ['Installieren','Wähle „Installieren und Verknüpfung erstellen“ oder „Zum Startbildschirm hinzufügen“. Wähle „Installieren“, sofern angeboten.'],
-    ['App starten','Bestätige die Installation und tippe auf das CoachBase-Symbol.']
-  ]:[
+  const {content,current}=deviceSheet(appWindow()||installedHere?'Installationshilfe':'App installieren');
+  const detected=isAppleMobile()?'ios':/Android/i.test(navigator.userAgent||'')?'android':'desktop';
+  const platforms=[
+    {id:'ios',label:'iPhone & iPad',browser:'Safari',steps:[
+      ['In Safari öffnen','Öffne CoachBase in Safari. Tippe auf „Teilen“. Je nach Ansicht findest du die Taste im Seitenmenü.'],
+      ['Zum Home-Bildschirm','Scrolle zu „Zum Home-Bildschirm“. Fehlt der Eintrag, prüfe „Aktionen bearbeiten“.'],
+      ['Hinzufügen','Aktiviere „Als Web-App öffnen“, falls angezeigt. Tippe auf „Hinzufügen“.']
+    ]},
+    {id:'android',label:'Android',browser:'Chrome',steps:[
+      ['In Chrome öffnen','Öffne CoachBase auf dem Android-Gerät in Chrome. Tippe rechts oben auf die drei Punkte.'],
+      ['Installieren auswählen','Wähle „Installieren und Verknüpfung erstellen“ oder „Zum Startbildschirm hinzufügen“. Tippe auf „Installieren“, falls angeboten.'],
+      ['App starten','Bestätige die Installation. Öffne CoachBase über das neue Symbol auf dem Startbildschirm.']
+    ]}
+  ];
+  if(detected==='desktop')platforms.push({id:'desktop',label:'Computer',browser:'Browser',steps:[
     ['Browsermenü öffnen','Suche in der Adressleiste oder im Menü nach der Installationsoption.'],
     ['Installation bestätigen','Wähle „App installieren“, wenn dein Browser es anbietet. Du kannst CoachBase auch im Browser nutzen.']
-  ];
-  const intro=el('p',ios?'iPhone & iPad · Safari':android?'Android · Chrome':'CoachBase im eigenen Fenster');
-  intro.className='device-kicker';
-  const steps=el('ol','');steps.className='device-steps';
-  for(const [title,detail] of instructions){
-    const item=el('li','');item.append(el('strong',title),el('p',detail));steps.append(item);
-  }
-  const feedback=el('p','');feedback.setAttribute('role','status');
+  ]});
+  let selected=detected,promptBusy=false;
+  const picker=el('div',''),intro=el('p',''),steps=el('ol',''),feedback=el('p','');
+  picker.className='install-picker';picker.setAttribute('role','group');
+  picker.setAttribute('aria-label','Anleitung für dein Gerät auswählen');
+  intro.className='device-kicker';intro.setAttribute('aria-live','polite');
+  steps.className='device-steps';feedback.setAttribute('role','status');
+  const pending=()=>pendingTeam||$('passwordSetup')?.hidden===false;
+  const canStart=()=>current()&&selected===detected&&installPrompt&&!installedHere&&!appWindow()&&!pending()&&!promptBusy;
   const start=squadButton('Installation starten','',async()=>{
-    if(!current()||!installPrompt||start.disabled)return;
-    const prompt=installPrompt;installPrompt=null;start.disabled=true;
+    if(!canStart())return;
+    const prompt=installPrompt;installPrompt=null;promptBusy=true;start.disabled=true;
     try{
       const result=await prompt.prompt();
       const choice=result?.outcome?result:await prompt.userChoice;
@@ -2458,16 +2467,36 @@ function showInstallation(){
         'Installation abgebrochen. Du kannst CoachBase weiter im Browser nutzen.';
     }catch{
       if(current())feedback.textContent='Der Installationsdialog ist nicht verfügbar. Nutze das Browsermenü.';
-    }finally{start.hidden=true}
+    }finally{promptBusy=false;start.disabled=false;refreshPrompt()}
   });
-  start.hidden=!installPrompt;
-  const finish=el('p','Starte CoachBase über das App-Symbol und melde dich bei Bedarf mit deinem Testkonto an. Für Mannschaftsdaten brauchst du Internet.');
-  finish.className='device-tip';
-  content.append(intro,start,feedback,steps,finish);
-  if(pendingTeam||$('passwordSetup')?.hidden===false){
-    start.hidden=true;
-    content.prepend(el('p','Schließe zuerst den Einladungs- oder Passwortvorgang in diesem Fenster ab. Öffne danach die Installation erneut.'));
+  function refreshPrompt(){
+    if(!current())return;
+    start.hidden=!canStart();
+    feedback.hidden=selected!==detected;
+    if(installedHere||appWindow()){
+      feedback.textContent=appWindow()?'CoachBase läuft bereits als App.':'CoachBase wurde installiert. Öffne die App über das neue Symbol.';
+    }
   }
+  function choose(platform){
+    if(!current())return;
+    selected=platform.id;
+    for(const option of platforms)option.button.setAttribute('aria-pressed',String(option===platform));
+    intro.textContent=platform.label+' · '+platform.browser;
+    steps.replaceChildren();
+    for(const [title,detail] of platform.steps){
+      const item=el('li','');item.append(el('strong',title),el('p',detail));steps.append(item);
+    }
+    refreshPrompt();
+  }
+  for(const platform of platforms){
+    platform.button=squadButton(platform.label,'',()=>choose(platform));picker.append(platform.button);
+  }
+  const finish=el('p','Melde dich beim ersten Start bei Bedarf mit deinem Testkonto an. Für Mannschaftsdaten brauchst du Internet.');
+  finish.className='device-tip';
+  content.append(picker,intro,start,feedback,steps,finish);
+  if(pending())content.prepend(el('p','Schließe zuerst den Einladungs- oder Passwortvorgang in diesem Fenster ab. Öffne danach die Installation erneut.'));
+  guide.refreshPrompt=refreshPrompt;
+  choose(platforms.find(p=>p.id===detected));
 }
 install.id='installApp';install.onclick=showInstallation;
 document.querySelector('h1').after(install);
@@ -2477,11 +2506,9 @@ window.addEventListener('pageshow',updateInstall);
 window.addEventListener('beforeinstallprompt',event=>{
   if(appWindow()||installedHere||typeof event.prompt!=='function')return;
   event.preventDefault();installPrompt=event;updateInstall();
-  if(guide.open&&guide.cbHeading?.textContent==='App installieren')showInstallation();
 });
 window.addEventListener('appinstalled',()=>{
   installedHere=true;installPrompt=null;updateInstall();
-  if(guide.open&&guide.cbHeading?.textContent==='App installieren')showInstallation();
 });
 deviceCheck.onclick=()=>{setMenu(false);return showDeviceCheck()};
 async function showDeviceCheck(){
@@ -2508,7 +2535,7 @@ async function showDeviceCheck(){
     permission==='granted'?'Erlaubnis erteilt':permission==='denied'?'Blockiert':'Nicht angefragt';
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    ['Version',version+' · B3.13'],['Aktualisierung',build],
+    ['Version',version+' · B3.14'],['Aktualisierung',build],
     ['Gerät',isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':'Anderes Gerät'],
     ['Geöffnet als',launch],['App-Seite',!online?'Offline':remote?'Erreichbar':'Nicht erreichbar'],
     ['Service Worker',worker],['Push',push]
@@ -2572,7 +2599,7 @@ document.addEventListener('keydown',event=>{
 const addTeam=el('button','Mannschaft erstellen');
 addTeam.id='newTeamButton';
 addTeam.onclick=()=>{setMenu(false);more.focus();openTeamDialog()};
-installInMenu.onclick=()=>{setMenu(false);showInstallation()};
+installHelp.onclick=installInMenu.onclick=()=>{setMenu(false);showInstallation()};
 
 
 const cbNavIcons=['M3 10l9-7 9 7v10H3z M9 20v-7h6v7','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-4 M16 3a4 4 0 0 1 0 8','M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v10 M7 12h10','M4 6h16 M4 12h16 M4 18h16'];const cbNavNames=['Start','Kader','Termine','Training','Mehr'];[...$('nav').children].forEach((b,i)=>{if(i>=cbNavNames.length)return;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'22',height:'22',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);path.setAttribute('d',cbNavIcons[i]);svg.append(path);b.replaceChildren(svg,el('span',cbNavNames[i]));b.setAttribute('aria-label',cbNavNames[i]);});
@@ -2592,6 +2619,7 @@ help.onclick=()=>{
     el('h3','Training planen'),el('p','Unter „Training“ kannst du einen Plan aus eigenen Übungen und der Bibliothek zusammenstellen. „Training ansetzen“ öffnet einen Entwurf. Erst beim Speichern entsteht ein Termin mit einer Kopie des Ablaufs.'),
     el('h3','Kader'),el('p','Tippe auf einen Spieler, um seine Spielwerte zu sehen. Als Trainer kannst du das Profil bearbeiten oder archivieren. Im Spielerarchiv kannst du es wieder aufnehmen.'),
     el('h3','Termine und Spieltage'),el('p','Du kannst auf der Startseite und unter „Termine“ zu- oder absagen. Unter „Mehr“ findest du auch vergangene Termine. Spiele für die Statistik verwaltest du unter „Mehr“ und „Spieltage“. Schnellzugriffe erscheinen auf der Startseite für Haupt- und Co-Trainer.'),
+    el('h3','Installation'),el('p','Unter „Mehr“ → „App installieren“ kannst du zwischen iPhone & iPad und Android wechseln. In der installierten App heißt der Menüpunkt „Installationshilfe“.'),
     el('h3','Beta-Check'),el('p','Unter „Mehr“ → „Beta-Check“ findest du Version und Gerätestatus. Den Prüfbericht kannst du selbst kopieren. Er enthält weder Namen noch Einladungslinks.'),
     el('h3','Aktualisieren'),el('p','Speichere zuerst offene Eingaben. Wähle anschließend unter „Mehr“ den Eintrag „App aktualisieren“.'),
     el('p','Bei einer Fehlermeldung reichen Versionsnummer und die letzten Schritte. Teile keine Zugangsdaten oder Einladungslinks.'),close);
@@ -2679,7 +2707,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.20';
+const version='0.9.21';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -3348,7 +3376,7 @@ function buildTeamMenu(){
   const teamGroup=section('Mannschaft',[[inbox,'Benachrichtigungen'],['messages','Teamchat'],['responses','Rückmeldungen'],['members','Einladen'],[myRole,'Meine Rolle'],['teamsettings','Team verwalten'],[calendarButton,'Kalender-Export']]);
   const sports=section('Spielbetrieb',[['matches','Spieltage'],['matchstats','Spielwerte'],['lineups','Aufstellungen'],['exercise_library','Übungen'],['pitch','Taktiktafel']]);
   const manage=section('Verwaltung',[['attendance','Anwesenheit'],['syncattendance','Abgleich'],['stats','Trainingsstatistik'],['cash_entries','Kasse'],['fine_catalog','Strafenkatalog'],['autofines','Strafen zuordnen']]);
-  section('Konto und App',[[prefsButton,'Push & Erinnerungen'],[privacyButton,'Konto & Daten'],[addTeam,'Mannschaft erstellen'],[installInMenu,'App installieren'],[deviceCheck,'Beta-Check'],[refresh,'App aktualisieren'],[help,'Hilfe zur Testphase'],[legal,'Datenschutz & Impressum']]);
+  section('Konto und App',[[prefsButton,'Push & Erinnerungen'],[privacyButton,'Konto & Daten'],[addTeam,'Mannschaft erstellen'],[installInMenu,'App installieren'],[installHelp,'Installationshilfe'],[deviceCheck,'Beta-Check'],[refresh,'App aktualisieren'],[help,'Hilfe zur Testphase'],[legal,'Datenschutz & Impressum']]);
   return ()=>{
     teamGroup.hidden=sports.hidden=!team;
     manage.hidden=!team||role!=='owner';

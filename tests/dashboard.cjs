@@ -1296,3 +1296,42 @@ test('a delayed prompt updates an open guide, acceptance alone never claims succ
   assert.match(d.text,/Anfrage angenommen/);assert(!s.run('installInMenu.hidden'));
   fireDevice(s,'appinstalled');assert.match(d.text,/wurde installiert/);assert(s.run('installInMenu.hidden'));
 });
+
+test('iPhone and iPad users can view Android steps, switch back and reopen with Safari selected',async()=>{
+  for(const device of ["navigator.userAgent='iPhone'","navigator.platform='MacIntel';navigator.maxTouchPoints=5"]){
+    const s=await app();s.run(device+';install.onclick()');
+    const d=s.e.deviceDialog,apple=textButton(d,'iPhone & iPad'),android=textButton(d,'Android');
+    assert.equal(apple.attributes['aria-pressed'],'true');assert.equal(android.attributes['aria-pressed'],'false');
+    android.onclick();assert.match(d.text,/In Chrome öffnen.*drei Punkte.*Zum Startbildschirm hinzufügen/);
+    assert.doesNotMatch(d.text,/Safari/);assert.equal(android.attributes['aria-pressed'],'true');
+    apple.onclick();assert.match(d.text,/Safari.*Teilen.*Zum Home-Bildschirm/);assert.doesNotMatch(d.text,/Chrome/);
+    android.onclick();textButton(d,'Schließen').onclick();s.run('installInMenu.onclick()');
+    assert.equal(textButton(d,'iPhone & iPad').attributes['aria-pressed'],'true');
+    assert.deepEqual(s.saved,[]);
+  }
+});
+test('Android can display Apple guidance without launching or losing a deferred install prompt',async()=>{
+  const s=await app();s.run("navigator.userAgent='Android';window.starts=0;install.onclick()");
+  const d=s.e.deviceDialog,apple=textButton(d,'iPhone & iPad'),android=textButton(d,'Android');
+  assert.equal(android.attributes['aria-pressed'],'true');
+  apple.onclick();fireDevice(s,'beforeinstallprompt',"{preventDefault(){},prompt:async()=>{window.starts++;return {outcome:'dismissed'}}}");
+  const start=textButton(d,'Installation starten');assert(start.hidden);assert.match(d.text,/Safari/);
+  await start.onclick();assert.equal(s.run('window.starts'),0);
+  android.onclick();assert(!start.hidden);assert.equal(s.run('window.starts'),0);
+  await start.onclick();assert.equal(s.run('window.starts'),1);
+  apple.onclick();android.onclick();assert(start.hidden);assert.deepEqual(s.saved,[]);
+});
+test('installed app retains both mobile guides under More without offering another installation',async()=>{
+  const s=await app();s.run("navigator.standalone=true;navigator.userAgent='iPhone';updateInstall();installHelp.onclick()");
+  assert(s.run('installInMenu.hidden && !installHelp.hidden && menu.contains(installHelp)'));
+  const d=s.e.deviceDialog;assert.match(d.text,/Installationshilfe.*Safari/);
+  textButton(d,'Android').onclick();assert.match(d.text,/Chrome/);
+  assert(textButton(d,'Installation starten').hidden);assert.deepEqual(s.saved,[]);
+});
+test('desktop keeps browser steps and both mobile choices with one button selected',async()=>{
+  const s=await app();s.run('install.onclick()');const d=s.e.deviceDialog;
+  for(const [label,match] of [['Computer',/Browsermenü öffnen/],['Android',/In Chrome öffnen/],['iPhone & iPad',/In Safari öffnen/],['Computer',/Browsermenü öffnen/]]){
+    textButton(d,label).onclick();assert.match(d.text,match);
+    assert.deepEqual(descendants(d).filter(n=>n.attributes['aria-pressed']==='true').map(n=>n.textContent),[label]);
+  }
+});
