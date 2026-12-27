@@ -1,12 +1,26 @@
-# CoachBase store readiness
+# CoachBase · Stand der geschlossenen Beta
 
-Private test build V0.9. Not ready for public submission.
+V0.9.20 · B3.13 · 27.12.2026
 
-- PWA manifest and SVG icon available; generate and validate platform-specific PNG assets and launch screens.
-- Choose native packaging and build signed iOS and Android applications.
-- Implement authenticated web push, opt-in, unsubscribe, delivery scheduling and duplicate prevention.
-- Verify RLS with multiple test accounts, session handling and password protection.
-- Implement account deletion and data export workflows; review retention and privacy disclosures.
-- Complete legal identity and privacy policy before publication.
-- Test native navigation, accessibility, offline errors and store review requirements.
-- Obtain developer accounts and approval for any fees before enrollment.
+Die Web-App ist für den internen Test mit erfundenen Mannschaften vorgesehen. Die Veröffentlichung einer neuen Web-Version erweitert den Testkreis nicht.
+
+## Was bereits geprüft ist
+
+| Bereich | Nachweis | Noch offen |
+| --- | --- | --- |
+| Installation | Manifest, Startadresse, App-Symbole und Installation mit simulierten Browserereignissen | Auf iPhone und Android installieren und über das Symbol starten |
+| Einstieg | Passwortvergabe, getrennter Mannschaftslink, Rollenanzeige und Mannschaftswechsel mit simulierten Konten | E-Mail-Zustellung, Rücksprung in die App und die drei Rollen mit getrennten Testkonten |
+| Betrieb | Testfälle zu Netzverlust, veralteten Ansichten, doppelten Eingaben und Abbruch | Wechsel zwischen Browser, installierter App und Hintergrund auf echten Geräten |
+| Benachrichtigungen | Statusanzeige, Einwilligungsablauf und Zielansichten mit simulierten Eingaben | Zustellung, Zeitpunkt und doppelte Zustellungen auf freigegebenen Geräten |
+| Kontoverwaltung | Export, Übertragung und Löschvorschau sind in der App vorhanden | Mit isolierten Testdaten prüfen. Keine bestehenden Konten oder Mannschaften löschen |
+
+## Vor einer Erweiterung des Testkreises
+
+- Im angemeldeten Projekt die Registrierungseinstellungen, zulässigen Rücksprungadressen und den E-Mail-Versand prüfen. Ein ausgeblendeter Knopf ist kein Nachweis für die serverseitige Konfiguration.
+- Offene Hinweise der Serverprüfung bewerten und die Rechte mit getrennten Konten im Betrieb bestätigen.
+- Verantwortliche, Kontakt und offene Punkte im Entwurf für Datenschutz und Impressum klären.
+- Den Praxistest aus BETA-TEST.md dokumentieren. Für Fehlermeldungen nur den Gerätebericht und die Schritte zum Nachstellen verwenden. Keine Links mit Zugangscodes, Namen oder Passwörter aufnehmen.
+
+## Spätere Store-Veröffentlichung
+
+Eine Store-Einreichung ist nicht erfolgt. Dafür sind unter anderem Paketformat, signierte Builds, Plattformtests, Barrierefreiheit, Store-Angaben und Freigaben zu klären. Es gibt keine Freigabe für kostenpflichtige Dienste oder Entwicklerkonten.

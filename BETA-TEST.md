@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.12
+# CoachBase · Geschlossene Beta B3.13
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -6,11 +6,21 @@ Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern
 
 Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starten. Alle Tests laufen lokal mit simulierten Daten. Sie verschicken weder Nachrichten noch E-Mails. Die Programme prüfen unter anderem die getrennte Passwortvergabe, den Mannschaftswechsel, die Sichtbarkeit der Schnellzugriffe, die Zuordnung zu Kalender oder Spieltag und das Verhalten bei Verbindungsverlust.
 
-## Praxistest auf freigegebenen Testgeräten
+## Erster Durchlauf auf freigegebenen Geräten
+
+Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht versenden, kein neues Konto anlegen und keine Daten löschen. Falls nur ein Gerät zur Verfügung steht, die übrigen Punkte als offen markieren.
+
+1. Die normale App-Adresse öffnen und die Versionsnummer prüfen. Auf dem iPhone „App installieren“ öffnen und der Anleitung folgen. Auf Android den Installationsdialog oder die Schritte für das Browsermenü verwenden. Eine Installation ist freiwillig.
+2. Die App über das Symbol starten. Falls nötig erneut mit demselben Testkonto anmelden. Unter „Mehr“ → „Beta-Check“ Version, Startmodus und Erreichbarkeit prüfen. Nach einer ersten Installation bei Bedarf neu starten.
+3. Wurde der Beitritt bereits im Browser bestätigt, bei leerer Mannschaftsliste „Mannschaften neu laden“ verwenden. Keine Ersatzmannschaft erstellen. Unter „Mehr“ → „Meine Rolle“ die Zuordnung prüfen.
+4. Für die zweite Rolle ein separates Testkonto verwenden. Ein Spieler darf die Einladungs- und Kassenfunktionen nicht sehen. Zwischen zwei Testmannschaften wechseln und die angezeigten Inhalte vergleichen.
+5. Bei Bedarf „Prüfbericht kopieren“ wählen. Der Bericht enthält technische Angaben ohne Kontodaten. Die Anzeige „Erlaubnis erteilt“ allein bestätigt keine Push-Zustellung.
+
+## Weitere Tests mit ausdrücklich freigegebenen Testdaten
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.19 · B3.12. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.20 · B3.13. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
@@ -34,6 +44,8 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 | Bestehende Mitglieder | Ein weiterer Mannschaftslink ändert keine bestehende Rolle. Auch bei einem bestehenden Mitglied wird der Link durch Bestätigen verbraucht. Für einen Rollenwechsel keinen Einladungslink verwenden. |
 | Einladungen | Unter einer bisher unbenutzten, zugelassenen Testadresse eine Kontoeinladung öffnen, Passwort setzen und anmelden. Den Mannschaftslink separat öffnen, zuerst abbrechen und erneut öffnen. Prüfen, ob die richtige E-Mail-Adresse erscheint. Erst nach ausdrücklicher Bestätigung darf die Mannschaft ausgewählt werden. Anschließend den abgelaufenen Link prüfen. |
 | Passwort zurücksetzen | Nur am dafür vorgesehenen Testkonto den Rücksetzlink öffnen. Die angezeigte Adresse muss zu diesem Konto gehören, auch wenn ein anderes Konto angemeldet war. |
+| Installation abbrechen | Installationsdialog schließen. Die App bleibt im Browser nutzbar. Der nächste Start über ein App-Symbol öffnet keine alte Einladung. |
+| Aktualisierung | „App aktualisieren“ wählen und abbrechen. Ein offener Chatentwurf bleibt erhalten. Erst nach dem Sichern wichtiger Eingaben neu laden. |
 | Startbildschirm und Verbindung | Auf iOS und Android installieren, neu starten, kurz offline gehen, eine Eingabe ohne Speichern testen und die Verbindung wiederherstellen. |
 | Lesestand | Beim ersten Laden gilt der bisherige Verlauf als gelesen. Spätere fremde Nachrichten zählen pro Konto, Browser und Mannschaft. Prüfe die Anzeige auf „Start“ und unter „Mehr“. Eigene Nachrichten erhöhen den Zähler nicht. |
 | Entwürfe | Ohne Senden die Mannschaft wechseln. Der Text darf nur beim ursprünglichen Team wieder erscheinen. Beim Neuladen verschwindet der Entwurf. |

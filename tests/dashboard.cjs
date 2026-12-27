@@ -95,7 +95,7 @@ async function app(rows=fixtures()){
   }
   const storage=rows.storage||new Map();
   const localStorage={getItem:k=>storage.get(k)??null,setItem(k,v){if(rows.blockStorage)throw Error();storage.set(k,v)}};
-  const ctx=vm.createContext({document,localStorage,window:{addEventListener(){},scrollTo(){},matchMedia:()=>({matches:false})},
+  const ctx=vm.createContext({document,localStorage,window:{listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)},scrollTo(){},matchMedia:()=>({matches:false})},
     navigator:{},URL,URLSearchParams,AbortController,setTimeout,clearTimeout,setInterval(){},location:new URL('https://test.invalid/'),
     fetch:async()=>({ok:false}),createClient:()=>({auth:{getUser:async()=>({data:{user:{id:rows.account||'u'}}}),getSession:async()=>({data:{session:{user:{id:'u'}}}})},from})});
   const run=code=>vm.runInContext(code,ctx);
@@ -1202,4 +1202,97 @@ test('cancelling a second invitation retains the previous field without a second
   const field=output.children[2];s.run('confirm=()=>false');await create.onclick();
   assert.equal(s.saved.length,1);assert.equal(output.children[2],field);
   assert(field.value.includes('#team_invite='));
+});
+
+function fireDevice(s,event,details='{}'){
+  s.run('for(const fn of window.listeners['+JSON.stringify(event)+']||[])fn('+details+')');
+}
+test('Safari installation on iPhone and iPad offers clear steps without requesting notifications',async()=>{
+  for(const ua of ["navigator.userAgent='iPhone'","navigator.platform='MacIntel';navigator.maxTouchPoints=5"]){
+    const s=await app();s.run(ua+";window.Notification={requestPermission(){throw Error('unexpected')}}");
+    s.run('installInMenu.onclick()');const d=s.e.deviceDialog;
+    assert(d.open);assert.match(d.text,/Safari.*Teilen.*Zum Home-Bildschirm.*Als Web-App öffnen.*Hinzufügen/);
+    assert(textButton(d,'Installation starten').hidden);
+    textButton(d,'Schließen').onclick();assert(!d.open);assert.deepEqual(s.saved,[]);
+  }
+});
+test('Android shows a native install prompt only on an explicit tap and consumes it once',async()=>{
+  const s=await app();s.run("navigator.userAgent='Android';window.prompts=0");
+  fireDevice(s,'beforeinstallprompt',"{preventDefault(){window.deferred=true},prompt:async()=>{window.prompts++;return {outcome:'dismissed'}}}");
+  s.run('install.onclick()');const d=s.e.deviceDialog,button=textButton(d,'Installation starten');
+  assert(s.run('window.deferred'));assert.equal(s.run('window.prompts'),0);
+  assert.match(d.text,/Android.*Chrome.*Startbildschirm/);assert(!button.hidden);
+  await Promise.all([button.onclick(),button.onclick()]);assert.equal(s.run('window.prompts'),1);
+  assert.match(d.text,/abgebrochen/);s.run('install.onclick()');assert(textButton(d,'Installation starten').hidden);
+  assert.deepEqual(s.saved,[]);
+});
+test('a failed install prompt retains manual steps and installation hides redundant actions',async()=>{
+  const s=await app();fireDevice(s,'beforeinstallprompt',"{preventDefault(){},prompt(){throw Error()}}");
+  s.run('install.onclick()');await textButton(s.e.deviceDialog,'Installation starten').onclick();
+  assert.match(s.e.deviceDialog.text,/Browsermenü/);fireDevice(s,'appinstalled');
+  assert(s.run('install.hidden && installInMenu.hidden'));
+  const other=await app();other.run('navigator.standalone=true;updateInstall()');
+  assert(other.run('install.hidden && installInMenu.hidden'));
+});
+test('device summary reports only allowed fields and never sends or copies automatically',async()=>{
+  const s=await app();s.run(`navigator.userAgent='iPhone';navigator.standalone=true;
+    user.email='do-not-copy@example.invalid';location.hash='team_invite=private';location.search='?access_token=fake';
+    navigator.clipboard={writeText:async t=>window.clip=t};
+    navigator.serviceWorker={controller:{scriptURL:'https://test.invalid/sw.js'},getRegistration:async()=>({scope:'https://test.invalid/',active:{}})};
+    window.Notification={permission:'granted',requestPermission(){throw Error('must not prompt')}};
+    window.PushManager={};fetch=async(path,opts)=>{window.lastRead=[path,opts.cache];return {ok:true,json:async()=>({version})}};`);
+  await s.run('deviceCheck.onclick()');const d=s.e.deviceDialog;
+  assert.match(d.text,/Aktuell.*iPhone.*App-Fenster.*Erreichbar.*Aktiv.*Erlaubnis erteilt/);
+  assert(!textButton(d,'App installieren'));assert.equal(s.run('window.clip'),undefined);
+  await textButton(d,'Prüfbericht kopieren').onclick();
+  assert.match(s.run('window.clip'),/CoachBase.*Beta-Check/);
+  assert.doesNotMatch(s.run('window.clip'),/do-not-copy|@|FC Test|test.invalid|invite|private|token|fake|Haupttrainer/);
+  assert.equal(s.run('window.lastRead[1]'),'no-store');assert.match(s.run('window.lastRead[0]'),/^\.\/version.json\?check=\d+$/);
+  assert.deepEqual(s.saved,[]);
+});
+test('device check remains readable offline with manual report selection when clipboard is unavailable',async()=>{
+  const s=await app();s.run("navigator.onLine=false;fetch=()=>{window.fetched=true;throw Error()}");
+  await s.run('deviceCheck.onclick()');const d=s.e.deviceDialog;
+  assert.match(d.text,/Nicht geprüft.*Offline/);assert(!s.run('window.fetched'));
+  await textButton(d,'Prüfbericht kopieren').onclick();
+  const manual=descendants(d).find(n=>n.attributes['aria-label']==='Prüfbericht zum Kopieren');
+  assert(manual.readOnly&&manual.selected);assert.match(manual.value,/Offline/);
+  assert(!textButton(d,'App aktualisieren'));assert.deepEqual(s.saved,[]);
+});
+test('slow check cannot overwrite the new dialog or treat wrong scope as ready',async()=>{
+  const s=await app();
+  s.run("fetch=()=>new Promise(resolve=>window.releaseVersion=()=>resolve({ok:true,json:async()=>({version})}))");
+  const pending=s.run('deviceCheck.onclick()');s.run('showInstallation();window.releaseVersion()');await pending;
+  assert.match(s.e.deviceDialog.text,/App installieren/);assert.doesNotMatch(s.e.deviceDialog.text,/Prüfbericht/);
+  s.run("fetch=async()=>({ok:false});navigator.serviceWorker={getRegistration:async()=>({active:{},scope:'https://test.invalid/other/'})}");
+  await s.run('deviceCheck.onclick()');assert.match(s.e.deviceDialog.text,/Anderer Geltungsbereich/);
+});
+test('version comparison, safe update, sensitive link protection and cancellation',async()=>{
+  const s=await app();
+  assert(s.run("newerVersion('0.10.0')"));assert(!s.run("newerVersion('0.9.9')"));assert(!s.run('newerVersion(version)'));
+  s.run("fetch=async()=>({ok:true,json:async()=>({version:'1.2.3?token=oops'})})");assert.equal(await s.run('publishedVersion()'),null);
+  s.run("location.replace=u=>window.dest=u;confirm=()=>false;refresh.onclick()");
+  assert(!s.run('window.dest'));
+  s.run("confirm=()=>true;navigator.onLine=false;refresh.onclick()");assert(!s.run('window.dest'));
+  s.run("navigator.onLine=true;pendingTeam='00000000-0000-4000-8000-000000000123';refresh.onclick()");assert(!s.run('window.dest'));
+  s.run("pendingTeam=null;$('passwordSetup').hidden=false;refresh.onclick()");assert(!s.run('window.dest'));
+  s.run("$('passwordSetup').hidden=true;location.search='?invite=ignore';location.hash='secret';refresh.onclick()");
+  assert.match(s.run('window.dest'),/^https:\/\/test.invalid\/\?refresh=\d+$/);assert.deepEqual(s.saved,[]);
+});
+test('new members can reload joined teams without creating one or accepting any invitation',async()=>{
+  const rows=fixtures();rows.teams=[];const s=await app(rows);
+  assert.match(s.e.panel.text,/eingeladen.*separaten Mannschaftslink.*Haupttrainer/);
+  const reload=textButton(s.e.panel,'Mannschaften neu laden');
+  s.run('navigator.onLine=false');await reload.onclick();assert.match(s.e.status.textContent,/offline/);
+  rows.teams=fixtures().teams;s.run('navigator.onLine=true');
+  await Promise.all([reload.onclick(),reload.onclick()]);assert.equal(s.e.teamTitle.textContent,'FC Test');
+  assert.match(s.e.panel.text,/Lauftraining/);assert.equal(s.run('teamRequest'),2);
+  assert.deepEqual(s.saved,[]);
+});
+test('a delayed prompt updates an open guide, acceptance alone never claims successful installation',async()=>{
+  const s=await app();s.run('showInstallation()');
+  fireDevice(s,'beforeinstallprompt',"{preventDefault(){},prompt:async()=>{},userChoice:Promise.resolve({outcome:'accepted'})}");
+  const d=s.e.deviceDialog,start=textButton(d,'Installation starten');assert(!start.hidden);await start.onclick();
+  assert.match(d.text,/Anfrage angenommen/);assert(!s.run('installInMenu.hidden'));
+  fireDevice(s,'appinstalled');assert.match(d.text,/wurde installiert/);assert(s.run('installInMenu.hidden'));
 });

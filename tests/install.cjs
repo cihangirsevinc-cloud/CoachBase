@@ -54,3 +54,17 @@ test('push opens an event once and does not reload a running CoachBase tab',asyn
   await click();assert.deepEqual(calls,['training','focus']);
   tabs.pop();await click();assert.equal(calls[2],scope+'?push=training&target='+id);
 });
+test('installed app launches at the project root without query strings, invite or recovery fragments',()=>{
+  const manifest=JSON.parse(read('manifest.webmanifest'));
+  const html=read('index.html').toString();
+  const href=html.match(/<link rel=['"]manifest['"] href=['"]([^'"]+)['"]/)[1];
+  for(const path of ['/','/CoachBase/']){
+    const home='https://test.invalid'+path;
+    const file=new URL(href,home+'?refresh=123#team_invite=private');
+    assert.equal(file.href,home+'manifest.webmanifest');
+    for(const key of ['start_url','id','scope'])assert.equal(new URL(manifest[key],file).href,home);
+    for(const entry of manifest.icons){
+      const icon=new URL(entry.src,file);assert(icon.href.startsWith(home));assert(read(entry.src).length>0);
+    }
+  }
+});
