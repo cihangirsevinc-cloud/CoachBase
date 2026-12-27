@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.12 · B3.5';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.13 · B3.6';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -121,6 +121,31 @@ body:has(dialog[open]){overflow:hidden}
 .cb-push-card [role=alert]{color:#ffc2b2}
 .cb-push-card p:empty{display:none}
 @media(min-width:650px){.cb-menu-group{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#joinEmail{display:block;padding:10px 12px;color:var(--link);background:var(--sub);border-radius:10px}
+#joinDialog .subtle,.reply-note,.reply-time{font-size:14px;color:var(--muted)}
+#joinNote{color:var(--link)}
+#joinNote:empty,.reply-note:empty{display:none}
+.reply-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.reply-choice button{background:var(--soft);padding:9px 3px;font-size:15px;margin:0;line-height:1.3}
+.reply-choice button[aria-pressed=true]{background:#235bd3;border-color:#98baff}
+.reply-choice .yes[aria-pressed=true]{color:#a3ffdc;border-color:#53dbb1;background:#16433e}
+.reply-choice .no[aria-pressed=true]{color:#ffcfcc;border-color:#ec8580;background:#542d39}
+.reply-note{margin:8px 0;line-height:1.45}
+.reply-block{margin:12px 0 4px}
+.reply-block summary{padding:10px 0;color:var(--link);cursor:pointer}
+.reply-group{display:flex;gap:8px;flex-wrap:wrap}
+.reply-group>span{padding:5px 10px;font-size:14px;border-radius:9px;background:var(--soft)}
+.reply-group .yes{color:#99eed1;background:#16433e}
+.reply-group .no{color:#ffc8c2;background:#542d39}
+.reply-block ul{padding-left:20px;margin:8px 0}
+.reply-block li{padding:4px 0}
+.reply-card h3{margin:0 0 5px}
+.reply-card .reply-time{margin:0 0 12px}
+.reply-card .reply-block{margin-bottom:0}
+.cb-event-info .reply-status{font-size:14px;color:var(--link);font-weight:600}
+.cb-event-info .reply-status.yes{color:#91edcf}
+.cb-event-info .reply-status.no{color:#ffb8b4}
+@media(max-width:350px){.reply-choice button{font-size:14px}}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -145,6 +170,16 @@ body:has(dialog[open]){overflow:hidden}
     <select id="teams" aria-label="Mannschaft auswählen"></select>
   </label>
 </section>
+<dialog id="joinDialog" aria-labelledby="joinTitle">
+  <h2 id="joinTitle">Mannschaft beitreten?</h2>
+  <p>Du bist mit diesem Konto angemeldet.</p>
+  <strong id="joinEmail"></strong>
+  <p>Bestätige nur eine Einladung, die du von deinem Trainerteam erwartet hast. Der Link ist einmal verwendbar.</p>
+  <p class="subtle">Falsches Konto? Brich ab, melde dich ab und öffne den Link erneut.</p>
+  <p id="joinNote" role="status"></p>
+  <button type="button" id="joinYes">Mit diesem Konto beitreten</button>
+  <button type="button" id="joinNo" class="secondary" autofocus>Abbrechen</button>
+</dialog>
 <dialog id="teamDialog" aria-labelledby="createTitle">
   <form id="createTeamForm">
     <h2 id="createTitle">Mannschaft erstellen</h2>
@@ -168,7 +203,7 @@ window.addEventListener('error',function(e){
 </script><script id="coachbaseModule" type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 // Read email callbacks before the SDK can consume the fragment or replace a signed-in account.
-// A team invite (?invite=...) is independent and stays in the URL for init().
+// The separate team-invitation flow handles team links after password callbacks.
 function readPasswordLink(){
   const url=new URL(location.href), hash=new URLSearchParams(url.hash.slice(1));
   const type=hash.get('type');
@@ -188,14 +223,101 @@ const configs={players:['Spielerkader',[['name','Name'],['shirt_number','Rücken
 function act(fn){let running=false;return async()=>{if(running)return;running=true;try{await fn()}catch(e){const detail=e.message||String(e);msg(e.code==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(detail)?'Das E-Mail-Versandlimit wurde erreicht. Bitte versuche es später erneut.':detail)}finally{running=false}}}function check(r){if(r.error)throw r.error;return r.data}
 async function verifyNewPassword(password){if(password.length<12)throw Error('Bitte mindestens 12 Zeichen verwenden.');const digest=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(password));const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();let response;try{response=await fetch('https://api.pwnedpasswords.com/range/'+hash.slice(0,5),{headers:{'Add-Padding':'true'},cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error();}catch{throw Error('Passwort-Sicherheitsprüfung derzeit nicht erreichbar. Bitte später erneut versuchen.');}const body=await response.text();if(!/^[A-F0-9]{35}:\d+\r?$/m.test(body))throw Error('Passwort-Sicherheitsprüfung nicht verfügbar.');if(body.split(/\r?\n/).some(line=>{const [suffix,count]=line.split(':');return suffix===hash.slice(5)&&Number(count)>0;}))throw Error('Dieses Passwort ist aus einem Datenleck bekannt. Bitte ein anderes Passwort wählen.');}
 $('signin').onclick=async()=>{const b=$('signin');b.disabled=true;b.textContent='Anmeldung läuft …';msg('Anmeldung wird geprüft …');try{const email=$('email').value.trim(),password=$('pw').value;if(!email||!password)throw Error('Bitte E-Mail und Passwort eingeben.');const signed=check(await db.auth.signInWithPassword({email,password}));if(!signed.session?.user)throw Error('Keine Anmeldesitzung erhalten.');msg('Anmeldung erfolgreich. Mannschaft wird geladen …');await init(signed.session);}catch(e){msg('Anmeldung fehlgeschlagen: '+(e.message||String(e)));}finally{b.disabled=false;b.textContent='Anmelden';}};$('logout').onclick=async()=>{const b=$('logout');b.disabled=true;b.textContent='Abmelden …';try{await pushPrefsQueue.catch(()=>{});await detachDevicePush(user?.id);await db.auth.stopAutoRefresh();const result=await db.auth.signOut({scope:'local'});if(result.error&&result.error.name!=='AuthSessionMissingError'&&!/auth session missing/i.test(result.error.message||''))throw result.error;const key='sb-etwpjpshhfrbkxvcyzky-auth-token';for(const storage of [localStorage,sessionStorage])for(const k of [key,key+'-code-verifier',key+'-user'])storage.removeItem(k);user=null;team=null;$('panel').replaceChildren();$('app').hidden=true;$('login').hidden=false;const url=new URL(location.href);url.hash='';url.search='';url.searchParams.set('refresh',Date.now());location.replace(url.href)}catch(e){msg('Abmeldung fehlgeschlagen: '+(e.message||e));await db.auth.startAutoRefresh()}finally{b.disabled=false;b.textContent='Abmelden'}};
-async function init(session){user=(session??check(await db.auth.getSession()).session)?.user;$('login').hidden=!!user;$('app').hidden=!user;$('pw').value='';if(user){const code=new URLSearchParams(location.search).get('invite');let inviteNotice='';if(code){try{check(await db.rpc('accept_team_invite',{code}));inviteNotice='Einladung angenommen.';}catch(e){inviteNotice='Einladung konnte nicht angenommen werden. Falls du bereits Mitglied bist, findest du die Mannschaft in deiner Liste. Andernfalls bitte einen neuen Einladungslink anfordern.';}const url=new URL(location.href);url.searchParams.delete('invite');history.replaceState(null,'',url.pathname+url.search+url.hash);}await loadTeams();if(inviteNotice)msg(inviteNotice)}}
+// Keep a team invitation in this tab only. Old query links remain valid.
+function readTeamCode(){
+  const url=new URL(location.href),fragment=new URLSearchParams(url.hash.slice(1));
+  const modern=fragment.has('team_invite');
+  if(!modern&&!url.searchParams.has('invite'))return null;
+  const code=(modern?fragment.get('team_invite'):url.searchParams.get('invite'))||'';
+  url.searchParams.delete('invite');
+  if(modern){fragment.delete('team_invite');url.hash=fragment.toString()}
+  history.replaceState(null,'',url.pathname+url.search+url.hash);
+  return code;
+}
+const validTeamCode=code=>typeof code==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(code);
+let pendingTeam=readTeamCode();
+function confirmTeamJoin(){
+  const dialog=$('joinDialog'),yes=$('joinYes'),no=$('joinNo'),note=$('joinNote');
+  const uid=user.id,email=user.email,code=pendingTeam;
+  if(dialog.open||!validTeamCode(code))return;
+  $('joinEmail').textContent=user.email||'E-Mail-Adresse nicht verfügbar';
+  yes.disabled=!user.email;
+  note.textContent=user.email?'':'Bitte melde dich erneut mit dem gewünschten Konto an.';
+  const cancelled=()=>{
+    pendingTeam=null;
+    msg('Kein Beitritt. Für ein anderes Konto bitte abmelden und den ursprünglichen Link erneut öffnen.');
+  };
+  no.onclick=()=>{if(!no.disabled){dialog.close();cancelled()}};
+  dialog.oncancel=e=>{if(no.disabled)e.preventDefault();else cancelled()};
+  yes.onclick=async()=>{
+    if(yes.disabled||pendingTeam!==code||!dialog.open)return;
+    yes.disabled=no.disabled=true;
+    note.textContent='Konto wird geprüft …';
+    let joined;
+    try{
+      const verified=check(await db.auth.getUser()).user;
+      if(!verified||verified.id!==uid||user?.id!==uid||verified.email!==email||user.email!==email){
+        note.textContent='Das Konto hat sich geändert. Bitte schließe dieses Fenster und öffne den Link erneut.';
+        return;
+      }
+      if(!dialog.open||pendingTeam!==code)return;
+      note.textContent='Beitritt wird bestätigt …';
+      joined=check(await db.rpc('accept_team_invite',{code}));
+      if(!joined)throw Error();
+    }catch(err){
+      if(/ungültig|abgelaufen/i.test(err.message||'')){
+        note.textContent='Dieser Link ist abgelaufen oder bereits verwendet. Prüfe deine Mannschaftsliste oder bitte um einen neuen Link.';
+        pendingTeam=null;
+      }else note.textContent='Beitritt nicht bestätigt. Prüfe deine Verbindung und deine Mannschaftsliste.';
+      return;
+    }finally{no.disabled=false;yes.disabled=pendingTeam===null}
+    pendingTeam=null;dialog.close();
+    if(user?.id!==uid)return;
+    mode='dashboard';
+    try{
+      await loadTeams(joined);
+      msg(team?.id===joined?'Einladung angenommen. Deine Mannschaft ist ausgewählt.':'Einladung angenommen. Bitte aktualisiere deine Mannschaftsliste.');
+    }catch{msg('Einladung angenommen. Bitte lade die App neu.')}
+  };
+  dialog.showModal();
+}
+async function init(session){
+  user=(session??check(await db.auth.getSession()).session)?.user;
+  $('login').hidden=!!user;$('app').hidden=!user;$('pw').value='';
+  const bad=pendingTeam!==null&&!validTeamCode(pendingTeam);
+  if(!user){
+    if(bad)msg('Dieser Mannschaftslink ist unvollständig. Bitte fordere einen neuen Link an.');
+    else if(pendingTeam)msg('Mannschaftseinladung erhalten. Melde dich mit dem gewünschten Konto an und bestätige den Beitritt.');
+    return;
+  }
+  try{await loadTeams()}catch{
+    msg('Mannschaften konnten nicht geladen werden. Prüfe die Verbindung und aktualisiere die App.');
+    if(!validTeamCode(pendingTeam))return;
+  }
+  if(bad)msg('Dieser Mannschaftslink ist unvollständig. Bitte fordere einen neuen Link an.');
+  else if(pendingTeam)confirmTeamJoin();
+}
+// Opening a second link in an existing tab may only change the URL fragment.
+window.addEventListener('hashchange',()=>{
+  const code=readTeamCode();
+  if(code===null)return;
+  if($('joinDialog').open||$('passwordSetup')?.hidden===false){
+    msg('Bitte schließe zuerst den aktuellen Vorgang ab und öffne den Link erneut.');
+    return;
+  }
+  pendingTeam=code;
+  if(!validTeamCode(code))msg('Dieser Mannschaftslink ist unvollständig. Bitte fordere einen neuen Link an.');
+  else if(user)confirmTeamJoin();
+  else msg('Mannschaftseinladung erhalten. Melde dich mit dem gewünschten Konto an und bestätige den Beitritt.');
+});
+
 function updateConnection(){
   $('connectionNotice').hidden=navigator.onLine!==false;
 }
 window.addEventListener('online',updateConnection);
 window.addEventListener('offline',updateConnection);
 updateConnection();
-async function loadTeams(){msg('Mannschaften werden vom Server abgerufen …');const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);let rows;try{rows=check(await db.from('teams').select('*').order('name').abortSignal(controller.signal));}finally{clearTimeout(timer);}msg('');$('teams').replaceChildren();for(const r of rows){const o=el('option',r.name);o.value=r.id;$('teams').append(o)}team=rows.find(r=>r.id===team?.id)||rows[0];if(team)$('teams').value=team.id;$('teams').onchange=act(async()=>{
+async function loadTeams(preferredId){msg('Mannschaften werden vom Server abgerufen …');const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);let rows;try{rows=check(await db.from('teams').select('*').order('name').abortSignal(controller.signal));}finally{clearTimeout(timer);}msg('');$('teams').replaceChildren();for(const r of rows){const o=el('option',r.name);o.value=r.id;$('teams').append(o)}team=rows.find(r=>r.id===(preferredId||team?.id))||rows[0];if(team)$('teams').value=team.id;$('teams').onchange=act(async()=>{
   const select=$('teams'),next=rows.find(r=>String(r.id)===select.value);
   if(!next)return;
   select.disabled=true;
@@ -229,7 +351,27 @@ for(const [k,c] of Object.entries(configs)){const b=el('button',c[0]);b.cbMode=k
 async function render(){const p=$('panel');p.replaceChildren();if(!team){const first=el('button','Mannschaft erstellen');first.onclick=openTeamDialog;p.append(el('h2','Meine Mannschaft'),el('p','Erstelle deine erste Mannschaft oder öffne den Einladungslink deines Trainerteams.'),first);return}const [title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
 if(table==='messages')query=query.order('created_at',{ascending:false});
 if(table==='players')query=query.eq('archived',false).order('name');
-const rows=check(await query.limit(100));if(active!==team?.id||table!==mode)return;for(const r of rows){if(table==='players'&&r.archived)continue;const a=el('article','');if(table==='messages'&&r.author_id===null)a.append(el('strong','Gelöschtes Mitglied'));for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString('de-DE');if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(el('p',label+': '+(v??'')))}if(table==='players'&&canEdit(table)){const edit=el('button','Bearbeiten'),del=el('button','Aus Kader entfernen');edit.onclick=act(async()=>{const name=prompt('Name',r.name);if(!name?.trim())return;const position=prompt('Position',r.position||'');if(position===null)return;const nr=prompt('Rückennummer',r.shirt_number??'');if(nr===null)return;if(nr!==''&&(!/^\d+$/.test(nr)||Number(nr)>99))throw Error('Ungültige Nummer');check(await db.from('players').update({name:name.trim(),position,shirt_number:nr===''?null:Number(nr)}).eq('id',r.id).eq('team_id',active));await render()});del.onclick=act(async()=>{if(confirm('Spieler archivieren?')){check(await db.from('players').update({archived:true}).eq('id',r.id).eq('team_id',active));await render()}});a.append(edit,del)}if(['events','messages','training_plans','fine_catalog','cash_entries'].includes(table))addContentActions(a,r,table,active);p.append(a)}if(table==='players'&&canEdit(table)){const uid=user.id,archive=el('details','');archive.append(el('summary','Spielerarchiv öffnen'));const list=el('div','');archive.append(list);const valid=()=>user?.id===uid&&team?.id===active&&mode==='players'&&archive.isConnected&&canEdit('players');archive.ontoggle=act(async()=>{if(!archive.open||!valid())return;list.replaceChildren(el('p','Archiv wird geladen…'));const archived=check(await db.from('players').select('id,name,shirt_number,position').eq('team_id',active).eq('archived',true).order('name').limit(100));if(!valid())return;list.replaceChildren();if(!archived.length)list.append(el('p','Keine archivierten Spieler.'));for(const player of archived){const card=el('article',player.name+' · '+(player.shirt_number??'–')+' · '+(player.position||'–')),restore=el('button','Wieder in Kader aufnehmen');restore.onclick=act(async()=>{if(!valid()||!confirm('Spieler „'+player.name+'“ wieder aufnehmen?'))return;restore.disabled=true;try{const result=check(await db.from('players').update({archived:false}).eq('id',player.id).eq('team_id',active).eq('archived',true).select('id'));if(result.length!==1)throw Error('Wiederherstellung nicht möglich.');if(valid()){await render();msg('Spieler wieder im Kader.')}}finally{restore.disabled=false}});card.append(restore);list.append(card)}});p.append(archive)}if(!canEdit(table)&&table!=='messages')return;const f=document.createElement('form'),inputs={};for(const [k,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select')for(const v of opts){const o=el('option',cbFieldLabel(k,v));o.value=v;i.append(o)}else if(type!=='textarea')i.type=type||'text';i.required=['name','title','body','starts_at','amount'].includes(k);if(k==='shirt_number'){i.min=0;i.max=99}if(k==='amount'){i.min='0.01';i.step='0.01'}l.append(i);f.append(l);inputs[k]=i}const b=el('button','Speichern');b.type='submit';f.append(b);const submit=act(async()=>{if(b.disabled||!f.isConnected||team?.id!==active||mode!==table)return;b.disabled=true;try{const data={team_id:active};if(table==='messages')data.author_id=user.id;for(const [k,i] of Object.entries(inputs)){let v=i.value.trim();if(k==='shirt_number')v=v?Number(v):null;if(k==='amount')v=Number(v);if(k==='paid')v=v==='true';if(k==='starts_at')v=new Date(v).toISOString();if(k==='exercises')v=v.split('\n').filter(Boolean);if(k==='positions')v=Object.fromEntries(v.split('\n').filter(Boolean).map((x,j)=>[j,x]));data[k]=v}check(await db.from(table).insert(data));msg('Gespeichert');await render()}finally{b.disabled=false}});f.onsubmit=e=>{e.preventDefault();submit()};p.append(f)}
+const rows=check(await query.limit(100));if(active!==team?.id||table!==mode)return;
+const calendarViews=[];
+if(table==='events'){
+  const now=Date.now();
+  rows.sort((a,b)=>{
+    const x=Date.parse(a.starts_at),y=Date.parse(b.starts_at);
+    return x<now?(y<now?y-x:1):(y<now?-1:x-y);
+  });
+}
+for(const r of rows){if(table==='players'&&r.archived)continue;const a=el('article','');if(table==='messages'&&r.author_id===null)a.append(el('strong','Gelöschtes Mitglied'));for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString('de-DE');if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(el('p',label+': '+(v??'')))}if(table==='players'&&canEdit(table)){const edit=el('button','Bearbeiten'),del=el('button','Aus Kader entfernen');edit.onclick=act(async()=>{const name=prompt('Name',r.name);if(!name?.trim())return;const position=prompt('Position',r.position||'');if(position===null)return;const nr=prompt('Rückennummer',r.shirt_number??'');if(nr===null)return;if(nr!==''&&(!/^\d+$/.test(nr)||Number(nr)>99))throw Error('Ungültige Nummer');check(await db.from('players').update({name:name.trim(),position,shirt_number:nr===''?null:Number(nr)}).eq('id',r.id).eq('team_id',active));await render()});del.onclick=act(async()=>{if(confirm('Spieler archivieren?')){check(await db.from('players').update({archived:true}).eq('id',r.id).eq('team_id',active));await render()}});a.append(edit,del)}
+if(table==='events'){
+  const block=replyBox();a.cbEventId=r.id;a.append(block);
+  calendarViews.push({event:r,block});
+}
+if(['events','messages','training_plans','fine_catalog','cash_entries'].includes(table))addContentActions(a,r,table,active);
+p.append(a)}
+if(calendarViews.length){
+  await fillReplyViews(calendarViews,p,active,user.id,'events');
+  if(active!==team?.id||table!==mode||!p.contains(calendarViews[0].block))return;
+}
+if(table==='players'&&canEdit(table)){const uid=user.id,archive=el('details','');archive.append(el('summary','Spielerarchiv öffnen'));const list=el('div','');archive.append(list);const valid=()=>user?.id===uid&&team?.id===active&&mode==='players'&&archive.isConnected&&canEdit('players');archive.ontoggle=act(async()=>{if(!archive.open||!valid())return;list.replaceChildren(el('p','Archiv wird geladen…'));const archived=check(await db.from('players').select('id,name,shirt_number,position').eq('team_id',active).eq('archived',true).order('name').limit(100));if(!valid())return;list.replaceChildren();if(!archived.length)list.append(el('p','Keine archivierten Spieler.'));for(const player of archived){const card=el('article',player.name+' · '+(player.shirt_number??'–')+' · '+(player.position||'–')),restore=el('button','Wieder in Kader aufnehmen');restore.onclick=act(async()=>{if(!valid()||!confirm('Spieler „'+player.name+'“ wieder aufnehmen?'))return;restore.disabled=true;try{const result=check(await db.from('players').update({archived:false}).eq('id',player.id).eq('team_id',active).eq('archived',true).select('id'));if(result.length!==1)throw Error('Wiederherstellung nicht möglich.');if(valid()){await render();msg('Spieler wieder im Kader.')}}finally{restore.disabled=false}});card.append(restore);list.append(card)}});p.append(archive)}if(!canEdit(table)&&table!=='messages')return;const f=document.createElement('form'),inputs={};for(const [k,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select')for(const v of opts){const o=el('option',cbFieldLabel(k,v));o.value=v;i.append(o)}else if(type!=='textarea')i.type=type||'text';i.required=['name','title','body','starts_at','amount'].includes(k);if(k==='shirt_number'){i.min=0;i.max=99}if(k==='amount'){i.min='0.01';i.step='0.01'}l.append(i);f.append(l);inputs[k]=i}const b=el('button','Speichern');b.type='submit';f.append(b);const submit=act(async()=>{if(b.disabled||!f.isConnected||team?.id!==active||mode!==table)return;b.disabled=true;try{const data={team_id:active};if(table==='messages')data.author_id=user.id;for(const [k,i] of Object.entries(inputs)){let v=i.value.trim();if(k==='shirt_number')v=v?Number(v):null;if(k==='amount')v=Number(v);if(k==='paid')v=v==='true';if(k==='starts_at')v=new Date(v).toISOString();if(k==='exercises')v=v.split('\n').filter(Boolean);if(k==='positions')v=Object.fromEntries(v.split('\n').filter(Boolean).map((x,j)=>[j,x]));data[k]=v}check(await db.from(table).insert(data));msg('Gespeichert');await render()}finally{b.disabled=false}});f.onsubmit=e=>{e.preventDefault();submit()};p.append(f)}
 
 configs.fine_catalog=['Strafenkatalog',[['title','Verstoß'],['amount','Betrag','number']]];
 configs.cash_entries=['Mannschaftskasse',[['title','Beschreibung / Spieler'],['amount','Betrag','number'],['kind','Art','select',['income','expense','fine']],['paid','Bezahlt','select',['true','false']]]];
@@ -262,7 +404,168 @@ function homeWhen(row,now=new Date()){
 function homeJump(target){
   return act(async()=>{mode=target;await render()});
 }
-function openHomeEvent(item){
+// Responses refer to calendar events. Statistics-only fixtures have no attendance record.
+const replyLabels={yes:'Zusage',no:'Absage',unknown:'Offen'};
+function ownReply(rows,uid){
+  const value=rows.find(row=>row.user_id===uid)?.status;
+  return value==='yes'||value==='no'?value:'unknown';
+}
+function replyCounts(rows){
+  const yes=rows.filter(r=>r.status==='yes').length,no=rows.filter(r=>r.status==='no').length;
+  return [yes+(yes===1?' Zusage':' Zusagen'),no+(no===1?' Absage':' Absagen')];
+}
+async function fetchReplies(ids,owner,uid){
+  const grouped=new Map(ids.map(id=>[id,[]]));
+  for(let start=0;start<ids.length;start+=40){
+    const batch=ids.slice(start,start+40);
+    let query=db.from('event_responses').select('event_id,user_id,status').in('event_id',batch);
+    if(!owner)query=query.eq('user_id',uid);
+    query=query.order('event_id').order('user_id');
+    for(let offset=0;;offset+=500){
+      const rows=check(await query.range(offset,offset+499));
+      for(const row of rows)grouped.get(row.event_id)?.push(row);
+      if(rows.length<500)break;
+    }
+  }
+  return grouped;
+}
+function showReplySummary(stamp,rows,owner,uid){
+  const status=ownReply(rows,uid);
+  stamp.className='reply-status'+(owner?'':' '+status);
+  stamp.textContent=owner?replyCounts(rows).join(' · '):'Meine Rückmeldung: '+replyLabels[status];
+}
+function ownerReplies(root,rows,tid,uid,current){
+  const [yes,no]=replyCounts(rows),chips=el('div',''),positive=el('span',yes),negative=el('span',no);
+  chips.className='reply-group';positive.className='yes';negative.className='no';
+  chips.append(positive,negative);
+  const details=el('details',''),summary=el('summary','Rückmeldungen im Kader'),list=el('div','');
+  details.append(summary,list);root.append(chips,details);
+  let loaded=false;
+  details.ontoggle=async()=>{
+    if(!details.open||loaded||!current()||team?.owner_id!==uid)return;
+    loaded=true;
+    list.replaceChildren(el('p','Kader wird geladen …'));
+    try{
+      const players=check(await db.from('players').select('name,account_id').eq('team_id',tid).eq('archived',false).order('name'));
+      if(!current()||team?.owner_id!==uid)return;
+      const linked=players.filter(player=>player.account_id);
+      const ordered=linked.map(player=>({name:player.name,status:ownReply(rows,player.account_id)}));
+      const ul=el('ul','');
+      for(const status of ['yes','no','unknown']){
+        for(const entry of ordered.filter(p=>p.status===status))ul.append(el('li',entry.name+' · '+replyLabels[status]));
+      }
+      list.replaceChildren(ul);
+      const hint=el('p',linked.length?'Namen werden nur für verknüpfte Kaderspieler angezeigt. Die Gesamtzahlen enthalten alle Antworten.':'Noch keine verknüpften Spieler. Unter „Mehr“ und „Team verwalten“ kannst du Konten zuordnen.');
+      hint.className='reply-note';list.append(hint);
+    }catch{loaded=false;list.replaceChildren(el('p','Der Kader konnte nicht geladen werden. Bitte klappe die Liste erneut auf.'))}
+  };
+}
+function replyControls(root,event,rows,tid,uid,current,stamp){
+  root.replaceChildren();
+  if(team?.owner_id===uid){ownerReplies(root,rows,tid,uid,current);return}
+  const choices=el('div',''),hint=el('p',''),buttons={};
+  hint.setAttribute('role','status');hint.className='reply-note';
+  choices.className='reply-choice';choices.setAttribute('role','group');
+  choices.setAttribute('aria-label','Rückmeldung für '+event.title);
+  let selected=ownReply(rows,uid),busy=false;
+  const paint=()=>{
+    for(const [value,button] of Object.entries(buttons)){
+      button.setAttribute('aria-pressed',String(value===selected));
+      button.disabled=busy;
+    }
+  };
+  for(const [value,label] of Object.entries(replyLabels)){
+    const button=el('button',label);button.type='button';button.className=value;
+    buttons[value]=button;choices.append(button);
+    button.onclick=async()=>{
+      if(busy||!current()||value===selected)return;
+      if(navigator.onLine===false){hint.textContent='Offline. Deine Rückmeldung wurde nicht geändert.';return}
+      busy=true;paint();hint.textContent='Rückmeldung wird gespeichert …';
+      try{
+        const me=check(await db.auth.getUser()).user;
+        if(!current())return;
+        if(me?.id!==uid){hint.textContent='Dein Konto hat sich geändert. Lade die App bitte neu.';return}
+        const data={event_id:event.id,user_id:uid,status:value};
+        const result=check(await db.from('event_responses').upsert(data,{onConflict:'event_id,user_id'}).select('event_id,user_id,status').single());
+        if(result?.status!==value||result.user_id!==uid||result.event_id!==event.id)throw Error();
+        if(user?.id!==uid||team?.id!==tid)return;
+        if(stamp)showReplySummary(stamp,[result],false,uid);
+        selected=value;hint.textContent='Gespeichert: '+replyLabels[value];
+      }catch{hint.textContent='Speichern nicht bestätigt. Bitte prüfe deine Verbindung und lade den Termin erneut.'}
+      finally{busy=false;paint()}
+    };
+  }
+  paint();root.append(el('strong','Meine Rückmeldung'),choices,hint);
+}
+async function fillReplyViews(views,root,tid,uid,section,dialog=false){
+  if(!views.length)return;
+  const owner=team?.owner_id===uid;
+  const current=view=>user?.id===uid&&team?.id===tid&&mode===section&&root.contains(view.block)&&(!dialog||root.open);
+  try{
+    const results=await fetchReplies(views.map(view=>view.event.id),owner,uid);
+    for(const view of views){
+      if(!current(view))continue;
+      const rows=results.get(view.event.id);
+      if(view.summary&&view.stamp.textContent)continue;
+      if(view.stamp)showReplySummary(view.stamp,rows,owner,uid);
+      if(!view.summary)replyControls(view.block,view.event,rows,tid,uid,()=>current(view),view.stamp);
+    }
+  }catch{
+    for(const view of views){
+      if(!current(view))continue;
+      if(view.summary){if(!view.block.textContent)view.block.textContent='Rückmeldungen nicht verfügbar';continue}
+      const retry=el('button','Erneut versuchen');retry.className='secondary';
+      retry.onclick=()=>{view.block.replaceChildren(el('p','Wird geladen …'));return fillReplyViews([view],root,tid,uid,section,dialog)};
+      view.block.replaceChildren(el('p','Rückmeldungen konnten nicht geladen werden.'),retry);
+    }
+  }
+}
+function replyBox(){
+  const block=el('div','');block.className='reply-block';block.append(el('p','Rückmeldungen werden geladen …'));return block;
+}
+async function showResponses(){
+  const panel=$('panel'),tid=team?.id,uid=user.id;
+  const title=el('h2','Rückmeldungen');
+  panel.replaceChildren(title);
+  if(!tid){panel.append(el('p','Bitte wähle eine Mannschaft.'));return}
+  const current=()=>user?.id===uid&&team?.id===tid&&mode==='responses'&&panel.contains(title);
+  const busy=el('p','Kalender wird geladen …');panel.append(busy);
+  let events;
+  try{
+    events=check(await db.from('events').select('id,title,starts_at,location').eq('team_id',tid).order('starts_at'));
+  }catch{
+    if(current()){
+      const again=el('button','Erneut versuchen');again.onclick=homeJump('responses');
+      panel.replaceChildren(title,el('p','Der Kalender konnte nicht geladen werden.'),again);
+    }
+    return;
+  }
+  if(!current())return;
+  panel.replaceChildren(title);
+  const now=Date.now(),next=events.filter(e=>Date.parse(e.starts_at)>=now),past=events.filter(e=>Date.parse(e.starts_at)<now).reverse();
+  const draw=(entries,target)=>{
+    const views=[];
+    for(const event of entries){
+      const card=el('article',''),when=new Date(event.starts_at),block=replyBox();
+      const date=el('p',when.toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+' Uhr'+(event.location?' · '+event.location:''));
+      card.className='reply-card';date.className='reply-time';
+      card.append(el('h3',event.title),date,block);target.append(card);
+      views.push({event,block});
+    }
+    return fillReplyViews(views,panel,tid,uid,'responses');
+  };
+  if(!next.length)panel.append(el('p','Keine kommenden Kalendertermine.'));
+  const pending=draw(next,panel);
+  if(past.length){
+    const history=el('details',''),label=el('summary','Vergangene Termine ('+past.length+')');
+    history.append(label);history.className='reply-block';
+    history.ontoggle=()=>{if(history.open&&history.children.length===1&&current())return draw(past,history)};
+    panel.append(history);
+  }
+  await pending;
+}
+
+function openHomeEvent(item,stamp){
   const dialog=$('eventDialog'),title=el('h2',item.title);
   title.id='eventTitle';
   const date=new Date(item.starts_at);
@@ -271,6 +574,8 @@ function openHomeEvent(item){
   if(item.fixture)dialog.append(el('p','Gegner: '+item.fixture.opponent));
   if(item.location)dialog.append(el('p','Ort: '+item.location));
   if(item.notes)dialog.append(el('p',item.notes));
+  const block=item.source==='events'&&item.id?replyBox():null;
+  if(block)dialog.append(block);
   const action=(label,target)=>{
     const b=el('button',label);
     b.onclick=()=>{dialog.close();homeJump(target)()};
@@ -281,8 +586,9 @@ function openHomeEvent(item){
   const close=el('button','Schließen');close.className='secondary';close.onclick=()=>dialog.close();
   dialog.append(close);
   dialog.showModal();
+  if(block)return fillReplyViews([{event:item,block,stamp}],dialog,team.id,user.id,'dashboard',true);
 }
-function homeEvent(item,featured){
+function homeEvent(item,featured,views){
   const date=new Date(item.starts_at),b=el('button',''),stamp=el('span',''),info=el('span','');
   b.className='cb-event '+(item.kind==='match'?'match':item.kind==='training'?'training':'other');
   stamp.className='cb-date';
@@ -295,7 +601,12 @@ function homeEvent(item,featured){
   if(item.location)info.append(el('small',item.location));
   b.append(stamp,info);
   b.setAttribute('aria-haspopup','dialog');
-  b.onclick=()=>openHomeEvent(item);
+  let replyStamp;
+  if(item.source==='events'&&item.id){
+    replyStamp=el('small','');replyStamp.className='reply-status';info.append(replyStamp);
+    views.push({event:item,block:replyStamp,stamp:replyStamp,summary:true});
+  }
+  b.onclick=()=>openHomeEvent(item,replyStamp);
   return b;
 }
 // Shortcuts reuse existing data types. No background inserts or cross-table copies.
@@ -476,14 +787,15 @@ async function showDashboard(p,id){
     const again=el('button','Erneut versuchen');again.onclick=homeJump('dashboard');
     warning.append(again);p.append(warning);
   }
-  for(const item of schedule.featured)p.append(homeEvent(item,true));
+  const views=[];
+  for(const item of schedule.featured)p.append(homeEvent(item,true,views));
   if(!schedule.count&&events&&matches){
     const empty=el('article','Noch keine kommenden Termine.');
     const calendar=el('button','Kalender öffnen');calendar.onclick=homeJump('events');
     empty.append(calendar);p.append(empty);
   }
   if(schedule.featured.length&&schedule.rest.length)p.append(el('h3','Weitere Termine'));
-  for(const item of schedule.rest.slice(0,5-schedule.featured.length))p.append(homeEvent(item,false));
+  for(const item of schedule.rest.slice(0,5-schedule.featured.length))p.append(homeEvent(item,false,views));
   const stats=el('div','');stats.className='cb-summary';
   if(players){
     const squad=el('button','');
@@ -496,6 +808,7 @@ async function showDashboard(p,id){
   }
   p.append(stats);
   addShortcuts(p,id);
+  await fillReplyViews(views,p,id,user.id,'dashboard');
 }
 
 const originalRender=render;
@@ -537,7 +850,7 @@ function showInviteForm(panel,tid){
       if(!current())return;
       if(!row?.token||!Number.isFinite(Date.parse(row.expires_at)))throw Error();
       const url=new URL(location.pathname,location.origin);
-      url.searchParams.set('invite',row.token);
+      url.hash=new URLSearchParams({team_invite:row.token}).toString();
       const field=el('input',''),copy=el('button','Link kopieren'),hint=el('p','');
       field.type='text';field.value=url.href;field.readOnly=true;field.setAttribute('aria-label','Einladungslink für '+roleName);
       field.onclick=()=>field.select();
@@ -586,10 +899,7 @@ for(const [k,t] of [['members','👥 Einladen'],['stats','📊 Statistik']]){con
 const v3render=render;
 render=async function(){
  if(mode!=='responses'){await v3render();if(mode==='stats')for(const a of $('panel').querySelectorAll('article')){const match=a.textContent.match(/(\d+) %/);if(match){const bar=document.createElement('progress');bar.max=100;bar.value=Number(match[1]);a.append(bar)}}return}
- const p=$('panel');p.replaceChildren(el('h2','Meine Rückmeldungen'));if(!team)return;const id=team.id;
- const events=check(await db.from('events').select('*').eq('team_id',id).order('starts_at'));const records=check(await db.from('event_responses').select('*').in('event_id',events.map(e=>e.id).length?events.map(e=>e.id):['00000000-0000-0000-0000-000000000000']));
- if(mode!=='responses'||team.id!==id)return;
- for(const e of events){const a=el('article',e.title+' · '+new Date(e.starts_at).toLocaleString('de-DE'));const own=records.find(r=>r.event_id===e.id&&r.user_id===user.id);if(team.owner_id===user.id){const rs=records.filter(r=>r.event_id===e.id);a.append(el('p',rs.filter(r=>r.status==='yes').length+' Zusagen · '+rs.filter(r=>r.status==='no').length+' Absagen'))}else{const s=document.createElement('select');for(const [v,t] of [['unknown','Offen'],['yes','Zusage'],['no','Absage']]){const o=el('option',t);o.value=v;s.append(o)}s.value=own?.status||'unknown';s.onchange=act(async()=>{check(await db.from('event_responses').upsert({event_id:e.id,user_id:user.id,status:s.value},{onConflict:'event_id,user_id'}));msg('Rückmeldung gespeichert')});a.append(s)}p.append(a)}if(!events.length)p.append(el('p','Noch keine Termine.'));
+ return showResponses();
 };
 const rb=el('button','✓ Rückmeldungen');rb.onclick=act(async()=>{mode='responses';await render()});$('nav').append(rb);
 const nav=$('nav');const overview=[...nav.children].find(b=>b.textContent==='Übersicht');if(overview){overview.textContent='⌂ Start';nav.prepend(overview)}
@@ -690,8 +1000,8 @@ help.onclick=()=>{
   title.id='eventTitle';
   const close=el('button','Schließen');close.onclick=()=>d.close();
   d.replaceChildren(title,el('p','Verwende ausschließlich erfundene Mannschafts- und Spielerdaten.'),
-    el('h3','Mannschaft beitreten'),el('p','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink und melde dich an.'),
-    el('h3','Termine und Spieltage'),el('p','Rückmeldungen findest du unter „Mehr“. Spiele für die Statistik verwaltest du unter „Mehr“ und „Spieltage“. Schnellzugriffe erscheinen auf der Startseite für Haupt- und Co-Trainer.'),
+    el('h3','Mannschaft beitreten'),el('p','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink. Prüfe dein angemeldetes Konto und bestätige den Beitritt.'),
+    el('h3','Termine und Spieltage'),el('p','Du kannst auf der Startseite und unter „Termine“ zu- oder absagen. Unter „Mehr“ findest du auch vergangene Termine. Spiele für die Statistik verwaltest du unter „Mehr“ und „Spieltage“. Schnellzugriffe erscheinen auf der Startseite für Haupt- und Co-Trainer.'),
     el('h3','Aktualisieren'),el('p','Speichere zuerst offene Eingaben. Wähle anschließend unter „Mehr“ den Eintrag „App aktualisieren“.'),
     el('p','Bei einer Fehlermeldung reichen Versionsnummer und die letzten Schritte. Teile keine Zugangsdaten oder Einladungslinks.'),close);
   d.showModal();
@@ -773,7 +1083,7 @@ async function startPasswordSetup(link){
 
 const inbox=el('button','🔔 Benachrichtigungen');inbox.onclick=act(async()=>{mode='inbox';await render()});
 const v8render=render;render=async function(){if(mode!=='inbox'||!team)return v8render();menu.hidden=true;const id=team.id,p=$('panel');p.replaceChildren(el('h2','Benachrichtigungen'));const [events,messages]=await Promise.all([db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(30),db.from('messages').select('id,body,created_at').eq('team_id',id).order('created_at',{ascending:false}).limit(30)]);if(team?.id!==id||mode!=='inbox'||!user)return;const upcoming=check(events),chat=check(messages);p.append(el('h3','Anstehende Termine'));for(const e of upcoming){const a=el('article','');a.className='notice-card';a.append(el('strong',(e.kind==='match'?'⚽ ': '📅 ')+e.title),el('p',new Date(e.starts_at).toLocaleString('de-DE')+' · '+(e.location||'Ort offen')));p.append(a)}if(!upcoming.length)p.append(el('p','Keine anstehenden Termine.'));p.append(el('h3','Teamnachrichten'));for(const m of chat){const a=el('article','');a.append(el('p',m.body),el('small',new Date(m.created_at).toLocaleString('de-DE')));p.append(a)}if(!chat.length)p.append(el('p','Keine Nachrichten.'));p.append(el('p','Diese Übersicht zeigt aktuelle Termine und Nachrichten. Unter „Mehr“ und „Push & Erinnerungen“ kannst du den Empfang auf diesem Gerät prüfen.'))};
-const version='0.9.12';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
+const version='0.9.13';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
 
 
 const prefKey=()=> 'coachbase-notices-'+user?.id;
@@ -910,7 +1220,11 @@ render=async function(){
 
 let pushPrefsQueue=Promise.resolve();async function syncPushPrefs(uid,prefs){if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg?.pushManager)return;const sub=await reg.pushManager.getSubscription();if(!sub)return;if(user?.id!==uid)throw Error('Konto gewechselt');const result=await db.from('push_subscriptions').update({messages_enabled:!!prefs.messages,training_enabled:!!prefs.training,match_enabled:!!prefs.match,reminder_minutes:Number(prefs.minutes)}).eq('user_id',uid).eq('endpoint',sub.endpoint).select('id');if(result.error||!result.data?.length)throw Error('Push-Einstellungen nicht synchronisiert. Bitte Push erneut aktivieren.');msg('Push-Einstellungen synchronisiert.');return true;}const pushPrefsRender=render;render=async function(){await pushPrefsRender();if(mode!=='noticeprefs'||!user)return;const uid=user.id;for(const field of $('panel').querySelectorAll('input,select'))field.addEventListener('change',()=>{const prefs=readPrefs();pushPrefsQueue=pushPrefsQueue.catch(()=>{}).then(()=>syncPushPrefs(uid,prefs)).catch(e=>msg(e.message))});const b=el('button','Einstellungen synchronisieren');b.onclick=act(async()=>{if(!await syncPushPrefs(uid,readPrefs()))msg('Nur lokal gespeichert. Push ist auf diesem Gerät nicht aktiv.')});$('panel').append(b)};
 let pushNavigationQueue=Promise.resolve();
-async function openPushTarget(){const url=new URL(location.href),kind=url.searchParams.get('push'),id=url.searchParams.get('target');if(!['message','training','match'].includes(kind)||!id||!/^[0-9a-f-]{36}$/i.test(id)||!user)return;const uid=user.id,table=kind==='message'?'messages':'events';const result=await db.from(table).select('*').eq('id',id).maybeSingle();if(user?.id!==uid)return;url.searchParams.delete('push');url.searchParams.delete('target');history.replaceState(null,'',url);if(result.error||!result.data){msg('Dieser Inhalt ist nicht mehr verfügbar.');return}const item=result.data;if(table==='events'&&item.kind!==kind)return;const allowed=await db.from('teams').select('*').eq('id',item.team_id).maybeSingle();if(user?.id!==uid||allowed.error||!allowed.data)return;team=allowed.data;$('teams').value=team.id;mode=table;await render();if(table==='events'&&team?.id===item.team_id&&mode===table){const panel=$('panel'),card=el('article','');card.append(el('h2','Termin aus Benachrichtigung'),el('p',item.title),el('p',new Date(item.starts_at).toLocaleString('de-DE')),el('p',item.location||'Ort offen'));panel.prepend(card);card.scrollIntoView({block:'start'});}}
+async function openPushTarget(){const url=new URL(location.href),kind=url.searchParams.get('push'),id=url.searchParams.get('target');if(!['message','training','match'].includes(kind)||!id||!/^[0-9a-f-]{36}$/i.test(id)||!user)return;const uid=user.id,table=kind==='message'?'messages':'events';const result=await db.from(table).select('*').eq('id',id).maybeSingle();if(user?.id!==uid)return;url.searchParams.delete('push');url.searchParams.delete('target');history.replaceState(null,'',url);if(result.error||!result.data){msg('Dieser Inhalt ist nicht mehr verfügbar.');return}const item=result.data;if(table==='events'&&item.kind!==kind)return;const allowed=await db.from('teams').select('*').eq('id',item.team_id).maybeSingle();if(user?.id!==uid||allowed.error||!allowed.data)return;team=allowed.data;$('teams').value=team.id;mode=table;await render();if(table==='events'&&team?.id===item.team_id&&mode===table){const panel=$('panel'),existing=Array.from(panel.children).find(c=>c.cbEventId===item.id);
+if(existing){existing.prepend(el('h3','Termin aus Benachrichtigung'));panel.prepend(existing);existing.scrollIntoView({block:'start'});return}
+const card=el('article','');card.append(el('h2','Termin aus Benachrichtigung'),el('p',item.title),el('p',new Date(item.starts_at).toLocaleString('de-DE')),el('p',item.location||'Ort offen'));panel.prepend(card);const block=replyBox();card.append(block);card.scrollIntoView({block:'start'});
+await fillReplyViews([{event:item,block}],panel,item.team_id,uid,'events');
+}}
 function queuePushTarget(){pushNavigationQueue=pushNavigationQueue.catch(()=>{}).then(openPushTarget).catch(e=>msg(e.message));}
 const pushTargetInit=init;init=async function(session){await pushTargetInit(session);if(!user&&'serviceWorker' in navigator){try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub){await sub.unsubscribe();if(await reg.pushManager.getSubscription())throw Error('Push weiterhin aktiv');}if(reg?.getNotifications)for(const n of await reg.getNotifications())n.close();}catch(e){msg('Push-Abmeldung konnte nicht bestätigt werden: '+e.message);}}queuePushTarget();};
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type!=='coachbase-push-open')return;const u=new URL(location.href);u.searchParams.set('push',e.data.kind);u.searchParams.set('target',e.data.id);history.replaceState(null,'',u);queuePushTarget();});
@@ -1062,6 +1376,7 @@ const renderSection=render;
 render=async function(){
   setMenu(false);
   if($('quickDialog').open&&(lastTeam!==team?.id||mode!=='dashboard'))$('quickDialog').close();
+  if($('eventDialog').open&&(lastTeam!==team?.id||mode!=='dashboard'))$('eventDialog').close();
   const home=mode==='dashboard'&&!!team;
   const changed=lastTeam!==team?.id||lastMode!==mode;
   const bar=$('teamBar'),panel=$('panel');

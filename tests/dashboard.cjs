@@ -16,7 +16,7 @@ class Element {
   setAttribute(k,v){this.attributes[k]=v}
   removeAttribute(k){delete this.attributes[k]}
   querySelectorAll(){return []} select(){this.selected=true} after(){} focus(){} addEventListener(){}
-  showModal(){this.open=true}
+  scrollIntoView(){} showModal(){this.open=true}
   close(){this.open=false}
   get text(){return [this.textContent,...this.children.map(c=>c.text)].join(' ')}
 }
@@ -24,8 +24,8 @@ const tomorrow=new Date(Date.now()+86400000).toISOString();
 const later=new Date(Date.now()+172800000).toISOString();
 const fixtures=()=>({
   teams:[{id:'a',name:'FC Test',owner_id:'u',crest:'data:image/png;base64,AA=='},{id:'b',name:'SV Test',owner_id:'u'}],
-  events:[{team_id:'a',title:'Lauftraining',starts_at:tomorrow,kind:'training',location:'Platz 2'},
-    {team_id:'a',title:'Altes Spiel',starts_at:'2001-01-01T00:00:00Z',kind:'match'}],
+  event_responses:[],events:[{id:'training-id',team_id:'a',title:'Lauftraining',starts_at:tomorrow,kind:'training',location:'Platz 2'},
+    {id:'past-id',team_id:'a',title:'Altes Spiel',starts_at:'2001-01-01T00:00:00Z',kind:'match'}],
   matches:[{team_id:'a',opponent:'TSV Test',starts_at:later}],
   players:[{team_id:'a',archived:false},{team_id:'a',archived:true}]
 });
@@ -39,15 +39,26 @@ async function app(rows=fixtures()){
     getElementById:id=>e[id],querySelector:()=>new Element(),addEventListener(){}
   };
   function from(table){
-    const filters={};
-    const results=()=>rows[table]?.filter(r=>Object.entries(filters).every(([k,v])=>r[k]===v));
+    const filters={};let lo=0,hi=Infinity;
+    const results=()=>rows[table]?.filter(r=>Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(r[k]):r[k]===v));
     return {
+      range(l,h){lo=l;hi=h+1;return this},in(k,v){filters[k]=v;return this},
+      upsert(row,options){
+        assert.equal(table,'event_responses');assert.equal(options.onConflict,'event_id,user_id');
+        return {select:()=>({single:()=>{
+          if(rows.reject)return {error:Error('rejected')};
+          saved.push([table,JSON.parse(JSON.stringify(row))]);
+          const old=rows[table].find(r=>r.user_id===row.user_id&&r.event_id===row.event_id);
+          if(old)Object.assign(old,row);else rows[table].push({...row});
+          return {data:row};
+        }})};
+      },
       eq(k,v){filters[k]=v;return this},gte(){return this},order(){return this},select(){return this},abortSignal(){return this},limit(){return this},
       maybeSingle(){return {data:results()?.[0]??null}},
-      insert(row){if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites")return {select:()=>({single:()=>({data:{token:"test-link",expires_at:tomorrow}})})};return {data:null}},
+      insert(row){if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites")return {select:()=>({single:()=>({data:{token:"00000000-0000-4000-8000-000000000123",expires_at:tomorrow}})})};return {data:null}},
       then(resolve){
         const data=rows[table];
-        resolve(data?{data:results()}:{error:Error('unavailable')});
+        resolve(data?{data:results().slice(lo,hi)}:{error:Error('unavailable')});
       }
     };
   }
@@ -66,7 +77,7 @@ test('home shows next training, match, details and active roster only',async()=>
   assert.equal(e.teamPhoto.children.length,1);
   assert.match(e.panel.text,/Nächstes Training.*Lauftraining.*Morgen.*Platz 2.*Nächstes Spiel.*TSV Test.*1 Spieler im Kader.*2 Kommende Termine/);
   assert.doesNotMatch(e.panel.text,/Altes Spiel/);
-  e.panel.children[1].onclick();
+  await e.panel.children[1].onclick();
   assert(e.eventDialog.open);assert.match(e.eventDialog.text,/Platz 2/);
   e.eventDialog.children.at(-1).onclick();assert(!e.eventDialog.open);
   assert.deepEqual(writes,[]);
@@ -219,7 +230,7 @@ test('owner creates one team link explicitly, with role, expiry and separate cli
   assert.match(box.text,/FC Test · Co-Trainer.*verwendbar bis/);
   assert.equal(run('window.clip'),undefined);
   const output=box.children.at(-1);
-  await output.children[3].onclick();assert.equal(run('window.clip'),'https://test.invalid/?invite=test-link');
+  await output.children[3].onclick();assert.equal(run('window.clip'),'https://test.invalid/#team_invite=00000000-0000-4000-8000-000000000123');
   run('navigator.clipboard=undefined');await output.children[3].onclick();
   assert(output.children[2].selected);
   choice.value='player';choice.onchange();assert.equal(output.children.length,0);
@@ -259,4 +270,86 @@ test('test push is requested only by a deliberate tap for the active device',asy
   await Promise.all([testButton.onclick(),testButton.onclick()]);
   assert.equal(run('JSON.stringify(window.invokes)'),JSON.stringify([['push-test','device']]));
   assert.match(e.panel.text,/angenommen/);
+});
+function member(role='player'){
+  const rows=fixtures();rows.teams[0].owner_id='other';
+  rows.team_members=[{team_id:'a',user_id:'u',role}];
+  rows.event_responses.push({user_id:'other',event_id:'training-id',status:'no'});
+  return rows;
+}
+const replyBlock=card=>card.children.find(c=>c.className==='reply-block');
+test('player can change a reply across home, calendar and More without duplicate writes',async()=>{
+  const rows=member(),{e,run,saved}=await app(rows);
+  assert.match(e.panel.text,/Meine Rückmeldung: Offen/);
+  await e.panel.children[1].onclick();
+  const block=replyBlock(e.eventDialog),[yes]=block.children[1].children;
+  assert.doesNotMatch(block.text,/Kader|1 Absage/);
+  await Promise.all([yes.onclick(),yes.onclick()]);
+  assert.equal(yes.attributes['aria-pressed'],'true');
+  assert.deepEqual(saved,[['event_responses',{event_id:'training-id',user_id:'u',status:'yes'}]]);
+  assert.match(e.panel.text,/Meine Rückmeldung: Zusage/);
+  e.eventDialog.close();await e.nav.children[2].onclick();
+  const card=e.panel.children.find(c=>c.cbEventId==='training-id');
+  const buttons=replyBlock(card).children[1].children;
+  assert.equal(buttons[0].attributes['aria-pressed'],'true');
+  await buttons[1].onclick();assert.equal(buttons[1].attributes['aria-pressed'],'true');
+  await run('rb.onclick()');
+  assert.doesNotMatch(e.panel.text,/Altes Spiel/);
+  const controls=replyBlock(e.panel.children[1]).children[1].children;
+  assert.equal(controls[1].attributes['aria-pressed'],'true');
+  await controls[2].onclick();assert.equal(controls[2].attributes['aria-pressed'],'true');
+  const history=e.panel.children.at(-1);history.open=true;await history.ontoggle();
+  assert.match(e.panel.text,/Altes Spiel/);
+  assert.equal(rows.event_responses.length,2);assert.equal(rows.event_responses[0].status,'no');
+  assert.deepEqual(saved.map(r=>r[1].status),['yes','no','unknown']);
+});
+test('coach sees own response and keeps it on failure, offline and account change',async()=>{
+  const rows=member('coach');rows.event_responses.push({event_id:'training-id',user_id:'u',status:'yes'});
+  const {e,run,saved}=await app(rows);await e.panel.children[1].onclick();
+  const block=replyBlock(e.eventDialog),[yes,no]=block.children[1].children;
+  run('navigator.onLine=false');await no.onclick();assert.match(block.text,/Offline/);
+  run('navigator.onLine=true');rows.account='changed';await no.onclick();assert.match(block.text,/geändert/);
+  rows.account='u';rows.reject=true;await no.onclick();assert.match(block.text,/nicht bestätigt/);
+  assert.equal(yes.attributes['aria-pressed'],'true');
+  assert.match(e.panel.text,/Meine Rückmeldung: Zusage/);
+  rows.reject=false;await run("loadTeams('b')");assert(!e.eventDialog.open);
+  assert.equal(e.teamTitle.textContent,'SV Test');
+  await no.onclick();assert.deepEqual(saved,[]);
+});
+test('owner sees totals and only linked non-archived roster names, no responses on stats fixtures',async()=>{
+  const rows=fixtures();
+  rows.players=['Anna','Ben','Carlo','Dora','Eva'].map((name,i)=>({team_id:'a',name,account_id:i===3?null:'id'+i,archived:i===4}));
+  rows.event_responses=['yes','no','unknown','yes'].map((status,i)=>({event_id:'training-id',user_id:'id'+i,status}));
+  const {e,saved}=await app(rows);
+  assert.match(e.panel.text,/2 Zusagen · 1 Absage/);
+  await e.panel.children[1].onclick();
+  const block=replyBlock(e.eventDialog);assert.doesNotMatch(block.text,/Meine Rückmeldung|Anna/);
+  const detail=block.children[1];detail.open=true;await detail.ontoggle();
+  assert.match(block.text,/Anna · Zusage.*Ben · Absage.*Carlo · Offen/);
+  assert.doesNotMatch(block.text,/Dora|Eva|id0/);
+  e.eventDialog.close();await e.panel.children[2].onclick();
+  assert(!replyBlock(e.eventDialog));assert.deepEqual(saved,[]);
+});
+test('missing response data offers a retry instead of showing a false zero',async()=>{
+  const rows=member();delete rows.event_responses;
+  const {e,saved}=await app(rows);assert.match(e.panel.text,/nicht verfügbar/);
+  await e.panel.children[1].onclick();const block=replyBlock(e.eventDialog);
+  assert.match(block.text,/Erneut versuchen/);rows.event_responses=[];
+  await block.children[1].onclick();assert.match(block.text,/Meine Rückmeldung/);
+  assert.deepEqual(saved,[]);
+});
+test('large sets of replies are counted across pages',async()=>{
+  const rows=fixtures();
+  rows.event_responses=Array.from({length:505},(_,i)=>({event_id:'training-id',user_id:'id'+i,status:'yes'}));
+  const {e}=await app(rows);assert.match(e.panel.text,/505 Zusagen · 0 Absagen/);
+});
+test('opening an event from a push reuses the calendar card and saves nothing',async()=>{
+  const rows=member(),id='00000000-0000-4000-8000-000000000555';
+  rows.events[0].id=id;
+  const {e,run,saved}=await app(rows);
+  await run("history={replaceState(){}};location.search='?push=training&target="+id+"';openPushTarget()");
+  assert.equal(e.panel.children[0].cbEventId,id);
+  assert.equal(e.panel.text.split('Lauftraining').length,2);
+  assert.match(e.panel.text,/Termin aus Benachrichtigung.*Meine Rückmeldung/);
+  assert.deepEqual(saved,[]);
 });

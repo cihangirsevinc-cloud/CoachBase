@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.5')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.6')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -19,7 +19,7 @@ function createClient(url,key,opts){
         return ok({session:{user,access_token}});
       },
       async getSession(){calls.push(['stored']);return ok({session:window.signed?{user:old}:null})},
-      async getUser(){return ok({user:(!isolated||(++reads>1&&window.changed))?old:user})},
+      async getUser(){return ok({user:isolated?(++reads>1&&window.changed?old:user):(window.signed!==!!window.changed?old:user)})},
       async updateUser(){
         calls.push(['update',isolated?'new':'old']);
         if(window.denied)return {error:{status:403}};
@@ -28,7 +28,7 @@ function createClient(url,key,opts){
       async signInWithPassword(){calls.push(['login']);return ok({session:{user}})},
       async resetPasswordForEmail(email,{redirectTo}){calls.push(['reset',redirectTo]);return ok({})}
     },
-    async rpc(name,{code}){calls.push([name,code]);return ok({})},
+    async rpc(name,{code}){calls.push([name,code]);return window.expired?{error:Error('Einladung ungültig oder abgelaufen')}:ok('joined-id')},
     from(table){calls.push(['read',table]);return {select(){return this},order(){return this},abortSignal(){return ok([])}}}
   }
 }`;
@@ -43,7 +43,7 @@ const part=(from,to)=>{
 // Use the app's real link, password, sign-in, team invite and startup code with simulated dependencies.
 const script=new vm.Script([
   mock,part('function readPasswordLink','async function loadTeams'),
-  "async function loadTeams(){calls.push(['teams'])}",
+  "async function loadTeams(id){calls.push(['teams']);window.selected=id;team={id}}",
   part('const forgot=', 'const inbox='),
   source.slice(source.lastIndexOf('if(passwordLink){'))
 ].join('\n'));
@@ -51,11 +51,11 @@ const invite='#access_token=fresh&refresh_token=test&type=invite';
 async function open(suffix=''){
   const elements={};
   for(const [,id,attrs] of html.matchAll(/ id="(\w+)"([^>]*)>/g)){
-    elements[id]={value:'',hidden:attrs.includes('hidden'),focus(){},reset(){},remove(){this.hidden=true},append(){}};
+    elements[id]={value:'',hidden:attrs.includes('hidden'),showModal(){this.open=true},close(){this.open=false},focus(){},reset(){},remove(){this.hidden=true},append(){}};
   }
   const context={
     calls:[],location:new URL('https://coachbase.test/'+suffix),
-    navigator:{onLine:true},window:{addEventListener(){},signed:suffix.includes('old=1')},
+    navigator:{onLine:true},window:{addEventListener(k,f){this[k]=f},signed:suffix.includes('old=1')},
     document:{getElementById:id=>elements[id],createElement:()=>({})},
     history:{replaceState(a,b,path){context.location=new URL(path,context.location)}},
     URL,URLSearchParams,crypto,TextEncoder,AbortSignal,
@@ -111,14 +111,39 @@ test('password recovery and reset request',async()=>{
   await vm.runInContext('forgot.onclick()',login.ctx);
   assert.deepEqual(login.calls().at(-1),['reset','https://coachbase.test/?recovery=1']);
 });
-test('normal sign-in, team link and existing session',async()=>{
-  const {e,calls,ctx}=await open('?invite=team-code');
+const code='00000000-0000-4000-8000-000000000123';
+test('legacy team link requires explicit confirmation after sign-in, one RPC on double tap',async()=>{
+  const {e,calls,ctx}=await open('?invite='+code);
   assert(!e.login.hidden&&e.passwordSetup.hidden&&!e.signup);
-  e.email.value='test@example.org';e.pw.value='test';await e.signin.onclick();
-  assert(!e.app.hidden);
-  assert.deepEqual(calls(),[['stored'],['login'],['accept_team_invite','team-code'],['teams']]);
   assert(!ctx.location.searchParams.has('invite'));
-  const signed=await open('?old=1');assert(!signed.e.app.hidden);
+  assert.match(e.status.textContent,/Mannschaftseinladung/);
+  e.email.value='test@example.org';e.pw.value='test';await e.signin.onclick();
+  assert(!e.app.hidden&&e.joinDialog.open);
+  assert.equal(e.joinEmail.textContent,'test@example.org');
+  assert.deepEqual(calls(),[['stored'],['login'],['teams']]);
+  await Promise.all([e.joinYes.onclick(),e.joinYes.onclick()]);
+  assert.deepEqual(calls().slice(3),[['accept_team_invite',code],['teams']]);
+  assert.equal(ctx.window.selected,'joined-id');assert(!e.joinDialog.open);
+});
+test('fragment is cleared, cancellation and account change preserve invitation',async()=>{
+  const a=await open('?old=1#team_invite='+code);
+  assert.equal(a.ctx.location.hash,'');assert.equal(a.ctx.location.search,'?old=1');
+  assert.equal(a.e.joinEmail.textContent,'other@example.org');
+  a.e.joinNo.onclick();await a.e.joinYes.onclick();assert(!a.e.joinDialog.open);
+  assert.deepEqual(a.calls(),[['stored'],['teams']]);
+  const b=await open('?old=1#team_invite='+code);
+  b.ctx.window.changed=true;await b.e.joinYes.onclick();
+  assert.match(b.e.joinNote.textContent,/geändert/);
+  assert.deepEqual(b.calls(),[['stored'],['teams']]);
+});
+test('invalid and expired links do not select a team or allow repeated submission',async()=>{
+  const a=await open('?old=1&invite=bad');assert(!a.e.joinDialog.open);
+  assert.match(a.e.status.textContent,/unvollständig/);
+  const b=await open('?old=1#team_invite='+code);
+  b.ctx.window.expired=true;await b.e.joinYes.onclick();await b.e.joinYes.onclick();
+  assert.match(b.e.joinNote.textContent,/abgelaufen/);
+  assert.deepEqual(b.calls(),[['stored'],['teams'],['accept_team_invite',code]]);
+  const signed=await open('?old=1');assert(!signed.e.app.hidden&&!signed.e.joinDialog.open);
 });
 test('German templates use a single Supabase confirmation link',()=>{
   for(const name of ['invite','recovery']){
@@ -127,4 +152,13 @@ test('German templates use a single Supabase confirmation link',()=>{
     assert.deepEqual(body.match(/href="[^"]*"/g),['href="{{ .ConfirmationURL }}"']);
     assert(!/<script|<form|<img/i.test(body));
   }
+});
+test('same-tab link is handled and cannot silently replace an active invitation',async()=>{
+  const a=await open('?old=1');
+  a.ctx.location.hash='team_invite='+code;
+  a.ctx.window.hashchange();assert(a.e.joinDialog.open);
+  a.ctx.location.hash='team_invite='+code.slice(0,-1)+'4';
+  a.ctx.window.hashchange();assert.equal(a.ctx.location.hash,'');
+  await a.e.joinYes.onclick();
+  assert.deepEqual(a.calls().slice(-2),[['accept_team_invite',code],['teams']]);
 });

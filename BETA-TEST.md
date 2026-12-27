@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.5
+# CoachBase · Geschlossene Beta B3.6
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -10,14 +10,15 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.12 · B3.5. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.13 · B3.6. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Training | Einen zukünftigen Testtermin speichern. Er erscheint genau einmal in der Terminliste. |
 | Spiel | Kalendereinträge erlauben Rückmeldungen. Ein als Spieltag angelegtes Spiel erscheint unter „Spieltage“ und lässt sich um ein Ergebnis ergänzen. |
+| Rückmeldung | Spieler und Co-Trainer können im Kalendertermin auf der Startseite zu- und absagen oder ihre Entscheidung wieder öffnen. Der Haupttrainer sieht die bestätigten Zahlen und kann verknüpfte Spieler prüfen. |
 | Kader | Einen erfundenen Testspieler hinzufügen und die Anzahl sowie den Eintrag im Kader prüfen. |
 | Chat | Zuerst abbrechen. Im Chat darf kein Entwurf erscheinen. Eine ausdrücklich freigegebene Testnachricht muss beim Empfänger genau einmal ankommen. |
-| Einladungen | Unter einer bisher unbenutzten, zugelassenen Testadresse eine Kontoeinladung öffnen, Passwort setzen und anmelden. Den Mannschaftslink separat öffnen. Anschließend den abgelaufenen Link prüfen. |
+| Einladungen | Unter einer bisher unbenutzten, zugelassenen Testadresse eine Kontoeinladung öffnen, Passwort setzen und anmelden. Den Mannschaftslink separat öffnen, zuerst abbrechen und erneut öffnen. Prüfen, ob die richtige E-Mail-Adresse erscheint. Erst nach ausdrücklicher Bestätigung darf die Mannschaft ausgewählt werden. Anschließend den abgelaufenen Link prüfen. |
 | Passwort zurücksetzen | Nur am dafür vorgesehenen Testkonto den Rücksetzlink öffnen. Die angezeigte Adresse muss zu diesem Konto gehören, auch wenn ein anderes Konto angemeldet war. |
 | Startbildschirm und Verbindung | Auf iOS und Android installieren, neu starten, kurz offline gehen, eine Eingabe ohne Speichern testen und die Verbindung wiederherstellen. |
 | Benachrichtigungen | Unter „Mehr“ und „Push & Erinnerungen“ ausschließlich mit freigegebenen Testgeräten An- und Abmeldung sowie die Zielansicht beim Antippen einer Nachricht oder eines Termins prüfen. |
