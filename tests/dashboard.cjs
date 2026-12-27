@@ -24,7 +24,7 @@ const tomorrow=new Date(Date.now()+86400000).toISOString();
 const later=new Date(Date.now()+172800000).toISOString();
 const fixtures=()=>({
   teams:[{id:'a',name:'FC Test',owner_id:'u',crest:'data:image/png;base64,AA=='},{id:'b',name:'SV Test',owner_id:'u'}],
-  event_responses:[],events:[{id:'training-id',team_id:'a',title:'Lauftraining',starts_at:tomorrow,kind:'training',location:'Platz 2'},
+  messages:[],event_responses:[],events:[{id:'training-id',team_id:'a',title:'Lauftraining',starts_at:tomorrow,kind:'training',location:'Platz 2'},
     {id:'past-id',team_id:'a',title:'Altes Spiel',starts_at:'2001-01-01T00:00:00Z',kind:'match'}],
   matches:[{team_id:'a',opponent:'TSV Test',starts_at:later}],
   players:[{team_id:'a',archived:false},{team_id:'a',archived:true}]
@@ -39,8 +39,9 @@ async function app(rows=fixtures()){
     getElementById:id=>e[id],querySelector:()=>new Element(),addEventListener(){}
   };
   function from(table){
-    const filters={};let patch=null,inserted=null,lo=0,hi=Infinity;
-    const results=()=>rows[table]?.filter(r=>Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(r[k]):k==='starts_at'?Date.parse(r[k])===Date.parse(v):r[k]===v));
+    const filters={};let since=null,until=null,patch=null,inserted=null,lo=0,hi=Infinity;
+    const results=()=>rows[table]?.filter(r=>(!since||Date.parse(r[since[0]])>=Date.parse(since[1]))&&
+      (!until||Date.parse(r[until[0]])<=Date.parse(until[1]))&&Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(r[k]):k==='starts_at'?Date.parse(r[k])===Date.parse(v):r[k]===v));
     return {
       range(l,h){lo=l;hi=h+1;return this},in(k,v){filters[k]=v;return this},
       upsert(row,options){
@@ -55,10 +56,11 @@ async function app(rows=fixtures()){
       },
       update(value){patch=value;return this},
       is(k,v){filters[k]=v;return this},
-      eq(k,v){filters[k]=v;return this},gte(){return this},order(){return this},select(){return this},abortSignal(){return this},limit(){return this},
+      eq(k,v){filters[k]=v;return this},gte(k,v){since=[k,v];return this},lte(k,v){until=[k,v];return this},order(){return this},select(){return this},abortSignal(){return this},limit(){return this},
       maybeSingle(){return {data:results()?.[0]??null}},
       insert(row){
         if(table==='match_player_stats'){inserted=row;return this}
+        if(table==='messages'&&!rows.reject)rows.messages.push({...row,id:'sent',created_at:new Date().toISOString()});
         if(table==='lineups'&&!rows.reject)rows.lineups.push({id:'new',...row});
         if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites")return {select:()=>({single:()=>({data:{token:"00000000-0000-4000-8000-000000000123",expires_at:tomorrow}})})};return {data:null}},
       then(resolve){
@@ -76,11 +78,15 @@ async function app(rows=fixtures()){
           return resolve({data:found});
         }
         const data=rows[table];
-        resolve(data?{data:results().slice(lo,hi).map(row=>({...row}))}:{error:Error('unavailable')});
+        const found=results();
+        if(table==='messages'&&found)found.sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id));
+        resolve(data?{data:found.slice(lo,hi).map(row=>({...row}))}:{error:Error('unavailable')});
       }
     };
   }
-  const ctx=vm.createContext({document,window:{addEventListener(){},scrollTo(){},matchMedia:()=>({matches:false})},
+  const storage=rows.storage||new Map();
+  const localStorage={getItem:k=>storage.get(k)??null,setItem(k,v){if(rows.blockStorage)throw Error();storage.set(k,v)}};
+  const ctx=vm.createContext({document,localStorage,window:{addEventListener(){},scrollTo(){},matchMedia:()=>({matches:false})},
     navigator:{},URL,URLSearchParams,AbortController,setTimeout,clearTimeout,setInterval(){},location:new URL('https://test.invalid/'),
     fetch:async()=>({ok:false}),createClient:()=>({auth:{getUser:async()=>({data:{user:{id:rows.account||'u'}}}),getSession:async()=>({data:{session:{user:{id:'u'}}}})},from})});
   const run=code=>vm.runInContext(code,ctx);
@@ -809,4 +815,138 @@ test('overwriting a board requires confirmation and does not replace concurrent 
   await click('Änderungen speichern');assert.deepEqual(saved,[]);assert.match(panel.text,/inzwischen geändert/);
   rows.lineups[0].title='Start';await click('Änderungen speichern');
   assert.equal(saved.length,1);assert.equal(rows.lineups[0].positions.p1.x,22);
+});
+
+function chatRow(n,author='mate',tid='a'){
+  return {id:'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),team_id:tid,author_id:author,
+    body:'Beitrag '+n+'!',created_at:new Date(Date.UTC(2024,0,1,12,n)).toISOString()};
+}
+function chatData(){
+  const rows=member();rows.storage=new Map();rows.messages=[chatRow(1)];
+  rows.players=[{team_id:'a',name:'Alex',archived:false,account_id:'mate'}];
+  return rows;
+}
+const chatOpen=s=>s.run('chatMenu.onclick()');
+const unread=s=>s.run('signals.count');
+function compose(s,text){
+  const form=findClass(s.e.panel,'chat-compose')[0],input=form.children[0];
+  if(text!==undefined){input.value=text;input.oninput()}
+  return {form,input,submit:()=>form.onsubmit({preventDefault(){}})};
+}
+test('first load starts at the current message, counts others only, persists a separate local marker',async()=>{
+  const data=chatData(),s=await app(data);assert.equal(unread(s),0);
+  data.messages.push(chatRow(2),chatRow(3,'u'),chatRow(4,'mate','b'));
+  await s.run('foregroundMessages()');assert.equal(unread(s),1);
+  assert.equal(s.run('chatMenu.textContent'),'Teamchat · 1');assert.equal(s.run('moreBadge.textContent'),'1');
+  assert.match(s.e.panel.text,/1 ungelesen/);
+  const second=await app(data);assert.equal(unread(second),1);
+  await chatOpen(second);assert.equal(unread(second),1);
+  assert.equal(findClass(second.e.panel,'unread-tag').filter(t=>!t.hidden).length,1);
+  await textButton(second.e.panel,'Alle als gelesen markieren').onclick();
+  assert.equal(unread(second),0);assert.equal(unread(await app(data)),0);
+  assert.doesNotMatch(JSON.stringify([...data.storage]),/Beitrag|Alex/);assert.deepEqual(second.saved,[]);
+});
+test('incoming changes keep the draft intact, marking only acknowledges the loaded snapshot',async()=>{
+  const data=chatData(),s=await app(data);data.messages.push(chatRow(2));
+  await chatOpen(s);const v=compose(s,'Entwurf');
+  data.messages.push(chatRow(3));
+  await textButton(s.e.panel,'Alle als gelesen markieren').onclick();
+  assert.equal(unread(s),1);
+  const refresh=textButton(s.e.panel,'Neue Nachrichten laden');assert(!refresh.hidden);
+  assert.equal(v.input.value,'Entwurf');await refresh.onclick();
+  assert.match(s.e.panel.text,/Beitrag 3!/);assert.equal(v.input.value,'Entwurf');
+  assert(!textButton(s.e.panel,'Alle als gelesen markieren').hidden);
+  assert.deepEqual(s.saved,[]);
+});
+test('switching teams isolates drafts, labels and read positions and prevents stale sends',async()=>{
+  const data=chatData(),s=await app(data);await chatOpen(s);
+  assert.match(s.e.panel.text,/Alex.*Beitrag 1!/);
+  const previous=compose(s,'Privater Entwurf');
+  data.messages.push(chatRow(2),chatRow(3,'mate','b'));
+  s.e.teams.value='b';await s.e.teams.onchange();await previous.submit();
+  assert.equal(compose(s).input.value,'');assert.equal(unread(s),0);
+  assert.doesNotMatch(s.e.panel.text,/Alex|Beitrag 1!/);
+  compose(s,'Entwurf in B');s.e.teams.value='a';await s.e.teams.onchange();
+  assert.equal(compose(s).input.value,'Privater Entwurf');assert.equal(unread(s),1);
+  assert.deepEqual(s.saved,[]);assert.equal(data.storage.size,2);
+});
+test('chat refuses empty, offline, stale account and rejected sends, double tap writes only once',async()=>{
+  const rows=chatData(),s=await app(rows);await chatOpen(s);const v=compose(s,'  ');
+  await v.submit();assert.match(v.form.text,/4.000/);
+  compose(s,'  Testnachricht  ');s.run('navigator.onLine=false');await v.submit();assert.match(v.form.text,/offline/);
+  s.run('navigator.onLine=true');rows.account='wrong';await v.submit();assert.match(v.form.text,/Konto/);
+  rows.account='u';rows.reject=true;await v.submit();assert.match(v.form.text,/nicht bestätigt/);
+  assert.equal(v.input.value,'  Testnachricht  ');assert.deepEqual(s.saved,[]);
+  rows.reject=false;await Promise.all([v.submit(),v.submit()]);
+  assert.deepEqual(s.saved,[['messages',{team_id:'a',author_id:'u',body:'Testnachricht'}]]);
+  assert.equal(v.input.value,'');assert.equal(unread(s),0);assert.match(s.e.panel.text,/Du.*Testnachricht/);
+});
+test('authors may edit only their messages, missing authors are labelled without identifiers',async()=>{
+  const rows=chatData();rows.messages.push(chatRow(2,null),chatRow(3,'u'));
+  const s=await app(rows);await chatOpen(s);
+  const p=s.e.panel;assert.match(p.text,/Gelöschtes Mitglied/);
+  assert.equal(descendants(p).filter(n=>n.textContent==='Bearbeiten').length,1);
+  assert.equal(descendants(p).filter(n=>n.textContent==='Löschen').length,1);
+  assert.doesNotMatch(p.text,/00000000|mate/);
+  textButton(p,'Bearbeiten').onclick();const editor=plannerForm(s.e);
+  editor.fields.body.value='Änderung';await editor.submit();
+  assert.deepEqual(s.saved,[['messages',{body:'Änderung'}]]);assert.equal(rows.messages[2].body,'Änderung');
+  assert.equal(rows.messages[0].body,'Beitrag 1!');
+});
+test('same timestamp, unavailable local storage, silent preferences and batched counts',async()=>{
+  const rows=chatData();rows.blockStorage=true;
+  const s=await app(rows);rows.messages.push({...chatRow(2),created_at:rows.messages[0].created_at});
+  await s.run('foregroundMessages()');assert.equal(unread(s),1);
+  rows.messages.push(...Array.from({length:105},(_,i)=>chatRow(i+3)));await s.run('foregroundMessages()');
+  assert.equal(s.run('moreBadge.textContent'),'99+');await chatOpen(s);
+  assert.match(s.e.panel.text,/nur für diese Sitzung/);
+  assert.equal(findClass(s.e.panel,'chat-bubble').length,25);
+  await textButton(s.e.panel,'Ältere Nachrichten').onclick();assert.equal(findClass(s.e.panel,'chat-bubble').length,50);
+  await textButton(s.e.panel,'Alle als gelesen markieren').onclick();assert.equal(unread(s),0);
+  assert.equal(rows.storage.size,0);
+});
+test('message push targets an older item once, no send and no lost draft',async()=>{
+  const rows=chatData();rows.messages.push(...Array.from({length:30},(_,i)=>chatRow(i+2)));
+  const s=await app(rows);await chatOpen(s);compose(s,'Entwurf');
+  await s.run("history={replaceState(){}};location.search='?push=message&target="+rows.messages[0].id+"';openPushTarget()");
+  assert.match(s.e.panel.text,/Aus Benachrichtigung.*Beitrag 1!/);assert.equal(compose(s).input.value,'Entwurf');
+  await textButton(s.e.panel,'Ältere Nachrichten').onclick();
+  assert.equal(s.e.panel.text.split('Beitrag 1!').length,2);assert.deepEqual(s.saved,[]);
+});
+test('reminders honor time and kind, can be dismissed and open the relevant event',async()=>{
+  const rows=chatData();
+  const soon=n=>new Date(Date.now()+n*60000).toISOString();
+  rows.events.push({team_id:'a',id:'near',kind:'training',starts_at:soon(6),title:'Bald'},
+    {team_id:'a',id:'near2',kind:'match',starts_at:soon(12),title:'Spiel A'});
+  const s=await app(rows);assert.match(s.e.dueNotice.text,/Bald/);
+  await s.e.dueNotice.children[1].onclick();assert.match(s.e.dueNotice.text,/Spiel A/);
+  await s.e.dueNotice.children[0].onclick();assert.equal(eventCards(s.e.panel)[0].cbEventId,'near2');
+  rows.storage.set('coachbase-notices-u',JSON.stringify({match:false,messages:false}));await s.run('reminders()');
+  assert(s.e.dueNotice.hidden);rows.messages.push(chatRow(2));await s.run('foregroundMessages()');
+  assert(s.e.chatNotice.hidden);assert.equal(unread(s),1);
+  assert.deepEqual(s.saved,[]);
+});
+test('inbox shows team previews and upcoming events, with shortcuts to individual messages',async()=>{
+  const rows=chatData(),s=await app(rows);
+  await s.run('inbox.onclick()');assert.match(s.e.panel.text,/Beitrag 1!.*Lauftraining/);
+  assert.doesNotMatch(s.e.panel.text,/Altes Spiel/);
+  await findClass(s.e.panel,'inbox-event preview')[0].onclick();
+  assert.match(s.e.panel.text,/Teamchat.*Beitrag 1!/);assert.deepEqual(s.saved,[]);
+});
+test('signing out removes all drafts and disables previous chat actions',async()=>{
+  const data=chatData(),s=await app(data);await chatOpen(s);
+  const old=compose(s,'Nur für die Sitzung');
+  s.run(`db.auth.stopAutoRefresh=async()=>{};db.auth.signOut=async()=>({});
+    localStorage.removeItem=()=>{};sessionStorage=localStorage;location.replace=()=>{}`);
+  await s.e.logout.onclick();
+  assert(s.e.app.hidden);assert.equal(s.run('signals'),null);assert.equal(s.run('draftByTeam.size'),0);
+  await old.submit();assert.deepEqual(s.saved,[]);
+  assert.doesNotMatch(JSON.stringify([...data.storage]),/Nur für die Sitzung/);
+});
+test('offline status replaces stale chat feedback and reconnect keeps input and checks unread',async()=>{
+  const data=chatData(),s=await app(data);await chatOpen(s);const v=compose(s,'Bleibt hier');
+  s.run('navigator.onLine=false;refreshSignals()');
+  assert.match(s.e.panel.text,/Offline/);
+  data.messages.push(chatRow(2));await s.run('navigator.onLine=true;foregroundMessages()');
+  assert.match(s.e.panel.text,/1 ungelesen/);assert.equal(v.input.value,'Bleibt hier');assert.deepEqual(s.saved,[]);
 });
