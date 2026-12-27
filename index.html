@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.11 · B3.4';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.12 · B3.5';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -104,6 +104,23 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:370px){.cb-shortcuts button{padding:10px 7px;gap:6px;font-size:14px}.cb-shortcuts svg{padding:5px}.cb-shortcuts{gap:7px}#quickDialog{padding:16px}}
 @media(max-width:340px){.cb-shortcuts button{flex-direction:column;text-align:center}}
 @media(min-width:735px){.cb-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#teamRole{display:block;font-size:13px;color:#a9c7ff;margin-top:4px;font-weight:550}
+#teamRole:empty,#teamBar:not(.home) #teamRole{display:none}
+#navdetails{padding:14px 14px 18px;scrollbar-width:thin}
+.cb-menu-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cb-menu-group+.cb-menu-group{margin-top:16px}
+.cb-menu-group h3{grid-column:1/-1;font-size:15px;margin:0 0 2px;color:var(--link)}
+#navdetails .cb-menu-group button{font-size:14px;line-height:1.25;margin:0;padding:10px 6px;min-height:46px;overflow-wrap:anywhere;hyphens:auto}
+#navdetails .cb-menu-group button:is(:active,:focus-visible){background:var(--primary);color:#fff}
+#navdetails #newTeamButton{background:var(--soft);color:var(--text)}
+#panel .cb-push-card{margin:10px 0 18px;padding:15px}
+.cb-push-card h3{font-size:18px;margin:0 0 10px}
+.cb-push-card p{font-size:15px;margin:9px 0}
+.cb-push-card [role=status]{color:var(--link)}
+.cb-push-card .secondary{color:var(--text);background:var(--soft)}
+.cb-push-card [role=alert]{color:#ffc2b2}
+.cb-push-card p:empty{display:none}
+@media(min-width:650px){.cb-menu-group{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -124,6 +141,7 @@ body:has(dialog[open]){overflow:hidden}
   <div id="teamPhoto"></div>
   <label id="teamChoice"><span class="team-label">Meine Mannschaft</span>
     <strong id="teamTitle" aria-hidden="true"></strong>
+    <span id="teamRole"></span>
     <select id="teams" aria-label="Mannschaft auswählen"></select>
   </label>
 </section>
@@ -207,7 +225,7 @@ $('createTeamForm').onsubmit=async e=>{
   finally{save.disabled=cancel.disabled=false}
 };
 
-for(const [k,c] of Object.entries(configs)){const b=el('button',c[0]);b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
+for(const [k,c] of Object.entries(configs)){const b=el('button',c[0]);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 async function render(){const p=$('panel');p.replaceChildren();if(!team){const first=el('button','Mannschaft erstellen');first.onclick=openTeamDialog;p.append(el('h2','Meine Mannschaft'),el('p','Erstelle deine erste Mannschaft oder öffne den Einladungslink deines Trainerteams.'),first);return}const [title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
 if(table==='messages')query=query.order('created_at',{ascending:false});
 if(table==='players')query=query.eq('archived',false).order('name');
@@ -490,11 +508,56 @@ render=async function(){
  if(m==='pitch'){p.append(el('h2','Taktiktafel'));const players=await get('players'),name=document.createElement('input'),formation=document.createElement('select'),pitch=el('div',''),save=el('button','Aufstellung speichern');name.placeholder='Name der Aufstellung';for(const v of ['4-4-2','4-3-3','4-2-3-1','3-5-2'])formation.append(el('option',v));pitch.className='pitch';let slots=[];const draw=()=>{pitch.replaceChildren();slots=[];for(const n of formation.value.split('-').map(Number).reverse().concat(1)){const row=el('div','');row.className='pitchrow';for(let i=0;i<n;i++){const s=document.createElement('select');s.append(el('option','–'));for(const player of players){const o=el('option',player.name);o.value=player.id;s.append(o)}row.append(s);slots.push(s)}pitch.append(row)}};formation.onchange=draw;draw();save.onclick=act(async()=>{if(!name.value.trim())throw Error('Name fehlt');const ids=slots.map(s=>s.value).filter(v=>v!=='–');if(new Set(ids).size!==ids.length)throw Error('Spieler doppelt ausgewählt');check(await db.from('lineups').insert({team_id:id,title:name.value,formation:formation.value,positions:Object.fromEntries(slots.map((s,i)=>[i,s.selectedOptions[0].textContent]))}));msg('Aufstellung gespeichert')});p.append(name,formation,pitch,save);return}
  await originalRender();const rows=await get('cash_entries');const sum=rows.reduce((a,r)=>a+(r.paid?(r.kind==='expense'?-1:1)*Number(r.amount):0),0);p.prepend(el('article','Kontostand: '+sum.toFixed(2)+' € · Offen: '+rows.filter(r=>!r.paid&&r.kind==='fine').reduce((a,r)=>a+Number(r.amount),0).toFixed(2)+' €'));for(const r of rows.filter(r=>!r.paid)){const b=el('button',r.title+' – als bezahlt markieren');b.onclick=act(async()=>{check(await db.from('cash_entries').update({paid:true}).eq('id',r.id).eq('team_id',id));await render()});p.append(b)}if(team?.id!==id||mode!=='cash_entries')return;const uid=user.id;for(const r of rows.filter(r=>r.paid&&!r.reversal_of)){if(rows.some(x=>x.reversal_of===r.id)){p.append(el('p',r.title+' – storniert'));continue}const b=el('button',r.title+' – stornieren');b.className='cb-content-delete';b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id||mode!=='cash_entries'||b.disabled)return;const reason=prompt('Grund für die Stornierung (max. 300 Zeichen):');if(reason===null)return;if(!reason.trim()||reason.trim().length>300)throw Error('Bitte einen gültigen Stornogrund eingeben.');if(!confirm('Buchung „'+r.title+'“ über '+Number(r.amount).toFixed(2)+' € stornieren? Das Original bleibt erhalten.'))return;b.disabled=true;try{check(await db.rpc('coachbase_reverse_cash',{target:r.id,reason:reason.trim()}));if(user?.id===uid&&team?.id===id&&mode==='cash_entries'){await render();msg('Buchung storniert.')}}finally{b.disabled=false}});p.append(b)}
 };
-for(const [k,t] of [['dashboard','Übersicht'],['pitch','Taktiktafel'],['attendance','Anwesenheit'],['fine_catalog','Strafenkatalog'],['cash_entries','Kasse']]){const b=el('button',t);b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
+for(const [k,t] of [['dashboard','Übersicht'],['pitch','Taktiktafel'],['attendance','Anwesenheit'],['fine_catalog','Strafenkatalog'],['cash_entries','Kasse']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 mode='dashboard';
 
 
-let role='player';
+let role=null;
+function showInviteForm(panel,tid){
+  const uid=user.id;
+  const current=()=>user?.id===uid&&team?.id===tid&&team.owner_id===uid&&mode==='members'&&panel.contains(box);
+  const box=el('div',''),choice=el('select',''),label=el('label','Rolle in der Mannschaft');
+  for(const [value,name] of [['player','Spieler'],['coach','Co-Trainer']]){
+    const opt=el('option',name);opt.value=value;choice.append(opt);
+  }
+  choice.value='player';label.append(choice);
+  const warning=el('p',''),create=el('button','Einmaligen Link erstellen'),output=el('div','');
+  const result=el('p','');result.setAttribute('role','status');
+  const info=()=>{warning.textContent=choice.value==='coach'?
+    'Co-Trainer können unter anderem Kader, Termine und Aufstellungen bearbeiten.':
+    'Spieler können Termine sehen, Rückmeldungen geben und den Teamchat nutzen.'};
+  choice.onchange=()=>{info();output.replaceChildren();result.textContent=''};
+  info();
+  create.onclick=async()=>{
+    if(!current()||create.disabled)return;
+    const assigned=choice.value,roleName=assigned==='coach'?'Co-Trainer':'Spieler';
+    create.disabled=choice.disabled=true;output.replaceChildren();result.textContent='Link wird erstellt …';
+    try{
+      const row=check(await db.from('team_invites').insert({team_id:tid,role:assigned}).select('token,expires_at').single());
+      if(!current())return;
+      if(!row?.token||!Number.isFinite(Date.parse(row.expires_at)))throw Error();
+      const url=new URL(location.pathname,location.origin);
+      url.searchParams.set('invite',row.token);
+      const field=el('input',''),copy=el('button','Link kopieren'),hint=el('p','');
+      field.type='text';field.value=url.href;field.readOnly=true;field.setAttribute('aria-label','Einladungslink für '+roleName);
+      field.onclick=()=>field.select();
+      hint.setAttribute('role','status');
+      copy.onclick=async()=>{
+        if(!current()||!output.contains(field))return;
+        if(Date.now()>=Date.parse(row.expires_at)){hint.textContent='Link abgelaufen. Erstelle einen neuen Link.';copy.disabled=true;return}
+        try{await navigator.clipboard.writeText(url.href);hint.textContent='Link kopiert. Gib ihn nur an die vorgesehene Person weiter.'}
+        catch{field.focus();field.select();hint.textContent='Der Link ist markiert. Wähle „Kopieren“ im Auswahlmenü.'}
+      };
+      const until=new Date(row.expires_at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
+      output.append(el('strong',team.name+' · '+roleName),el('p','Einmal verwendbar bis '+until+' Uhr.'),field,copy,hint);
+      result.textContent='';create.textContent='Weiteren Link erstellen';
+    }catch{if(current())result.textContent='Der Link konnte nicht bestätigt werden. Prüfe deine Verbindung und deine Rolle.'}
+    finally{create.disabled=choice.disabled=false}
+  };
+  box.append(label,warning,create,result,output);
+  panel.replaceChildren(el('h2','Mitglieder einladen'),el('p','Dieser Link ist für den Beitritt zu '+team.name+'. Die Person braucht ein eigenes CoachBase-Testkonto. Eine Kontoeinladung erfolgt separat.'),box);
+}
+
 
 function cbFieldLabel(key,value){const labels=key==='kind'?{training:'Training',match:'Spiel',other:'Sonstiges',income:'Einnahme',expense:'Ausgabe',fine:'Strafe'}:key==='paid'?{true:'Ja',false:'Nein'}:null;return labels&&Object.prototype.hasOwnProperty.call(labels,String(value))?labels[String(value)]:value;}
 function addContentActions(card,row,table,tid){
@@ -509,15 +572,15 @@ function canEdit(t){return team?.owner_id===user?.id||(role==='coach'&&['players
 const v2render=render;
 render=async function(){
  if(!team)return v2render();
- const id=team.id,m=mode,p=$('panel');role=team.owner_id===user.id?'owner':(check(await db.from('team_members').select('role').eq('team_id',id).eq('user_id',user.id).maybeSingle())?.role||'player');
+ const id=team.id,m=mode,p=$('panel');
  if(id!==team?.id||m!==mode)return;
  if(['cash_entries','fine_catalog','attendance','stats','members'].includes(m)&&role!=='owner'){p.replaceChildren(el('p','Nur der Haupttrainer hat Zugriff.'));return}
  if(m==='pitch'&&!canEdit('lineups')){mode='lineups';return v2render()}
- if(m==='members'){p.replaceChildren(el('h2','Mitglieder einladen'));const s=document.createElement('select');for(const [v,t] of [['player','Spieler'],['coach','Co-Trainer']]){const o=el('option',t);o.value=v;s.append(o)}const b=el('button','Einmaligen Einladungslink erstellen');b.onclick=act(async()=>{const r=check(await db.from('team_invites').insert({team_id:id,role:s.value}).select('token').single());const link=new URL(location.pathname,location.origin);link.searchParams.set('invite',r.token);const i=document.createElement('input');i.value=link.href;i.readOnly=true;p.append(i,el('p','48 Stunden gültig. Nur an die gewünschte Person senden.'));i.select()});p.append(s,b);return}
+ if(m==='members'){showInviteForm(p,id);return}
  if(m==='stats'){p.replaceChildren(el('h2','Trainingsbeteiligung'));const [ps,es,as]=await Promise.all(['players','events','attendance'].map(async t=>check(await db.from(t).select('*').eq('team_id',id))));const ids=new Set(es.filter(e=>e.kind==='training'&&new Date(e.starts_at)<=new Date()).map(e=>e.id));for(const player of ps.filter(p=>!p.archived)){const a=as.filter(r=>r.player_id===player.id&&ids.has(r.event_id)&&r.status!=='unknown');p.append(el('article',player.name+' · '+(a.length?Math.round(100*a.filter(r=>r.status==='yes').length/a.length)+' % Zusagen':'Keine Rückmeldungen')+' · '+a.length+' erfasste Termine'))}return}
  return v2render();
 };
-for(const [k,t] of [['members','👥 Einladen'],['stats','📊 Statistik']]){const b=el('button',t);b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
+for(const [k,t] of [['members','👥 Einladen'],['stats','📊 Statistik']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 
 
 const v3render=render;
@@ -536,7 +599,7 @@ configs.matches=['Spieltage',[['opponent','Gegner'],['starts_at','Anstoß','date
 configs.exercise_library=['Übungsbibliothek',[['title','Übung'],['description','Beschreibung','textarea'],['duration','Dauer in Minuten','number']]];
 const v4render=render;
 render=async function(){if(team&&['matches','exercise_library'].includes(mode)){const p=$('panel'),id=team.id,m=mode;p.replaceChildren(el('h2',configs[m][0]));const rows=check(await db.from(m).select('*').eq('team_id',id));if(team?.id!==id||mode!==m)return;for(const r of rows){const card=el('article',m==='matches'?r.opponent+' · '+new Date(r.starts_at).toLocaleString('de-DE')+' · '+(r.goals_for===null?'Offen':r.goals_for+':'+r.goals_against):r.title+' · '+r.duration+' Min. · '+r.description);p.append(card);addContentActions(card,r,m,id);}const member=team.owner_id===user.id?'owner':check(await db.from('team_members').select('role').eq('team_id',id).eq('user_id',user.id).maybeSingle())?.role;if(!['owner','coach'].includes(member))return;const form=document.createElement('form'),fields={};for(const [k,label,type] of configs[m][1]){const l=el('label',label),i=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.required=!k.startsWith('goals_');if(type==='number'){i.min=k==='duration'?1:0;i.step=1}l.append(i);form.append(l);fields[k]=i}const b=el('button','Speichern');b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();act(async()=>{const data={team_id:id};for(const [k,i] of Object.entries(fields))data[k]=i.type==='number'?(i.value===''?null:Number(i.value)):i.type==='datetime-local'?new Date(i.value).toISOString():i.value.trim();if(m==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error('Bitte beide Ergebnisse eingeben oder beide leer lassen.');check(await db.from(m).insert(data));await render()})()};p.append(form);return}await v4render()};
-for(const [k,t] of [['matches','⚽ Spieltage'],['exercise_library','📋 Übungen']]){const b=el('button',t);b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
+for(const [k,t] of [['matches','⚽ Spieltage'],['exercise_library','📋 Übungen']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 
 
 const v5render=render;
@@ -556,7 +619,7 @@ const fill=()=>{const r=rs.find(r=>r.match_id===match.value&&r.player_id===playe
 if(!editable){p.append(el('p','Nur Trainer können die Taktiktafel bearbeiten.'));return}
 const pitch=el('div','');pitch.className='dragfield';const positions={},drawers={};ps.filter(a=>!a.archived).slice(0,11).forEach((a,i)=>{const b=el('button',a.name);b.type='button';const pos=positions[a.id]={name:a.name,x:20+(i%3)*30,y:12+Math.floor(i/3)*24};const draw=()=>{b.style.left=pos.x+'%';b.style.top=pos.y+'%'};drawers[a.id]=draw;draw();b.onpointerdown=e=>{b.setPointerCapture(e.pointerId)};b.onpointermove=e=>{if(!b.hasPointerCapture(e.pointerId))return;const r=pitch.getBoundingClientRect();pos.x=Math.max(10,Math.min(90,(e.clientX-r.left)/r.width*100));pos.y=Math.max(6,Math.min(94,(e.clientY-r.top)/r.height*100));draw()};pitch.append(b)});const name=document.createElement('input');name.placeholder='Name der Aufstellung';const save=el('button','Taktik speichern');save.onclick=act(async()=>{if(save.disabled||!valid())return;const title=name.value.trim();if(!title)throw Error('Name fehlt');const snapshot=JSON.parse(JSON.stringify(positions));save.disabled=true;try{const same=r=>r.title===title&&Object.keys(r.positions||{}).length===Object.keys(snapshot).length&&Object.entries(snapshot).every(([k,v])=>r.positions?.[k]?.x===v.x&&r.positions?.[k]?.y===v.y&&r.positions?.[k]?.name===v.name);const existing=check(await db.from('lineups').select('id,title,positions').eq('team_id',id).eq('title',title));if(existing.some(same)){msg('Diese Taktik ist bereits gespeichert.');return}if(!valid())return;check(await db.from('lineups').insert({team_id:id,title,formation:'4-4-2',positions:snapshot}));if(valid()){await render();msg('Taktik gespeichert.')}}finally{save.disabled=false}});const saved=check(await db.from('lineups').select('*').eq('team_id',id));const load=document.createElement('select');load.append(el('option','Gespeicherte Taktik laden'));for(const r of saved.filter(r=>Object.values(r.positions||{}).some(v=>v&&typeof v==='object'&&Number.isFinite(v.x)))){const o=el('option',r.title);o.value=r.id;load.append(o)}load.onchange=()=>{const r=saved.find(x=>x.id===load.value);if(!r)return;name.value=r.title;for(const [k,v] of Object.entries(r.positions||{})){if(positions[k]&&Number.isFinite(v.x)&&Number.isFinite(v.y)){positions[k].x=Math.max(10,Math.min(90,v.x));positions[k].y=Math.max(6,Math.min(94,v.y));drawers[k]()}}};const uid=user.id,valid=()=>user?.id===uid&&team?.id===id&&mode==='dragpitch'&&load.isConnected&&canEdit('lineups');const overwrite=el('button','Geladene Taktik aktualisieren'),remove=el('button','Geladene Taktik löschen');remove.className='cb-content-delete';overwrite.disabled=remove.disabled=true;const originalLoad=load.onchange;load.onchange=()=>{for(const [j,k] of Object.keys(positions).entries()){positions[k].x=20+(j%3)*30;positions[k].y=12+Math.floor(j/3)*24;drawers[k]()}originalLoad();const selected=saved.find(x=>x.id===load.value);remove.disabled=!selected;overwrite.disabled=!selected||Object.keys(selected.positions||{}).some(k=>!positions[k])||Object.keys(positions).some(k=>!selected.positions?.[k]||!Number.isFinite(selected.positions[k].x)||!Number.isFinite(selected.positions[k].y));};save.textContent='Als neue Taktik speichern';overwrite.onclick=act(async()=>{if(!valid()||overwrite.disabled)return;const selected=saved.find(x=>x.id===load.value);if(!selected||!name.value.trim())throw Error('Taktik und Name erforderlich');if(!confirm('Geladene Taktik „'+selected.title+'“ überschreiben?'))return;overwrite.disabled=true;try{const rows=check(await db.from('lineups').update({title:name.value.trim(),positions}).eq('id',selected.id).eq('team_id',id).select('id'));if(rows.length!==1)throw Error('Aktualisierung nicht erlaubt oder Taktik nicht vorhanden.');if(valid()){await render();msg('Taktik aktualisiert.')}}finally{if(valid())load.onchange()}});remove.onclick=act(async()=>{if(!valid()||remove.disabled)return;const selected=saved.find(x=>x.id===load.value);if(!selected||!confirm('Taktik „'+selected.title+'“ endgültig löschen?'))return;remove.disabled=true;try{const rows=check(await db.from('lineups').delete().eq('id',selected.id).eq('team_id',id).select('id'));if(rows.length!==1)throw Error('Löschung nicht erlaubt oder Taktik nicht vorhanden.');if(valid()){await render();msg('Taktik gelöscht.')}}finally{if(valid())remove.disabled=false}});p.append(el('p','Spieler mit dem Finger verschieben. Bis zu elf aktive Spieler.'),load,pitch,name,save,overwrite,remove,el('p','Aktualisieren ist nur möglich, wenn die gespeicherten Spieler mit der aktuellen Taktiktafel übereinstimmen. Sonst als neue Taktik speichern.'))
 };
-for(const [k,t] of [['matchstats','📊 Spielwerte'],['dragpitch','⚽ Freie Taktik']]){const b=el('button',t);b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
+for(const [k,t] of [['matchstats','📊 Spielwerte'],['dragpitch','⚽ Freie Taktik']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 
 
 const v6render=render;
@@ -574,7 +637,7 @@ const events=await get('events'),e=select(events,'Termin');
 if(m==='syncattendance'){const b=el('button','Rückmeldungen übernehmen');b.onclick=act(async()=>{if(!e.value)return;const rs=check(await db.from('event_responses').select('*').eq('event_id',e.value));const data=players.flatMap(a=>{const r=rs.find(x=>x.user_id===a.account_id);return r?[{team_id:id,event_id:e.value,player_id:a.id,status:r.status}]:[]});if(data.length&&confirm(data.length+' Rückmeldungen übernehmen und bisherige Zusagen/Absagen dieser Spieler ersetzen?'))check(await db.from('attendance').upsert(data,{onConflict:'event_id,player_id'}));msg(data.length? 'Übernahme abgeschlossen oder abgebrochen':'Keine verknüpften Rückmeldungen')});p.append(b);return}
 const fines=await get('fine_catalog'),a=select(players,'Spieler'),f=select(fines,'Verstoß');const b=el('button','Strafe automatisch in Kasse buchen');b.onclick=act(async()=>{const fine=fines.find(x=>x.id===f.value),player=players.find(x=>x.id===a.value);if(!fine||!player||!e.value)throw Error('Termin, Spieler und Verstoß auswählen');if(!confirm(player.name+': '+fine.title+' – '+fine.amount+' € buchen?'))return;check(await db.from('cash_entries').upsert({team_id:id,player_id:player.id,source_event_id:e.value,source_fine_id:fine.id,title:player.name+' – '+fine.title,amount:fine.amount,kind:'fine',paid:false},{onConflict:'team_id,player_id,source_event_id,source_fine_id',ignoreDuplicates:true}));msg('Strafe gebucht oder bereits vorhanden')});p.append(b,el('p','Keine automatische Bestrafung von Absagen. Trainer bestätigt jeden Verstoß.'));
 };
-for(const [k,t] of [['teamsettings','🛡 Team'],['autofines','€ Strafen'],['syncattendance','✓ Abgleich']]){const b=el('button',t);b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
+for(const [k,t] of [['teamsettings','🛡 Team'],['autofines','€ Strafen'],['syncattendance','✓ Abgleich']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 
 const installInMenu=el('button','App installieren');
@@ -584,6 +647,7 @@ const allNav=[...$('nav').children],menu=el('div','');menu.id='navdetails';menu.
 const primary=['⌂ Start','Spielerkader','Kalender','Training'];const labels=['⌂ Start','👥 Kader','📅 Termine','⚽ Training'];for(let j=0;j<primary.length;j++){const b=allNav.find(x=>x.textContent===primary[j]);if(b){b.textContent=labels[j];$('nav').append(b)}}
 const mainModes=['dashboard','players','events','training_plans'];
 const more=el('button','☰ Mehr');
+menu.setAttribute('aria-label','Weitere Funktionen');menu.setAttribute('role','region');
 more.setAttribute('aria-controls',menu.id);
 function markNavigation(){
   const index=mainModes.indexOf(mode);
@@ -597,12 +661,12 @@ function markNavigation(){
 }
 function setMenu(open){
   menu.hidden=!open;
-  if(open)menu.scrollTop=0;
+  if(open){refreshTeamMenu();menu.scrollTop=0;}
   markNavigation();
 }
 more.onclick=()=>setMenu(menu.hidden);
 $('nav').append(more);
-for(const b of allNav.filter(x=>!$('nav').contains(x)))menu.append(b);
+
 document.addEventListener('click',event=>{
   if(menu.hidden||more.contains(event.target))return;
   if(!menu.contains(event.target)||event.target.closest('button'))setMenu(false);
@@ -614,11 +678,11 @@ const addTeam=el('button','Mannschaft erstellen');
 addTeam.id='newTeamButton';
 addTeam.onclick=()=>{setMenu(false);more.focus();openTeamDialog()};
 installInMenu.onclick=()=>install.click();
-menu.append(installInMenu);
+
 
 const cbNavIcons=['M3 10l9-7 9 7v10H3z M9 20v-7h6v7','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-4 M16 3a4 4 0 0 1 0 8','M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v10 M7 12h10','M4 6h16 M4 12h16 M4 18h16'];const cbNavNames=['Start','Kader','Termine','Training','Mehr'];[...$('nav').children].forEach((b,i)=>{if(i>=cbNavNames.length)return;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'22',height:'22',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);path.setAttribute('d',cbNavIcons[i]);svg.append(path);b.replaceChildren(svg,el('span',cbNavNames[i]));b.setAttribute('aria-label',cbNavNames[i]);});
 
-const refresh=el('button','↻ App aktualisieren');refresh.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};menu.append(refresh);
+const refresh=el('button','↻ App aktualisieren');refresh.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};
 const help=el('button','Hilfe zur Testphase');
 help.onclick=()=>{
   setMenu(false);
@@ -632,7 +696,7 @@ help.onclick=()=>{
     el('p','Bei einer Fehlermeldung reichen Versionsnummer und die letzten Schritte. Teile keine Zugangsdaten oder Einladungslinks.'),close);
   d.showModal();
 };
-menu.append(help);
+
 const forgot=el('button','Passwort vergessen?');$('login').append(forgot);forgot.onclick=act(async()=>{const email=$('email').value.trim();if(!email)throw Error('Bitte E-Mail eingeben.');const redirect=new URL(location.pathname,location.origin);redirect.searchParams.set('recovery','1');check(await db.auth.resetPasswordForEmail(email,{redirectTo:redirect.href}));msg('Falls ein Konto existiert, erhältst du eine E-Mail.')});
 async function startPasswordSetup(link){
   const panel=$('passwordSetup'), form=$('setupForm'), save=$('savePw'), cancel=$('cancelPw');
@@ -707,38 +771,144 @@ async function startPasswordSetup(link){
 }
 
 
-const inbox=el('button','🔔 Benachrichtigungen');inbox.onclick=act(async()=>{mode='inbox';await render()});menu.prepend(addTeam,inbox);
-const v8render=render;render=async function(){if(mode!=='inbox'||!team)return v8render();menu.hidden=true;const id=team.id,p=$('panel');p.replaceChildren(el('h2','Benachrichtigungen'));const [events,messages]=await Promise.all([db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(30),db.from('messages').select('id,body,created_at').eq('team_id',id).order('created_at',{ascending:false}).limit(30)]);if(team?.id!==id||mode!=='inbox'||!user)return;const upcoming=check(events),chat=check(messages);p.append(el('h3','Anstehende Termine'));for(const e of upcoming){const a=el('article','');a.className='notice-card';a.append(el('strong',(e.kind==='match'?'⚽ ': '📅 ')+e.title),el('p',new Date(e.starts_at).toLocaleString('de-DE')+' · '+(e.location||'Ort offen')));p.append(a)}if(!upcoming.length)p.append(el('p','Keine anstehenden Termine.'));p.append(el('h3','Teamnachrichten'));for(const m of chat){const a=el('article','');a.append(el('p',m.body),el('small',new Date(m.created_at).toLocaleString('de-DE')));p.append(a)}if(!chat.length)p.append(el('p','Keine Nachrichten.'));p.append(el('p','Diese Übersicht zeigt aktuelle Termine und Nachrichten. Push-Benachrichtigungen können in Konto & Daten für dieses Gerät aktiviert werden.'))};
-const version='0.9.11';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
+const inbox=el('button','🔔 Benachrichtigungen');inbox.onclick=act(async()=>{mode='inbox';await render()});
+const v8render=render;render=async function(){if(mode!=='inbox'||!team)return v8render();menu.hidden=true;const id=team.id,p=$('panel');p.replaceChildren(el('h2','Benachrichtigungen'));const [events,messages]=await Promise.all([db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(30),db.from('messages').select('id,body,created_at').eq('team_id',id).order('created_at',{ascending:false}).limit(30)]);if(team?.id!==id||mode!=='inbox'||!user)return;const upcoming=check(events),chat=check(messages);p.append(el('h3','Anstehende Termine'));for(const e of upcoming){const a=el('article','');a.className='notice-card';a.append(el('strong',(e.kind==='match'?'⚽ ': '📅 ')+e.title),el('p',new Date(e.starts_at).toLocaleString('de-DE')+' · '+(e.location||'Ort offen')));p.append(a)}if(!upcoming.length)p.append(el('p','Keine anstehenden Termine.'));p.append(el('h3','Teamnachrichten'));for(const m of chat){const a=el('article','');a.append(el('p',m.body),el('small',new Date(m.created_at).toLocaleString('de-DE')));p.append(a)}if(!chat.length)p.append(el('p','Keine Nachrichten.'));p.append(el('p','Diese Übersicht zeigt aktuelle Termine und Nachrichten. Unter „Mehr“ und „Push & Erinnerungen“ kannst du den Empfang auf diesem Gerät prüfen.'))};
+const version='0.9.12';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
 
 
 const prefKey=()=> 'coachbase-notices-'+user?.id;
 const defaults={training:true,match:true,messages:true,minutes:60};
 function readPrefs(){try{return {...defaults,...JSON.parse(localStorage.getItem(prefKey())||'{}')}}catch{return {...defaults}}}
-const prefsButton=el('button','🔔 Benachrichtigungseinstellungen');menu.append(prefsButton);prefsButton.onclick=act(async()=>{mode='noticeprefs';await render()});
-const legal=el('button','Datenschutz & Impressum');menu.append(legal);legal.onclick=()=>window.open('./rechtliches.html','_blank','noopener');
-const v9render=render;render=async function(){if(mode!=='noticeprefs'||!user)return v9render();menu.hidden=true;const p=$('panel'),prefs=readPrefs();p.replaceChildren(el('h2','Benachrichtigungseinstellungen'));p.firstElementChild.className='cb-pref-title';for(const [key,label] of [['training','Training'],['match','Spiele'],['messages','Teamnachrichten']]){const l=el('label',label),i=document.createElement('input');i.type='checkbox';i.checked=!!prefs[key];l.className='cb-pref-row';i.className='cb-switch';i.setAttribute('role','switch');i.onchange=()=>{const previous=prefs[key];prefs[key]=i.checked;try{localStorage.setItem(prefKey(),JSON.stringify(prefs));msg('Einstellungen gespeichert')}catch(e){prefs[key]=previous;i.checked=previous;msg('Einstellungen konnten nicht gespeichert werden')}};l.append(i);p.append(l)}const l=el('label','Erinnerung vor Termin'),s=document.createElement('select');l.className='cb-pref-time';for(const n of [15,30,60,120,1440]){const o=el('option',n===1440?'1 Tag':n+' Minuten');o.value=n;s.append(o)}s.value=prefs.minutes;s.onchange=()=>{prefs.minutes=Number(s.value);localStorage.setItem(prefKey(),JSON.stringify(prefs))};l.append(s);p.append(l,el('p','Einstellungen gelten auf diesem Gerät. Bei registriertem Push-Gerät werden sie auch serverseitig gespeichert. Automatischer Versand aktiv.'))};
+const prefsButton=el('button','🔔 Benachrichtigungseinstellungen');prefsButton.onclick=act(async()=>{mode='noticeprefs';await render()});
+const legal=el('button','Datenschutz & Impressum');legal.onclick=()=>window.open('./rechtliches.html','_blank','noopener');
+const v9render=render;render=async function(){if(mode!=='noticeprefs'||!user)return v9render();menu.hidden=true;const p=$('panel'),prefs=readPrefs();p.replaceChildren(el('h3','Erinnerungen und Teamchat'));for(const [key,label] of [['training','Training'],['match','Spiele'],['messages','Teamnachrichten']]){const l=el('label',label),i=document.createElement('input');i.type='checkbox';i.checked=!!prefs[key];l.className='cb-pref-row';i.className='cb-switch';i.setAttribute('role','switch');i.onchange=()=>{const previous=prefs[key];prefs[key]=i.checked;try{localStorage.setItem(prefKey(),JSON.stringify(prefs));msg('Einstellungen gespeichert')}catch(e){prefs[key]=previous;i.checked=previous;msg('Einstellungen konnten nicht gespeichert werden')}};l.append(i);p.append(l)}const l=el('label','Erinnerung vor Termin'),s=document.createElement('select');l.className='cb-pref-time';for(const n of [15,30,60,120,1440]){const o=el('option',n===1440?'1 Tag':n+' Minuten');o.value=n;s.append(o)}s.value=prefs.minutes;s.onchange=()=>{prefs.minutes=Number(s.value);localStorage.setItem(prefKey(),JSON.stringify(prefs))};l.append(s);p.append(l,el('p','Diese Auswahl gilt auf diesem Gerät und wird bei aktivierter Push-Funktion mit dem Server synchronisiert. Nach dem Abmelden musst du Push erneut aktivieren.'))};
 const seenNotices=new Set();let reminderBusy=false;async function reminders(){if(reminderBusy||!user||!team||document.hidden)return;reminderBusy=true;const id=team.id,uid=user.id;try{const prefs=readPrefs(),now=Date.now();const rows=check(await db.from('events').select('id,title,kind,starts_at').eq('team_id',id).gte('starts_at',new Date(now).toISOString()).lte('starts_at',new Date(now+prefs.minutes*60000).toISOString()).limit(20));if(team?.id!==id||user?.id!==uid)return;for(const e of rows){const key=uid+':'+e.id+':'+e.starts_at;if(!prefs[e.kind]||seenNotices.has(key))continue;seenNotices.add(key);msg('Erinnerung: '+e.title+' – '+new Date(e.starts_at).toLocaleString('de-DE'));break}}catch{}finally{reminderBusy=false}}setInterval(reminders,60000);document.addEventListener('visibilitychange',reminders);
 
 
-const privacyButton=el('button','🔐 Konto & Daten');menu.append(privacyButton);privacyButton.onclick=act(async()=>{mode='accountprivacy';await render()});
+const privacyButton=el('button','🔐 Konto & Daten');privacyButton.onclick=act(async()=>{mode='accountprivacy';await render()});
 const v92render=render;render=async function(){if(mode!=='accountprivacy'||!user)return v92render();menu.hidden=true;const p=$('panel');p.replaceChildren(el('h2','Konto & Daten'),el('p','Export deiner Kontodaten, eigenen Mitgliedschaften und Rückmeldungen. Keine Daten anderer Spieler.'));const exportButton=el('button','Meine Daten exportieren');exportButton.onclick=act(async()=>{const u=check(await db.auth.getUser()).user;if(!u)throw Error('Bitte erneut anmelden.');const [members,responses,owned]=await Promise.all([db.from('team_members').select('*').eq('user_id',u.id),db.from('event_responses').select('*').eq('user_id',u.id),db.from('teams').select('id,name').eq('owner_id',u.id)]);const data={exported_at:new Date().toISOString(),account:{id:u.id,email:u.email,created_at:u.created_at},memberships:check(members),responses:check(responses),owned_teams:check(owned),device_preferences:readPrefs()};if(user?.id!==u.id)return;const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='CoachBase-meine-Daten.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Datenexport erstellt')});p.append(exportButton,el('h3','Konto löschen'),el('p','Bei einer Kontolöschung bleiben Spielerprofile und Chatnachrichten ohne Kontoverknüpfung erhalten. Persönliche Terminrückmeldungen werden gelöscht. Eigene Mannschaften oder Dateien blockieren die Löschung.'));};
-let messageCursor=null;let messageScope=null;let messageBusy=false;async function foregroundMessages(){if(messageBusy||!user||!team||document.hidden)return;const uid=user.id,id=team.id,scope=uid+':'+id;if(messageScope!==scope){messageScope=scope;messageCursor=null}messageBusy=true;try{const rows=check(await db.from('messages').select('id,created_at').eq('team_id',id).order('created_at',{ascending:false}).limit(1));if(user?.id!==uid||team?.id!==id)return;const latest=rows[0]?.id||null;if(messageCursor!==null&&latest!==messageCursor&&latest&&readPrefs().messages)msg('Neue Teamnachricht – unter Mehr > Benachrichtigungen öffnen.');messageCursor=latest||'empty'}catch{}finally{messageBusy=false}}setInterval(foregroundMessages,30000);document.addEventListener('visibilitychange',foregroundMessages);
+let messageCursor=null;let messageScope=null;let messageBusy=false;async function foregroundMessages(){if(messageBusy||!user||!team||document.hidden)return;const uid=user.id,id=team.id,scope=uid+':'+id;if(messageScope!==scope){messageScope=scope;messageCursor=null}messageBusy=true;try{const rows=check(await db.from('messages').select('id,created_at').eq('team_id',id).order('created_at',{ascending:false}).limit(1));if(user?.id!==uid||team?.id!==id)return;const latest=rows[0]?.id||null;if(messageCursor!==null&&latest!==messageCursor&&latest&&readPrefs().messages)msg('Neue Teamnachricht – unter Mehr > Teamchat öffnen.');messageCursor=latest||'empty'}catch{}finally{messageBusy=false}}setInterval(foregroundMessages,30000);document.addEventListener('visibilitychange',foregroundMessages);
 
 
 const v93render=render;render=async function(){await v93render();if(mode!=='accountprivacy'||!user)return;const p=$('panel'),uid=user.id;const b=el('button','Kontolöschung vorbereiten');b.onclick=act(async()=>{const owned=check(await db.from('teams').select('id,name').eq('owner_id',uid));if(user?.id!==uid||mode!=='accountprivacy')return;const a=el('article','');a.append(el('h3','Prüfung vor Kontolöschung'),el('p',owned.length?'Du besitzt '+owned.length+' Mannschaft(en). Vor einer Kontolöschung muss die Verantwortung sicher übertragen werden.':'Keine eigenen Mannschaften gefunden. Eine serverseitige Löschprüfung ist trotzdem erforderlich.'),el('p','Es wurden keine Daten gelöscht. Exportiere deine Daten vor einer späteren Löschung.'));p.append(a);b.disabled=true});p.append(b)};
 
 
-const calendarButton=el('button','📅 Kalender-Erinnerungen');menu.append(calendarButton);calendarButton.onclick=act(async()=>{mode='calendarExport';await render()});
+const calendarButton=el('button','📅 Kalender-Erinnerungen');calendarButton.onclick=act(async()=>{mode='calendarExport';await render()});
 const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2','Kalender-Erinnerungen'),el('p','Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener CoachBase-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.'));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(team?.id!==id||user?.id!==uid||mode!=='calendarExport')return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');a.append(el('strong',e.title),el('p',new Date(e.starts_at).toLocaleString('de-DE')),el('p',prefs[e.kind]?'Erinnerung: '+minutes+' Minuten vorher':'Erinnerung ausgeschaltet'));const b=el('button','Kalenderdatei öffnen / speichern');b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoachBase//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@coachbase','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(e.title),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY','DESCRIPTION:CoachBase Erinnerung','END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'CoachBase-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Kalenderdatei erstellt. Bitte in Kalender importieren.')});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p','Keine anstehenden Trainings oder Spiele.'));};
 
 const v95render=render;render=async function(){await v95render();if(mode!=='accountprivacy'||!user)return;const p=$('panel');const b=el('button','Sicherheitsstatus prüfen');b.onclick=act(async()=>{const u=check(await db.auth.getUser()).user;if(!u||u.id!==user?.id)throw Error('Bitte erneut anmelden.');msg('Deine Anmeldung wurde serverseitig bestätigt.');});p.append(b);};
 const v96render=render;render=async function(){await v96render();if(user&&!team&&mode!=='accountprivacy'){const b=el('button','🔐 Konto & Daten');b.onclick=act(async()=>{mode='accountprivacy';await render()});$('panel').append(b)}};
 
 async function detachDevicePush(uid){if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg?.pushManager)return;const sub=await reg.pushManager.getSubscription();if(sub){if(!uid||user?.id!==uid)throw Error('Konto nicht bestätigt.');check(await db.from('push_subscriptions').delete().eq('user_id',uid).eq('endpoint',sub.endpoint));await sub.unsubscribe();if(await reg.pushManager.getSubscription())throw Error('Push konnte nicht deaktiviert werden. Bitte erneut versuchen.');}if(reg.getNotifications)for(const n of await reg.getNotifications())n.close();}
-const pushRender=render;render=async function(){await pushRender();if(mode!=='accountprivacy'||!user)return;const p=$('panel'),uid=user.id;const enable=el('button','Push-Benachrichtigungen aktivieren'),disable=el('button','Push auf diesem Gerät deaktivieren');p.append(el('h3','Push-Benachrichtigungen'),el('p','Automatische Erinnerungen und Teamnachrichten auf diesem Gerät. Nach Abmeldung bitte Push erneut aktivieren.'),enable,disable);enable.onclick=act(async()=>{if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw Error('Push nicht verfügbar. Auf dem iPhone CoachBase über den Home-Bildschirm öffnen.');const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('Benachrichtigungen wurden nicht erlaubt.');const reg=await navigator.serviceWorker.ready;if(!reg.pushManager)throw Error('Bitte CoachBase über das installierte Symbol auf deinem Home-Bildschirm öffnen.');const result=await db.functions.invoke('push-public-key',{body:{}});if(result.error||!result.data?.publicKey)throw Error('Push-Schlüssel nicht verfügbar.');const raw=result.data.publicKey.replace(/-/g,'+').replace(/_/g,'/');const key=Uint8Array.from(atob(raw.padEnd(Math.ceil(raw.length/4)*4,'=')),c=>c.charCodeAt(0));if(user?.id!==uid)throw Error('Konto gewechselt.');let sub=await reg.pushManager.getSubscription();if(sub){await detachDevicePush(uid);}sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});try{const j=sub.toJSON();if(user?.id!==uid)throw Error('Konto gewechselt.');check(await db.from('push_subscriptions').upsert({user_id:uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth_secret:j.keys.auth,messages_enabled:!!readPrefs().messages,messages_enabled_since:new Date().toISOString(),training_enabled:!!readPrefs().training,match_enabled:!!readPrefs().match,reminder_minutes:Number(readPrefs().minutes)},{onConflict:'user_id,endpoint'}));msg('Dieses Gerät ist für automatische Push-Nachrichten registriert.')}catch(e){await sub.unsubscribe();throw e}});disable.onclick=act(async()=>{if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.ready;if(!reg.pushManager)throw Error('Push ist hier nicht verfügbar. Bitte CoachBase über das installierte Symbol auf deinem Home-Bildschirm öffnen.');const sub=await reg.pushManager.getSubscription();await detachDevicePush(uid);msg('Push auf diesem Gerät deaktiviert.')})};
-const pushTestRender=render;render=async function(){await pushTestRender();if(mode!=='accountprivacy'||!user)return;const b=el('button','Push-Testnachricht senden');b.onclick=act(async()=>{if(!('serviceWorker' in navigator))throw Error('Push nicht verfügbar');const reg=await navigator.serviceWorker.ready;if(!reg.pushManager)throw Error('Push ist hier nicht verfügbar. Bitte CoachBase über das installierte Symbol auf deinem Home-Bildschirm öffnen.');const sub=await reg.pushManager.getSubscription();if(!sub)throw Error('Bitte zuerst Push aktivieren.');const result=await db.functions.invoke('push-test',{body:{endpoint:sub.endpoint}});if(result.error){let message='Testversand fehlgeschlagen';try{message=(await result.error.context.json()).message||message}catch{}throw Error(message)}if(!result.data?.accepted)throw Error('Versand nicht bestätigt');msg('Push-Dienst hat Testnachricht angenommen. Bitte Benachrichtigungen prüfen.')});$('panel').append(b)};
-let pushPrefsQueue=Promise.resolve();async function syncPushPrefs(uid,prefs){if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg?.pushManager)return;const sub=await reg.pushManager.getSubscription();if(!sub)return;if(user?.id!==uid)throw Error('Konto gewechselt');const result=await db.from('push_subscriptions').update({messages_enabled:!!prefs.messages,training_enabled:!!prefs.training,match_enabled:!!prefs.match,reminder_minutes:Number(prefs.minutes)}).eq('user_id',uid).eq('endpoint',sub.endpoint).select('id');if(result.error||!result.data?.length)throw Error('Push-Einstellungen nicht synchronisiert. Bitte Push erneut aktivieren.');msg('Push-Einstellungen synchronisiert.');}const pushPrefsRender=render;render=async function(){await pushPrefsRender();if(mode!=='noticeprefs'||!user)return;const uid=user.id;for(const field of $('panel').querySelectorAll('input,select'))field.addEventListener('change',()=>{const prefs=readPrefs();pushPrefsQueue=pushPrefsQueue.catch(()=>{}).then(()=>syncPushPrefs(uid,prefs)).catch(e=>msg(e.message))});const b=el('button','Push-Einstellungen synchronisieren');b.onclick=act(async()=>{await syncPushPrefs(uid,readPrefs())});$('panel').append(b)};
+function pushSupport(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios&&!standalone.matches&&!navigator.standalone&&!window.matchMedia('(display-mode: fullscreen)').matches)
+    return 'Öffne CoachBase in Safari. Wähle über „Teilen“ den Eintrag „Zum Home-Bildschirm“. Starte CoachBase danach über das neue Symbol und melde dich dort an.';
+  if(!navigator.serviceWorker||!window.PushManager||!window.Notification)
+    return 'Dieser Browser unterstützt hier keine Push-Nachrichten. Erinnerungen in der geöffneten App bleiben verfügbar.';
+  return '';
+}
+async function localPushState(uid){
+  const hint=pushSupport();
+  if(hint)return {hint};
+  const reg=await navigator.serviceWorker.getRegistration();
+  if(!reg?.active||!reg.pushManager)return {hint:'Push ist noch nicht bereit. Lade die App neu und prüfe den Status erneut.'};
+  const sub=await reg.pushManager.getSubscription();
+  if(window.Notification.permission==='denied')return {hint:'Mitteilungen sind blockiert. Erlaube sie in den Einstellungen deines Geräts oder Browsers und prüfe den Status erneut.',disable:!!sub};
+  if(!sub)return {hint:'Push ist auf diesem Gerät ausgeschaltet.',enable:true};
+  if(window.Notification.permission!=='granted')return {hint:'Die Erlaubnis für Mitteilungen fehlt.',enable:true,disable:true};
+  const row=check(await db.from('push_subscriptions').select('id').eq('user_id',uid).eq('endpoint',sub.endpoint).maybeSingle());
+  if(!row)return {hint:'Dieses Gerät ist für dein Konto noch nicht registriert.',enable:true,disable:true};
+  return {hint:'Dieses Gerät ist für dein Konto registriert. Mit einer Testnachricht kannst du den Empfang prüfen.',test:true,disable:true};
+}
+async function enableDevicePush(uid,current){
+  if(pushSupport())throw Error(pushSupport());
+  // Request permission within the user's tap, before any network operation.
+  const permission=await window.Notification.requestPermission();
+  if(permission!=='granted')throw Error('Keine Erlaubnis für Mitteilungen erhalten.');
+  if(!current())return;
+  const reg=await navigator.serviceWorker.getRegistration();
+  if(!reg?.active||!reg.pushManager)throw Error('Push ist noch nicht bereit. Bitte lade CoachBase neu.');
+  const result=await db.functions.invoke('push-public-key',{body:{}});
+  if(result.error||!result.data?.publicKey)throw Error('Push konnte nicht vorbereitet werden. Bitte versuche es später erneut.');
+  const raw=result.data.publicKey.replace(/-/g,'+').replace(/_/g,'/');
+  const key=Uint8Array.from(atob(raw.padEnd(Math.ceil(raw.length/4)*4,'=')),c=>c.charCodeAt(0));
+  if(!current())return;
+  const prior=await reg.pushManager.getSubscription();
+  if(!current())return;
+  if(prior){
+    const existing=check(await db.from('push_subscriptions').select('id').eq('user_id',uid).eq('endpoint',prior.endpoint).maybeSingle());
+    if(existing||!current())return;
+    await detachDevicePush(uid);
+  }
+  if(!current())return;
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  try{
+    const j=sub.toJSON(),prefs=readPrefs();
+    if(!current())throw Error();
+    check(await db.from('push_subscriptions').upsert({user_id:uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth_secret:j.keys.auth,messages_enabled:!!prefs.messages,messages_enabled_since:new Date().toISOString(),training_enabled:!!prefs.training,match_enabled:!!prefs.match,reminder_minutes:Number(prefs.minutes)},{onConflict:'user_id,endpoint'}));
+  }catch{
+    await sub.unsubscribe();
+    throw Error('Die Registrierung wurde nicht bestätigt. Bitte prüfe den Status erneut.');
+  }
+}
+function renderPushCard(panel){
+  const uid=user.id,card=el('article',''),info=el('p',''),feedback=el('p',''),issue=el('p','');
+  card.className='cb-push-card';info.setAttribute('role','status');issue.setAttribute('role','alert');
+  const enable=el('button','Push aktivieren'),test=el('button','Push-Testnachricht senden');
+  const disable=el('button','Push ausschalten'),refreshStatus=el('button','Status prüfen');
+  disable.className=refreshStatus.className='secondary';
+  const buttons=[enable,test,disable,refreshStatus];
+  card.append(el('h3','Push auf diesem Gerät'),info,feedback,issue,...buttons);
+  panel.prepend(card);panel.prepend(el('h2','Push & Erinnerungen'));
+  const current=()=>user?.id===uid&&mode==='noticeprefs'&&panel.contains(card);
+  let busy=false;
+  const run=async action=>{
+    if(!current()||busy)return;
+    busy=true;
+    buttons.forEach(b=>b.disabled=true);
+    issue.textContent=feedback.textContent='';
+    try{
+      if(action)await action();
+    }catch(err){issue.textContent=err instanceof Error?err.message:'Aktion fehlgeschlagen. Bitte prüfe die Verbindung.'}
+    try{
+      if(!current())return;
+      const state=await localPushState(uid);
+      if(!current())return;
+      info.textContent=state.hint;
+      enable.hidden=!state.enable;disable.hidden=!state.disable;test.hidden=!state.test;
+    }catch{
+      info.textContent='Status nicht abrufbar. Prüfe deine Verbindung und versuche es erneut.';
+      enable.hidden=test.hidden=disable.hidden=true;
+    }finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+  };
+  enable.hidden=test.hidden=disable.hidden=true;
+  info.textContent='Gerätestatus wird geprüft …';
+  refreshStatus.onclick=()=>run();
+  enable.onclick=()=>run(()=>enableDevicePush(uid,current));
+  disable.onclick=()=>run(async()=>{await detachDevicePush(uid);if(current())feedback.textContent='Push auf diesem Gerät deaktiviert.'});
+  test.onclick=()=>run(async()=>{
+    const reg=await navigator.serviceWorker.getRegistration();
+    const sub=await reg?.pushManager?.getSubscription();
+    if(!sub||!current()||test.hidden)throw Error('Bitte zuerst Push aktivieren.');
+    const result=await db.functions.invoke('push-test',{body:{endpoint:sub.endpoint}});
+    if(result.error||!result.data?.accepted)throw Error('Testversand nicht bestätigt. Bitte versuche es später erneut.');
+    feedback.textContent='Der Push-Dienst hat den Test angenommen. Prüfe, ob die Nachricht auf diesem Gerät ankommt.';
+  });
+  return run();
+}
+const deviceRender=render;
+render=async function(){
+  await deviceRender();
+  if(!user)return;
+  if(mode==='noticeprefs')await renderPushCard($('panel'));
+  if(mode==='accountprivacy'){
+    const link=el('button','Push & Erinnerungen');link.onclick=homeJump('noticeprefs');$('panel').append(link);
+  }
+};
+
+
+let pushPrefsQueue=Promise.resolve();async function syncPushPrefs(uid,prefs){if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg?.pushManager)return;const sub=await reg.pushManager.getSubscription();if(!sub)return;if(user?.id!==uid)throw Error('Konto gewechselt');const result=await db.from('push_subscriptions').update({messages_enabled:!!prefs.messages,training_enabled:!!prefs.training,match_enabled:!!prefs.match,reminder_minutes:Number(prefs.minutes)}).eq('user_id',uid).eq('endpoint',sub.endpoint).select('id');if(result.error||!result.data?.length)throw Error('Push-Einstellungen nicht synchronisiert. Bitte Push erneut aktivieren.');msg('Push-Einstellungen synchronisiert.');return true;}const pushPrefsRender=render;render=async function(){await pushPrefsRender();if(mode!=='noticeprefs'||!user)return;const uid=user.id;for(const field of $('panel').querySelectorAll('input,select'))field.addEventListener('change',()=>{const prefs=readPrefs();pushPrefsQueue=pushPrefsQueue.catch(()=>{}).then(()=>syncPushPrefs(uid,prefs)).catch(e=>msg(e.message))});const b=el('button','Einstellungen synchronisieren');b.onclick=act(async()=>{if(!await syncPushPrefs(uid,readPrefs()))msg('Nur lokal gespeichert. Push ist auf diesem Gerät nicht aktiv.')});$('panel').append(b)};
 let pushNavigationQueue=Promise.resolve();
 async function openPushTarget(){const url=new URL(location.href),kind=url.searchParams.get('push'),id=url.searchParams.get('target');if(!['message','training','match'].includes(kind)||!id||!/^[0-9a-f-]{36}$/i.test(id)||!user)return;const uid=user.id,table=kind==='message'?'messages':'events';const result=await db.from(table).select('*').eq('id',id).maybeSingle();if(user?.id!==uid)return;url.searchParams.delete('push');url.searchParams.delete('target');history.replaceState(null,'',url);if(result.error||!result.data){msg('Dieser Inhalt ist nicht mehr verfügbar.');return}const item=result.data;if(table==='events'&&item.kind!==kind)return;const allowed=await db.from('teams').select('*').eq('id',item.team_id).maybeSingle();if(user?.id!==uid||allowed.error||!allowed.data)return;team=allowed.data;$('teams').value=team.id;mode=table;await render();if(table==='events'&&team?.id===item.team_id&&mode===table){const panel=$('panel'),card=el('article','');card.append(el('h2','Termin aus Benachrichtigung'),el('p',item.title),el('p',new Date(item.starts_at).toLocaleString('de-DE')),el('p',item.location||'Ort offen'));panel.prepend(card);card.scrollIntoView({block:'start'});}}
 function queuePushTarget(){pushNavigationQueue=pushNavigationQueue.catch(()=>{}).then(openPushTarget).catch(e=>msg(e.message));}
@@ -838,6 +1008,55 @@ function showTeamPicture(src){
   img.src=src;
   box.append(img);
 }
+// The menu reflects the selected team's role. Database policies still enforce access.
+const ownerOnly=new Set(['members','teamsettings','attendance','syncattendance','stats','cash_entries','fine_catalog','autofines']);
+const trainerOnly=new Set(['pitch','dragpitch']);
+function buildTeamMenu(){
+  const indexed=new Map(allNav.filter(button=>button.cbMode).map(button=>[button.cbMode,button]));
+  indexed.set('responses',rb);
+  const section=(heading,items)=>{
+    const group=el('div','');group.className='cb-menu-group';
+    group.append(el('h3',heading));
+    for(const [entry,label] of items){
+      const button=typeof entry==='string'?indexed.get(entry):entry;
+      if(!button)throw Error('Menüeintrag fehlt: '+label);
+      button.textContent=label;group.append(button);
+    }
+    menu.append(group);return group;
+  };
+  menu.replaceChildren();
+  const teamGroup=section('Mannschaft',[[inbox,'Benachrichtigungen'],['messages','Teamchat'],['responses','Rückmeldungen'],['members','Einladen'],['teamsettings','Team verwalten'],[calendarButton,'Kalender-Export']]);
+  const sports=section('Spielbetrieb',[['matches','Spieltage'],['matchstats','Spielwerte'],['lineups','Aufstellungen'],['exercise_library','Übungen'],['pitch','Taktiktafel'],['dragpitch','Freie Taktik']]);
+  const manage=section('Verwaltung',[['attendance','Anwesenheit'],['syncattendance','Abgleich'],['stats','Trainingsstatistik'],['cash_entries','Kasse'],['fine_catalog','Strafenkatalog'],['autofines','Strafen zuordnen']]);
+  section('Konto und App',[[prefsButton,'Push & Erinnerungen'],[privacyButton,'Konto & Daten'],[addTeam,'Mannschaft erstellen'],[installInMenu,'App installieren'],[refresh,'App aktualisieren'],[help,'Hilfe zur Testphase'],[legal,'Datenschutz & Impressum']]);
+  return ()=>{
+    teamGroup.hidden=sports.hidden=!team;
+    manage.hidden=!team||role!=='owner';
+    for(const [key,button] of indexed){
+      if(ownerOnly.has(key))button.hidden=role!=='owner';
+      if(trainerOnly.has(key))button.hidden=role!=='owner'&&role!=='coach';
+    }
+    $('teamRole').textContent=team?({owner:'Haupttrainer',coach:'Co-Trainer',player:'Spieler'}[role]||''):'';
+  };
+}
+const refreshTeamMenu=buildTeamMenu();
+let roleRequest=0,roleTeam;
+async function resolveTeamRole(){
+  const request=++roleRequest,uid=user?.id,tid=team?.id;
+  let nextRole=null;
+  if(uid&&tid){
+    if(team.owner_id===uid)nextRole='owner';
+    else if(['accountprivacy','noticeprefs'].includes(mode)&&roleTeam===tid)nextRole=role;
+    else{
+      const membership=check(await db.from('team_members').select('role').eq('team_id',tid).eq('user_id',uid).maybeSingle());
+      nextRole=membership?.role==='coach'?'coach':'player';
+    }
+  }
+  if(request!==roleRequest||tid!==team?.id||uid!==user?.id)return false;
+  role=nextRole;roleTeam=tid;refreshTeamMenu();
+  return true;
+}
+
 let lastMode,lastTeam,lastPhoto;
 const renderSection=render;
 render=async function(){
@@ -859,7 +1078,14 @@ render=async function(){
     window.scrollTo(0,0);
     lastMode=mode;lastTeam=team?.id;
   }
-  try{await renderSection()}finally{markNavigation()}
+  if(team?.id!==roleTeam){role=null;refreshTeamMenu()}
+  try{
+    if(!await resolveTeamRole())return;
+    if((ownerOnly.has(mode)&&role!=='owner')||(trainerOnly.has(mode)&&!['owner','coach'].includes(role))){
+      mode='dashboard';return render();
+    }
+    await renderSection();
+  }finally{markNavigation()}
 };
 
 if(passwordLink){

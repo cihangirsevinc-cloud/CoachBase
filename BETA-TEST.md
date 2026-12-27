@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.4
+# CoachBase · Geschlossene Beta B3.5
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -10,7 +10,7 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.11 · B3.4. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.12 · B3.5. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Training | Einen zukünftigen Testtermin speichern. Er erscheint genau einmal in der Terminliste. |
@@ -20,7 +20,7 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 | Einladungen | Unter einer bisher unbenutzten, zugelassenen Testadresse eine Kontoeinladung öffnen, Passwort setzen und anmelden. Den Mannschaftslink separat öffnen. Anschließend den abgelaufenen Link prüfen. |
 | Passwort zurücksetzen | Nur am dafür vorgesehenen Testkonto den Rücksetzlink öffnen. Die angezeigte Adresse muss zu diesem Konto gehören, auch wenn ein anderes Konto angemeldet war. |
 | Startbildschirm und Verbindung | Auf iOS und Android installieren, neu starten, kurz offline gehen, eine Eingabe ohne Speichern testen und die Verbindung wiederherstellen. |
-| Benachrichtigungen | Ausschließlich mit freigegebenen Testgeräten An- und Abmeldung sowie die Zielansicht beim Antippen einer Nachricht oder eines Termins prüfen. |
+| Benachrichtigungen | Unter „Mehr“ und „Push & Erinnerungen“ ausschließlich mit freigegebenen Testgeräten An- und Abmeldung sowie die Zielansicht beim Antippen einer Nachricht oder eines Termins prüfen. |
 
 ## Vor Erweiterung des Testkreises
 

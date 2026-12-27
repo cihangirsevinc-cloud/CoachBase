@@ -15,7 +15,7 @@ class Element {
   contains(node){return node===this||this.children.some(c=>c.contains?.(node))}
   setAttribute(k,v){this.attributes[k]=v}
   removeAttribute(k){delete this.attributes[k]}
-  after(){} focus(){} addEventListener(){}
+  querySelectorAll(){return []} select(){this.selected=true} after(){} focus(){} addEventListener(){}
   showModal(){this.open=true}
   close(){this.open=false}
   get text(){return [this.textContent,...this.children.map(c=>c.text)].join(' ')}
@@ -44,7 +44,7 @@ async function app(rows=fixtures()){
     return {
       eq(k,v){filters[k]=v;return this},gte(){return this},order(){return this},select(){return this},abortSignal(){return this},limit(){return this},
       maybeSingle(){return {data:results()?.[0]??null}},
-      insert(row){if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);return {data:null}},
+      insert(row){if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites")return {select:()=>({single:()=>({data:{token:"test-link",expires_at:tomorrow}})})};return {data:null}},
       then(resolve){
         const data=rows[table];
         resolve(data?{data:results()}:{error:Error('unavailable')});
@@ -104,7 +104,7 @@ test('selected tab, More menu and team dialog',async()=>{
   await e.nav.children[1].onclick();
   assert.deepEqual(active(),['Kader']);
   e.nav.children[4].onclick();assert.deepEqual(active(),['Mehr']);
-  run('menu.children[0].onclick()');assert(e.teamDialog.open);
+  run('addTeam.onclick()');assert(e.teamDialog.open);
   assert.deepEqual(active(),['Kader']);
   e.cancelTeam.onclick();assert(!e.teamDialog.open);assert.deepEqual(writes,[]);
 });
@@ -186,4 +186,77 @@ test('switching team with a draft open cannot post to the next team',async()=>{
   v.fields.body.value='Entwurf';
   s.e.teams.value='b';await s.e.teams.onchange();await v.submit();
   assert(!s.e.quickDialog.open);assert.deepEqual(s.writes,[]);
+});
+test('role label, management visibility and team switch match the active membership',async()=>{
+  const rows=fixtures();
+  rows.teams[1].owner_id='other';
+  rows.team_members=[{team_id:'b',user_id:'u',role:'player'}];
+  const {e,run,writes}=await app(rows);
+  assert.equal(e.teamRole.textContent,'Haupttrainer');
+  assert.equal(run('menu.children[2].hidden'),false);
+  e.teams.value='b';await e.teams.onchange();
+  assert.equal(e.teamRole.textContent,'Spieler');
+  assert.equal(run('menu.children[2].hidden'),true);
+  assert(run("allNav.find(b=>b.cbMode==='members').hidden"));
+  assert(run("allNav.find(b=>b.cbMode==='dragpitch').hidden"));
+  await run("allNav.find(b=>b.cbMode==='members').onclick()");
+  assert.doesNotMatch(e.panel.text,/Einmaligen Link/);
+  rows.team_members[0].role='coach';await run('render()');
+  assert.equal(e.teamRole.textContent,'Co-Trainer');
+  assert(run("allNav.find(b=>b.cbMode==='members').hidden"));
+  assert(!run("allNav.find(b=>b.cbMode==='dragpitch').hidden"));
+  assert.deepEqual(writes,[]);
+});
+test('owner creates one team link explicitly, with role, expiry and separate clipboard gesture',async()=>{
+  const {e,run,saved}=await app();
+  run("navigator.clipboard={writeText:async text=>window.clip=text}");
+  await run("allNav.find(b=>b.cbMode==='members').onclick()");
+  const box=e.panel.children.at(-1),choice=box.children[0].children[0];
+  choice.value='coach';choice.onchange();
+  assert.deepEqual(saved,[]);
+  await Promise.all([box.children[2].onclick(),box.children[2].onclick()]);
+  assert.deepEqual(saved,[['team_invites',{team_id:'a',role:'coach'}]]);
+  assert.match(box.text,/FC Test · Co-Trainer.*verwendbar bis/);
+  assert.equal(run('window.clip'),undefined);
+  const output=box.children.at(-1);
+  await output.children[3].onclick();assert.equal(run('window.clip'),'https://test.invalid/?invite=test-link');
+  run('navigator.clipboard=undefined');await output.children[3].onclick();
+  assert(output.children[2].selected);
+  choice.value='player';choice.onchange();assert.equal(output.children.length,0);
+});
+test('iPhone in Safari gets installation guidance without requesting permission',async()=>{
+  const {e,run,writes}=await app();run("navigator.userAgent='iPhone'");
+  await run('prefsButton.onclick()');
+  assert.match(e.panel.text,/Zum Home-Bildschirm/);
+  assert.doesNotMatch(e.panel.text,/Automatischer Versand aktiv/);
+  assert.deepEqual(writes,[]);
+});
+test('push requires permission, a local subscription and registration for the signed-in user',async()=>{
+  const rows=fixtures(),s=await app(rows);
+  s.run("window.PushManager={};window.Notification={permission:'denied'};navigator.serviceWorker={getRegistration:async()=>({active:true,pushManager:{getSubscription:async()=>window.sub}})}");
+  const state=()=>s.run("localPushState('u')");
+  assert.match((await state()).hint,/blockiert/);
+  s.run("window.Notification.permission='granted'");
+  assert((await state()).enable);
+  s.run("window.sub={endpoint:'local'}");
+  rows.push_subscriptions=[{user_id:'other',endpoint:'local',id:1}];
+  assert(!(await state()).test);
+  rows.push_subscriptions.push({user_id:'u',endpoint:'local',id:2});
+  assert((await state()).test);
+  await s.run("prefsButton.onclick()");
+  assert.match(s.e.panel.text,/für dein Konto registriert/);
+  assert.deepEqual(s.saved,[]);
+});
+test('test push is requested only by a deliberate tap for the active device',async()=>{
+  const rows=fixtures();
+  rows.push_subscriptions=[{user_id:'u',endpoint:'device',id:1}];
+  const {e,run}=await app(rows);
+  run("window.PushManager={};window.Notification={permission:'granted'};navigator.serviceWorker={getRegistration:async()=>({active:true,pushManager:{getSubscription:async()=>({endpoint:'device'})}})};window.invokes=[];db.functions={invoke:async(name,data)=>{window.invokes.push([name,data.body.endpoint]);return {data:{accepted:true}}}}");
+  await run('prefsButton.onclick()');
+  assert.equal(run('window.invokes.length'),0);
+  const testButton=e.panel.children[1].children.find(b=>b.textContent==='Push-Testnachricht senden');
+  assert(!testButton.hidden&&!testButton.disabled);
+  await Promise.all([testButton.onclick(),testButton.onclick()]);
+  assert.equal(run('JSON.stringify(window.invokes)'),JSON.stringify([['push-test','device']]));
+  assert.match(e.panel.text,/angenommen/);
 });

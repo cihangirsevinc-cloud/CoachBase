@@ -9,5 +9,23 @@ self.addEventListener('fetch',event=>{
     {status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}}
   )));
 });
-self.addEventListener('push',e=>{let p={};try{p=e.data?.json()||{}}catch{}const body=p.kind==='message'?'Du hast eine neue Mannschaftsnachricht.':p.kind==='training'?'Dein Training beginnt bald.':p.kind==='match'?'Dein Fußballspiel beginnt bald.':'Du hast eine neue CoachBase-Benachrichtigung.';e.waitUntil(self.registration.showNotification('CoachBase',{body,tag:typeof p.tag==='string'?p.tag:'coachbase',data:{kind:p.kind,id:typeof p.tag==='string'?p.tag.replace(/^(message|training|match|event)-/,''):''}}))});
-self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const d=e.notification.data||{},url=new URL(self.registration.scope);if(['message','training','match'].includes(d.kind)&&/^[0-9a-f-]{36}$/i.test(d.id||'')){url.searchParams.set('push',d.kind);url.searchParams.set('target',d.id)}const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const target=windows.find(w=>w.url.startsWith(self.registration.scope));if(target){if(url.search){target.postMessage({type:'coachbase-push-open',kind:d.kind,id:d.id});try{const navigated=await target.navigate(url.href);if(navigated)return navigated.focus()}catch{} }return target.focus()}return self.clients.openWindow(url.href)})())});
+self.addEventListener('push',e=>{let p={};try{p=e.data?.json()||{}}catch{}const body=p.kind==='message'?'Du hast eine neue Mannschaftsnachricht.':p.kind==='training'?'Dein Training beginnt bald.':p.kind==='match'?'Dein Fußballspiel beginnt bald.':'Du hast eine neue CoachBase-Benachrichtigung.';e.waitUntil(self.registration.showNotification('CoachBase',{body,icon:new URL('icon-192.png',self.registration.scope).href,tag:typeof p.tag==='string'?p.tag:'coachbase',data:{kind:p.kind,id:typeof p.tag==='string'?p.tag.replace(/^(message|training|match|event)-/,''):''}}))});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const {kind,id}=event.notification.data||{},url=new URL(self.registration.scope);
+    const valid=['message','training','match'].includes(kind)&&/^[0-9a-f-]{36}$/i.test(id||'');
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const target=windows.find(w=>{
+      const page=new URL(w.url);
+      return page.origin===url.origin&&(page.pathname===url.pathname||page.pathname===url.pathname+'index.html');
+    });
+    if(target){
+      // The open app handles the target. A second navigation would reload it and drop unsaved input.
+      if(valid)target.postMessage({type:'coachbase-push-open',kind,id});
+      return target.focus();
+    }
+    if(valid){url.searchParams.set('push',kind);url.searchParams.set('target',id)}
+    return self.clients.openWindow(url.href);
+  })());
+});

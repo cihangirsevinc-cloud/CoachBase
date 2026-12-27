@@ -40,3 +40,17 @@ test('online navigation requests a fresh copy and returns the server response',a
   const request=serviceWorker(async(_,options)=>{assert.equal(options.cache,'no-store');return response});
   assert.equal(await request(),response);
 });
+test('push opens an event once and does not reload a running CoachBase tab',async()=>{
+  const handlers={},calls=[],scope='https://test.invalid/CoachBase/';
+  const tabs=[{url:scope+'rechtliches.html'},{url:scope+'?refresh=3',focus:()=>calls.push('focus'),postMessage:d=>calls.push(d.kind)}];
+  const self={registration:{scope},clients:{matchAll:async()=>tabs,openWindow:url=>calls.push(url)},addEventListener:(name,fn)=>handlers[name]=fn};
+  vm.runInNewContext(read('sw.js').toString(),{URL,self});
+  const id='00000000-0000-4000-8000-000000000123';
+  const click=()=>{
+    let finished;
+    handlers.notificationclick({notification:{data:{kind:'training',id},close(){}},waitUntil:p=>finished=p});
+    return finished;
+  };
+  await click();assert.deepEqual(calls,['training','focus']);
+  tabs.pop();await click();assert.equal(calls[2],scope+'?push=training&target='+id);
+});
