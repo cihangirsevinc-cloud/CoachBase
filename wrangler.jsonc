@@ -1,0 +1,9 @@
+{
+  "name": "coachbase",
+  "compatibility_date": "2026-12-27",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "none"
+  },
+  "preview_urls": false
+}
