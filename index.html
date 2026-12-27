@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.18 · B3.11';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.19 · B3.12';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -320,6 +320,16 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
   .chat-link span{font-size:13px}
   .cb-brand{column-gap:5px}
 }
+#panel .role-card,#panel .invite-output:not(:empty){border-radius:16px;background:var(--sub);border:1px solid var(--line);padding:16px;margin:14px 0}
+#panel .role-card small,#panel .invite-output strong{color:var(--link);font-size:16px;font-weight:650}
+#panel .role-card h3{margin:4px 0 8px;font-size:22px}
+.role-card p,.invite-output p,.role-hint{font-size:15px;color:var(--muted);line-height:1.5}
+.role-card p{margin:0}
+.role-actions button,.invite-output button{min-height:46px}
+#panel .invite-stop{color:#ffc1b9;border:1px solid #915261;background:transparent}
+#panel .invite-output input{font-size:16px;box-sizing:border-box;width:100%}
+#panel .invite-output p:empty{display:none}
+#joinEmail{overflow-wrap:anywhere}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -350,7 +360,7 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
   <h2 id="joinTitle">Mannschaft beitreten?</h2>
   <p>Du bist mit diesem Konto angemeldet.</p>
   <strong id="joinEmail"></strong>
-  <p>Bestätige nur eine Einladung, die du von deinem Trainerteam erwartet hast. Der Link ist einmal verwendbar.</p>
+  <p>Bestätige nur eine Einladung, die du von deinem Trainerteam erwartet hast. Der Link ist einmal verwendbar. Falls du schon Mitglied bist, bleibt deine Rolle unverändert und der Link wird verbraucht.</p>
   <p class="subtle">Falsches Konto? Brich ab, melde dich ab und öffne den Link erneut.</p>
   <p id="joinNote" role="status"></p>
   <button type="button" id="joinYes">Mit diesem Konto beitreten</button>
@@ -406,7 +416,8 @@ function readTeamCode(){
   const url=new URL(location.href),fragment=new URLSearchParams(url.hash.slice(1));
   const modern=fragment.has('team_invite');
   if(!modern&&!url.searchParams.has('invite'))return null;
-  const code=(modern?fragment.get('team_invite'):url.searchParams.get('invite'))||'';
+  const codes=[...fragment.getAll('team_invite'),...url.searchParams.getAll('invite')];
+  const code=codes.length===1?codes[0]:'';
   url.searchParams.delete('invite');
   if(modern){fragment.delete('team_invite');url.hash=fragment.toString()}
   history.replaceState(null,'',url.pathname+url.search+url.hash);
@@ -429,6 +440,7 @@ function confirmTeamJoin(){
   dialog.oncancel=e=>{if(no.disabled)e.preventDefault();else cancelled()};
   yes.onclick=async()=>{
     if(yes.disabled||pendingTeam!==code||!dialog.open)return;
+    if(navigator.onLine===false){note.textContent='Offline. Der Beitritt wurde nicht angefordert. Versuche es erneut, sobald du online bist.';return}
     yes.disabled=no.disabled=true;
     note.textContent='Konto wird geprüft …';
     let joined;
@@ -439,6 +451,7 @@ function confirmTeamJoin(){
         return;
       }
       if(!dialog.open||pendingTeam!==code)return;
+      if(navigator.onLine===false){note.textContent='Offline. Bitte versuche es erneut, sobald du online bist.';return}
       note.textContent='Beitritt wird bestätigt …';
       joined=check(await db.rpc('accept_team_invite',{code}));
       if(!joined)throw Error();
@@ -454,7 +467,10 @@ function confirmTeamJoin(){
     mode='dashboard';
     try{
       await loadTeams(joined);
-      msg(team?.id===joined?'Einladung angenommen. Deine Mannschaft ist ausgewählt.':'Einladung angenommen. Bitte aktualisiere deine Mannschaftsliste.');
+      if(user?.id!==uid)return;
+      if(team?.id!==joined)msg('Einladung angenommen. Bitte aktualisiere deine Mannschaftsliste.');
+      else if(!roleNames.has(role))msg('Einladung angenommen. Prüfe deinen Zugang unter „Mehr“ → „Meine Rolle“.');
+      else msg('Mannschaft ausgewählt · '+team.name+' · '+roleNames.get(role));
     }catch{msg('Einladung angenommen. Bitte lade die App neu.')}
   };
   dialog.showModal();
@@ -1705,50 +1721,112 @@ mode='dashboard';
 
 let role=null;
 function showInviteForm(panel,tid){
-  const uid=user.id;
-  const current=()=>user?.id===uid&&team?.id===tid&&team.owner_id===uid&&mode==='members'&&panel.contains(box);
+  const uid=user.id,valid=activeView();
   const box=el('div',''),choice=el('select',''),label=el('label','Rolle in der Mannschaft');
-  for(const [value,name] of [['player','Spieler'],['coach','Co-Trainer']]){
-    const opt=el('option',name);opt.value=value;choice.append(opt);
+  const current=()=>valid()&&team?.id===tid&&team.owner_id===uid&&role==='owner'&&mode==='members'&&panel.contains(box);
+  for(const value of ['player','coach']){
+    const opt=el('option',roleNames.get(value));opt.value=value;choice.append(opt);
   }
   choice.value='player';label.append(choice);
   const warning=el('p',''),create=el('button','Einmaligen Link erstellen'),output=el('div','');
   const result=el('p','');result.setAttribute('role','status');
+  output.className='invite-output';warning.className='role-hint';
   const info=()=>{warning.textContent=choice.value==='coach'?
-    'Co-Trainer können unter anderem Kader, Termine und Aufstellungen bearbeiten.':
+    'Co-Trainer dürfen Kader, Termine und Aufstellungen bearbeiten. Teile den Link nur mit dem vorgesehenen Co-Trainer.':
     'Spieler können Termine sehen, Rückmeldungen geben und den Teamchat nutzen.'};
-  choice.onchange=()=>{info();output.replaceChildren();result.textContent=''};
+  const lock=busy=>{create.disabled=choice.disabled=busy};
+  choice.onchange=()=>{
+    const previous=output.children.length>0;
+    info();output.replaceChildren();
+    result.textContent=previous?'Der vorherige Link bleibt bis zur Verwendung oder zum Ablauf gültig.':'';
+    create.textContent='Einmaligen Link erstellen';
+  };
   info();
+  const accessError='Konto oder Haupttrainerrolle nicht bestätigt. Prüfe die Verbindung und öffne „Einladen“ erneut.';
   create.onclick=async()=>{
     if(!current()||create.disabled)return;
-    const assigned=choice.value,roleName=assigned==='coach'?'Co-Trainer':'Spieler';
-    create.disabled=choice.disabled=true;output.replaceChildren();result.textContent='Link wird erstellt …';
+    const assigned=choice.value,roleName=roleNames.get(assigned);
+    if(!['player','coach'].includes(assigned)){result.textContent='Bitte wähle eine gültige Rolle.';return}
+    if(navigator.onLine===false){result.textContent='Offline. Es wurde kein Link angefordert.';return}
+    if(output.children.length&&!confirm('Einen weiteren Link erstellen? Der bisherige Link bleibt gültig und wird hier nicht mehr angezeigt.'))return;
+    lock(true);result.textContent='Berechtigung wird geprüft …';
+    let requested=false;
     try{
-      const row=check(await db.from('team_invites').insert({team_id:tid,role:assigned}).select('token,expires_at').single());
-      if(!current())return;
-      if(!row?.token||!Number.isFinite(Date.parse(row.expires_at)))throw Error();
+      if(!await confirmedOwner(tid,uid,current)){
+        if(current()){output.replaceChildren();result.textContent=accessError}
+        return;
+      }
+      if(!current()||assigned!==choice.value)return;
+      requested=true;result.textContent='Link wird erstellt …';
+      const row=check(await db.from('team_invites').insert({team_id:tid,role:assigned})
+        .select('token,expires_at,team_id,role,used_at').single());
+      if(!current()||assigned!==choice.value)return;
+      const expires=Date.parse(row?.expires_at);
+      if(!validTeamCode(row?.token)||row.team_id!==tid||row.role!==assigned||row.used_at!==null||
+        !Number.isFinite(expires)||expires<=Date.now())throw Error();
       const url=new URL(location.pathname,location.origin);
       url.hash=new URLSearchParams({team_invite:row.token}).toString();
       const field=el('input',''),copy=el('button','Link kopieren'),hint=el('p','');
-      field.type='text';field.value=url.href;field.readOnly=true;field.setAttribute('aria-label','Einladungslink für '+roleName);
+      const stop=el('button','Diesen Link deaktivieren');
+      stop.className='invite-stop';
+      field.type='text';field.value=url.href;field.readOnly=true;field.autocomplete='off';
+      field.setAttribute('aria-label','Einladungslink für '+roleName);
       field.onclick=()=>field.select();
       hint.setAttribute('role','status');
-      copy.onclick=async()=>{
-        if(!current()||!output.contains(field))return;
-        if(Date.now()>=Date.parse(row.expires_at)){hint.textContent='Link abgelaufen. Erstelle einen neuen Link.';copy.disabled=true;return}
-        try{await navigator.clipboard.writeText(url.href);hint.textContent='Link kopiert. Gib ihn nur an die vorgesehene Person weiter.'}
-        catch{field.focus();field.select();hint.textContent='Der Link ist markiert. Wähle „Kopieren“ im Auswahlmenü.'}
+      const visible=()=>current()&&output.contains(field)&&choice.value===assigned;
+      const clear=text=>{field.value='';output.replaceChildren();result.textContent=text;create.textContent='Einmaligen Link erstellen'};
+      const active=()=>{
+        if(!visible())return false;
+        if(Date.now()<expires)return true;
+        clear('Link abgelaufen. Erstelle bei Bedarf einen neuen Link.');return false;
       };
-      const until=new Date(row.expires_at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
-      output.append(el('strong',team.name+' · '+roleName),el('p','Einmal verwendbar bis '+until+' Uhr.'),field,copy,hint);
+      copy.onclick=async()=>{
+        if(copy.disabled||!active())return;
+        try{await navigator.clipboard.writeText(url.href);if(visible())hint.textContent='Link kopiert. Gib ihn nur an die vorgesehene Person weiter.'}
+        catch{if(visible()){field.focus();field.select();hint.textContent='Der Link ist markiert. Wähle „Kopieren“ im Auswahlmenü.'}}
+      };
+      const until=new Date(expires).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
+      stop.onclick=async()=>{
+        if(create.disabled||stop.disabled||!active())return;
+        if(navigator.onLine===false){hint.textContent='Offline. Der Link wurde nicht deaktiviert.';return}
+        if(!confirm('Diesen Link für '+team.name+' ('+roleName+') deaktivieren? Bereits beigetretene Mitglieder behalten ihren Zugang.'))return;
+        lock(true);stop.disabled=copy.disabled=true;hint.textContent='Link wird geprüft …';
+        let sent=false;
+        try{
+          if(!await confirmedOwner(tid,uid,visible)){
+            if(visible())clear(accessError);
+            return;
+          }
+          if(!active())return;
+          // Expire only the exact unused invitation created in this view. Never remove a member.
+          sent=true;
+          const changed=check(await db.from('team_invites').update({expires_at:'2000-01-01T00:00:00.000Z'})
+            .eq('team_id',tid).eq('role',assigned).eq('token',row.token).eq('expires_at',row.expires_at)
+            .is('used_at',null).select('team_id'));
+          if(!visible())return;
+          clear(changed?.length===1&&changed[0].team_id===tid?
+            'Der Link ist deaktiviert. Bestehende Mitgliedschaften bleiben unverändert.':
+            'Deaktivierung nicht bestätigt. Der Link wurde möglicherweise schon benutzt oder geändert.');
+        }catch{
+          if(visible()){
+            if(!sent)clear(accessError);
+            else{hint.textContent='Deaktivierung nicht bestätigt. Bitte erneut versuchen und den Link nicht weitergeben.';field.value=''}
+          }
+        }finally{lock(false);stop.disabled=false;copy.disabled=!field.value}
+      };
+      output.replaceChildren(el('strong',team.name+' · '+roleName),el('p','Einmal verwendbar bis '+until+' Uhr.'),field,copy,hint,stop);
       result.textContent='';create.textContent='Weiteren Link erstellen';
-    }catch{if(current())result.textContent='Der Link konnte nicht bestätigt werden. Prüfe deine Verbindung und deine Rolle.'}
-    finally{create.disabled=choice.disabled=false}
+    }catch{
+      if(!current())return;
+      if(!requested)output.replaceChildren();
+      result.textContent=requested?'Neuer Link nicht bestätigt. Bitte prüfe die Verbindung.':accessError;
+    }finally{lock(false)}
   };
   box.append(label,warning,create,result,output);
-  panel.replaceChildren(el('h2','Mitglieder einladen'),el('p','Dieser Link ist für den Beitritt zu '+team.name+'. Die Person braucht ein eigenes CoachBase-Testkonto. Eine Kontoeinladung erfolgt separat.'),box);
+  panel.replaceChildren(el('h2','Mitglieder einladen'),
+    el('p','Für '+team.name+' braucht die Person ein eigenes CoachBase-Testkonto. Die Kontoeinladung erfolgt separat.'),
+    el('p','Ein weiterer Link ändert keine bestehende Rolle. Frühere Links bleiben bis zur Verwendung oder zum Ablauf gültig. Du kannst den angezeigten Link hier vor dem Verlassen deaktivieren.'),box);
 }
-
 
 function cbFieldLabel(key,value){const labels=key==='kind'?{training:'Training',match:'Spiel',other:'Sonstiges',income:'Einnahme',expense:'Ausgabe',fine:'Strafe'}:key==='paid'?{true:'Ja',false:'Nein'}:null;return labels&&Object.prototype.hasOwnProperty.call(labels,String(value))?labels[String(value)]:value;}
 function addContentActions(card,row,table,tid,deleteOnly=false){
@@ -2319,6 +2397,7 @@ help.onclick=()=>{
   const close=el('button','Schließen');close.onclick=()=>d.close();
   d.replaceChildren(title,el('p','Verwende ausschließlich erfundene Mannschafts- und Spielerdaten.'),
     el('h3','Mannschaft beitreten'),el('p','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink. Prüfe dein angemeldetes Konto und bestätige den Beitritt.'),
+    el('h3','Meine Rolle'),el('p','Unter „Mehr“ → „Meine Rolle“ siehst du deine Aufgaben für die gewählte Mannschaft und kannst deine Rolle neu prüfen. Nur der Haupttrainer erstellt Mannschaftslinks. Jeder Link gilt für eine Person mit Testkonto. Teile ihn nur privat.'),
     el('h3','Spieltag und Aufstellung'),el('p','Unter „Mehr“ → „Spieltage“ kannst du das Ergebnis und die Spielwerte erfassen. „Aufstellen“ öffnet die Taktiktafel. Tippe auf eine Position, um einen Spieler auszuwählen. Ziehe ihn an seinen Platz. Gespeicherte Aufstellungen sind für die Mannschaft sichtbar.'),
     el('h3','Teamchat'),el('p','Der Lesestand gilt ab dem ersten Laden pro Konto und Mannschaft auf diesem Gerät. Mit „Alle als gelesen markieren“ bestätigst du den bisherigen Verlauf. Ungesendete Texte bleiben beim Ansichtswechsel in diesem Tab erhalten. Beim Abmelden oder Neuladen verschwinden sie.'),
     el('h3','Training planen'),el('p','Unter „Training“ kannst du einen Plan aus eigenen Übungen und der Bibliothek zusammenstellen. „Training ansetzen“ öffnet einen Entwurf. Erst beim Speichern entsteht ein Termin mit einer Kopie des Ablaufs.'),
@@ -2410,7 +2489,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.18';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
+const version='0.9.19';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
 
 
 const prefKey=()=> 'coachbase-notices-'+user?.id;
@@ -2990,7 +3069,11 @@ render=async function(){
 const finalDeleteRender=render;
 render=async function(){const stillHere=activeView();await finalDeleteRender();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const uid=user.id,a=el('article',''),p=el('input',''),c=el('input',''),b=el('button','Konto endgültig löschen'),out=el('p','');b.style.background='#b91c1c';b.style.color='#ffffff';b.style.borderColor='#b91c1c';p.type='password';p.placeholder='Aktuelles Passwort';p.autocomplete='current-password';c.placeholder='KONTO LÖSCHEN';b.disabled=true;const sync=()=>{b.disabled=!p.value||c.value!=='KONTO LÖSCHEN';b.style.opacity=b.disabled?'0.5':'1'};p.oninput=sync;c.oninput=sync;sync();a.append(el('h3','Konto endgültig löschen'),el('p','Unwiderruflich: Dein Konto und deine Mitgliedschaften werden gelöscht. Spielerprofile bleiben erhalten. Deine Chatnachrichten bleiben ohne Kontoverknüpfung erhalten. Persönliche Terminrückmeldungen werden gelöscht. Eigene Mannschaften oder Dateien blockieren die Löschung.'),el('p','Aktuelles Passwort'),p,el('p','Zur Bestätigung KONTO LÖSCHEN eingeben'),c,b,out);$('panel').append(a);b.onclick=act(async()=>{if(user?.id!==uid||!p.value||c.value!=='KONTO LÖSCHEN')return;if(!window.confirm('Dieses angemeldete Konto unwiderruflich löschen?'))return;b.disabled=true;const password=p.value;p.value='';c.value='';try{const r=await db.functions.invoke('delete-linked-account',{body:{password,confirm:'KONTO LÖSCHEN'}});if(r.error){let m='Löschung nicht bestätigt. Bitte Kontostatus prüfen.';try{const j=await r.error.context.json();if(typeof j.message==='string')m=j.message}catch{}out.textContent=m;return}if(r.data?.message!=='Konto endgültig gelöscht'){out.textContent='Löschung nicht bestätigt.';return}out.textContent='Konto endgültig gelöscht.';await db.auth.signOut({scope:'local'});location.reload()}finally{sync()}});};
 const teamDeleteRender=render;
-render=async function(){const stillHere=activeView();await teamDeleteRender();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const a=el('article','');a.append(el('h3','Mannschaft endgültig löschen'));$('panel').append(a);const t=team,uid=user.id;if(!t||t.owner_id!==uid){a.append(el('p','Nur der Mannschaftsinhaber kann diese Mannschaft löschen.'));return;}const p=el('input',''),n=el('input',''),c=el('input',''),b=el('button','Mannschaft endgültig löschen'),out=el('p','');p.type='password';p.autocomplete='current-password';p.placeholder='Aktuelles Passwort';n.placeholder='Exakter Mannschaftsname';c.placeholder='MANNSCHAFT LÖSCHEN';b.style.background='#b91c1c';b.style.color='#fff';let busy=false;const sync=()=>{b.disabled=busy||!p.value||n.value!==t.name||c.value!=='MANNSCHAFT LÖSCHEN';b.style.opacity=b.disabled?'0.5':'1'};p.oninput=n.oninput=c.oninput=sync;sync();a.append(el('p','Ausgewählte Mannschaft: '+t.name+'. Alle zugehörigen Mannschaftsdaten werden unwiderruflich gelöscht. Benutzerkonten bleiben erhalten.'),p,n,c,b,out);b.onclick=act(async()=>{if(busy||user?.id!==uid||team?.id!==t.id||!a.isConnected||!p.value||n.value!==t.name||c.value!=='MANNSCHAFT LÖSCHEN')return;if(!window.confirm('Nur '+t.name+' unwiderruflich löschen?'))return;busy=true;const password=p.value;p.value='';n.value='';c.value='';sync();try{const r=await db.functions.invoke('delete-team-confirmed',{body:{password,team_id:t.id,team_name:t.name,confirm:'MANNSCHAFT LÖSCHEN'}});if(r.error||r.data?.message!=='Mannschaft endgültig gelöscht'){out.textContent='Löschung nicht bestätigt. Bitte Mannschaftsstatus prüfen.';return;}await loadTeams();msg('Mannschaft endgültig gelöscht.');}finally{busy=false;sync()}});};
+render=async function(){const stillHere=activeView();await teamDeleteRender();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const a=el('article','');a.append(el('h3','Mannschaft endgültig löschen'));$('panel').append(a);const t=team,uid=user.id;if(!t||role!=='owner'||t.owner_id!==uid){a.append(el('p','Nur der Mannschaftsinhaber kann diese Mannschaft löschen.'));return;}const p=el('input',''),n=el('input',''),c=el('input',''),b=el('button','Mannschaft endgültig löschen'),out=el('p','');p.type='password';p.autocomplete='current-password';p.placeholder='Aktuelles Passwort';n.placeholder='Exakter Mannschaftsname';c.placeholder='MANNSCHAFT LÖSCHEN';b.style.background='#b91c1c';b.style.color='#fff';let busy=false;const sync=()=>{b.disabled=busy||!p.value||n.value!==t.name||c.value!=='MANNSCHAFT LÖSCHEN';b.style.opacity=b.disabled?'0.5':'1'};p.oninput=n.oninput=c.oninput=sync;sync();a.append(el('p','Ausgewählte Mannschaft: '+t.name+'. Alle zugehörigen Mannschaftsdaten werden unwiderruflich gelöscht. Benutzerkonten bleiben erhalten.'),p,n,c,b,out);b.onclick=act(async()=>{if(busy||user?.id!==uid||team?.id!==t.id||!a.isConnected||!p.value||n.value!==t.name||c.value!=='MANNSCHAFT LÖSCHEN')return;if(!window.confirm('Nur '+t.name+' unwiderruflich löschen?'))return;busy=true;const password=p.value;p.value='';n.value='';c.value='';sync();try{
+  if(!await confirmedOwner(t.id,uid,stillHere)||!stillHere()||!a.isConnected){
+    out.textContent='Konto oder Haupttrainerrolle nicht bestätigt. Es wurde keine Löschung angefordert.';return;
+  }
+  const r=await db.functions.invoke('delete-team-confirmed',{body:{password,team_id:t.id,team_name:t.name,confirm:'MANNSCHAFT LÖSCHEN'}});if(r.error||r.data?.message!=='Mannschaft endgültig gelöscht'){out.textContent='Löschung nicht bestätigt. Bitte Mannschaftsstatus prüfen.';return;}await loadTeams();msg('Mannschaft endgültig gelöscht.');}finally{busy=false;sync()}});};
 // Uploaded landscape photos have transparent padding in the existing square PNG.
 // Fit only the visible rectangle, preserving the original stored image.
 function showTeamPicture(src){
@@ -3037,7 +3120,7 @@ function buildTeamMenu(){
     menu.append(group);return group;
   };
   menu.replaceChildren();
-  const teamGroup=section('Mannschaft',[[inbox,'Benachrichtigungen'],['messages','Teamchat'],['responses','Rückmeldungen'],['members','Einladen'],['teamsettings','Team verwalten'],[calendarButton,'Kalender-Export']]);
+  const teamGroup=section('Mannschaft',[[inbox,'Benachrichtigungen'],['messages','Teamchat'],['responses','Rückmeldungen'],['members','Einladen'],[myRole,'Meine Rolle'],['teamsettings','Team verwalten'],[calendarButton,'Kalender-Export']]);
   const sports=section('Spielbetrieb',[['matches','Spieltage'],['matchstats','Spielwerte'],['lineups','Aufstellungen'],['exercise_library','Übungen'],['pitch','Taktiktafel']]);
   const manage=section('Verwaltung',[['attendance','Anwesenheit'],['syncattendance','Abgleich'],['stats','Trainingsstatistik'],['cash_entries','Kasse'],['fine_catalog','Strafenkatalog'],['autofines','Strafen zuordnen']]);
   section('Konto und App',[[prefsButton,'Push & Erinnerungen'],[privacyButton,'Konto & Daten'],[addTeam,'Mannschaft erstellen'],[installInMenu,'App installieren'],[refresh,'App aktualisieren'],[help,'Hilfe zur Testphase'],[legal,'Datenschutz & Impressum']]);
@@ -3048,28 +3131,70 @@ function buildTeamMenu(){
       if(ownerOnly.has(key))button.hidden=role!=='owner';
       if(trainerOnly.has(key))button.hidden=role!=='owner'&&role!=='coach';
     }
-    $('teamRole').textContent=team?({owner:'Haupttrainer',coach:'Co-Trainer',player:'Spieler'}[role]||''):'';
+    $('teamRole').textContent=team?(roleNames.get(role)||''):'';
   };
 }
-const refreshTeamMenu=buildTeamMenu();
+const roleNames=new Map([['owner','Haupttrainer'],['coach','Co-Trainer'],['player','Spieler']]);
+const roleInfo={
+  owner:'Du verwaltest die Mannschaft, lädst Mitglieder ein und hast Zugriff auf Anwesenheit und Kasse.',
+  coach:'Du kannst Kader, Termine, Training, Spieltage und Aufstellungen bearbeiten. Einladungen und Kasse bleiben beim Haupttrainer.',
+  player:'Du kannst den Kader und die Planung ansehen, auf Termine antworten und im Teamchat schreiben.'
+};
+const myRole=el('button','Meine Rolle');
+myRole.onclick=homeJump('myrole');
+function showMyRole(panel){
+  const card=el('article',''),actions=el('div','');
+  card.className='role-card';actions.className='role-actions';
+  card.append(el('small',team.name),el('h3',roleNames.get(role)),el('p',roleInfo[role]));
+  actions.append(squadButton('Rolle erneut prüfen','secondary',homeJump('myrole')));
+  if(role==='owner')actions.append(squadButton('Mitglieder einladen','',homeJump('members')));
+  panel.replaceChildren(el('h2','Meine Rolle'),card,
+    el('p','Die Rolle gilt für die ausgewählte Mannschaft. Ein weiterer Einladungslink ändert eine bestehende Rolle nicht.'),actions);
+}
+async function confirmedIdentity(uid){
+  if(!uid||user?.id!==uid||navigator.onLine===false)return false;
+  const account=check(await db.auth.getUser()).user;
+  return user?.id===uid&&account?.id===uid;
+}
+async function confirmedOwner(tid,uid,current){
+  if(!current()||!await confirmedIdentity(uid)||!current())return false;
+  const selected=check(await db.from('teams').select('owner_id').eq('id',tid).maybeSingle());
+  return current()&&selected?.owner_id===uid;
+}
 let roleRequest=0,roleTeam;
 async function resolveTeamRole(){
   const request=++roleRequest,uid=user?.id,tid=team?.id;
+  const current=()=>request===roleRequest&&tid===team?.id&&uid===user?.id;
   let nextRole=null;
   if(uid&&tid){
-    if(team.owner_id===uid)nextRole='owner';
-    else if(['accountprivacy','noticeprefs'].includes(mode))nextRole=roleTeam===tid?role:null;
-    else{
-      const membership=check(await db.from('team_members').select('role').eq('team_id',tid).eq('user_id',uid).maybeSingle());
-      if(!membership)throw Error('Mitgliedschaft nicht bestätigt.');
-      nextRole=membership.role==='coach'?'coach':'player';
+    if(['accountprivacy','noticeprefs'].includes(mode)){
+      nextRole=roleTeam===tid?role:null;
+      if(mode==='accountprivacy'&&nextRole==='owner'){
+        try{if(!await confirmedOwner(tid,uid,current))nextRole=null}catch{nextRole=null}
+      }
+    }else{
+      if((ownerOnly.has(mode)||mode==='myrole')&&!await confirmedIdentity(uid))throw Error();
+      if(!current())return false;
+      // Team ownership may have changed since the initial team list was fetched.
+      const selected=check(await db.from('teams').select('owner_id').eq('id',tid).maybeSingle());
+      if(!current())return false;
+      if(!selected?.owner_id)throw Error();
+      if(selected.owner_id===uid)nextRole='owner';
+      else{
+        const membership=check(await db.from('team_members').select('role').eq('team_id',tid).eq('user_id',uid).maybeSingle());
+        if(!current())return false;
+        if(!['coach','player'].includes(membership?.role))throw Error();
+        nextRole=membership.role;
+      }
+      team.owner_id=selected.owner_id;
     }
   }
-  if(request!==roleRequest||tid!==team?.id||uid!==user?.id)return false;
+  if(!current())return false;
   role=nextRole;roleTeam=tid;refreshTeamMenu();
   return true;
 }
 
+const refreshTeamMenu=buildTeamMenu();
 let lastMode,lastTeam,lastPhoto;
 const renderSection=render;
 render=async function(){
@@ -3102,10 +3227,11 @@ render=async function(){
   try{
     if(!await resolveTeamRole()||!current())return;
     roleConfirmed=true;
-    if(role){prepareSignals();paintSignals(signals)}
+    if(role){prepareSignals();paintSignals(signals)}else if(signals)resetSignals();
     if((ownerOnly.has(mode)&&role!=='owner')||(trainerOnly.has(mode)&&!['owner','coach'].includes(role))){
       mode='dashboard';return render();
     }
+    if(team&&mode==='myrole')return showMyRole(panel);
     if(team&&Object.hasOwn(sportTitles,mode))return await sportScreen();
     await renderSection();
   }catch{

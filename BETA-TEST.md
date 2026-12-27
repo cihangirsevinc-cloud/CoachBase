@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.11
+# CoachBase · Geschlossene Beta B3.12
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -10,7 +10,7 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.18 · B3.11. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.19 · B3.12. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
@@ -29,6 +29,9 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 | Anwesenheit | Einen fiktiven Testspieler auswählen. Im Offline-Modus eine Rückmeldung ändern. Die App muss den letzten bestätigten Wert anzeigen. Nach dem Wiederverbinden darf sie die Änderung nicht selbstständig senden. |
 | Mannschaftskasse | Nur bei einer bestehenden fiktiven Testbuchung „als bezahlt markieren“ antippen und abbrechen. Der Eintrag muss offen bleiben. |
 | Chat | Im Schnellzugriff „Mannschaft informieren“ öffnen und abbrechen. Im Chat darf kein Entwurf erscheinen. Eine ausdrücklich freigegebene Testnachricht muss beim Empfänger genau einmal ankommen. |
+| Meine Rolle | Unter „Mehr“ → „Meine Rolle“ Mannschaft und Rolle prüfen. Zur zweiten Testmannschaft wechseln, dann „Rolle erneut prüfen“ antippen. Haupttrainer sehen die Einladungsfunktion. Spieler und Co-Trainer sehen weder diese Funktion noch die Kasse. |
+| Einmaliger Link | Nur für ein ausdrücklich freigegebenes Testszenario einen neuen Mannschaftslink anlegen. Rolle und Ablauf prüfen. Den angezeigten Link vor dem Verlassen deaktivieren. Den Dialog zuerst abbrechen, danach bestätigen. Bei einem erneuten Aufruf darf der Link keinen Beitritt ermöglichen. |
+| Bestehende Mitglieder | Ein weiterer Mannschaftslink ändert keine bestehende Rolle. Auch bei einem bestehenden Mitglied wird der Link durch Bestätigen verbraucht. Für einen Rollenwechsel keinen Einladungslink verwenden. |
 | Einladungen | Unter einer bisher unbenutzten, zugelassenen Testadresse eine Kontoeinladung öffnen, Passwort setzen und anmelden. Den Mannschaftslink separat öffnen, zuerst abbrechen und erneut öffnen. Prüfen, ob die richtige E-Mail-Adresse erscheint. Erst nach ausdrücklicher Bestätigung darf die Mannschaft ausgewählt werden. Anschließend den abgelaufenen Link prüfen. |
 | Passwort zurücksetzen | Nur am dafür vorgesehenen Testkonto den Rücksetzlink öffnen. Die angezeigte Adresse muss zu diesem Konto gehören, auch wenn ein anderes Konto angemeldet war. |
 | Startbildschirm und Verbindung | Auf iOS und Android installieren, neu starten, kurz offline gehen, eine Eingabe ohne Speichern testen und die Verbindung wiederherstellen. |

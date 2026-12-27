@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.11')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.12')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -43,7 +43,7 @@ const part=(from,to)=>{
 // Use the app's real link, password, sign-in, team invite and startup code with simulated dependencies.
 const script=new vm.Script([
   mock,part('function readPasswordLink','async function loadTeams'),
-  "async function loadTeams(id){calls.push(['teams']);window.selected=id;team={id}}",
+  "const roleNames=new Map([['player','Spieler']]);let role='player';async function loadTeams(id){calls.push(['teams']);window.selected=id;team={id,name:'Testelf'}}",
   part('const forgot=', 'const inbox='),
   source.slice(source.lastIndexOf('if(passwordLink){'))
 ].join('\n'));
@@ -161,4 +161,19 @@ test('same-tab link is handled and cannot silently replace an active invitation'
   a.ctx.window.hashchange();assert.equal(a.ctx.location.hash,'');
   await a.e.joinYes.onclick();
   assert.deepEqual(a.calls().slice(-2),[['accept_team_invite',code],['teams']]);
+});
+
+test('multiple conflicting invite parameters are removed without a join',async()=>{
+  for(const suffix of ['&invite='+code+'#team_invite='+code,'#team_invite='+code+'&team_invite='+code,'&invite='+code+'&invite='+code]){
+    const a=await open('?old=1'+suffix);
+    assert(!a.e.joinDialog.open);assert.match(a.e.status.textContent,/unvollständig/);
+    assert(!a.ctx.location.href.includes(code));assert.deepEqual(a.calls(),[['stored'],['teams']]);
+  }
+});
+test('offline join is not submitted and a retry shows the confirmed role after team reload',async()=>{
+  const a=await open('?old=1#team_invite='+code);
+  a.ctx.navigator.onLine=false;await a.e.joinYes.onclick();
+  assert.match(a.e.joinNote.textContent,/Offline/);assert.deepEqual(a.calls(),[['stored'],['teams']]);
+  a.ctx.navigator.onLine=true;await a.e.joinYes.onclick();
+  assert.match(a.e.status.textContent,/Testelf · Spieler/);assert.equal(a.calls().filter(c=>c[0]==='accept_team_invite').length,1);
 });

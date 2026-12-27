@@ -67,7 +67,11 @@ async function app(rows=fixtures()){
         if(table==='match_player_stats'){inserted=row;return this}
         if(table==='messages'&&!rows.reject)rows.messages.push({...row,id:'sent',created_at:new Date().toISOString()});
         if(table==='lineups'&&!rows.reject)rows.lineups.push({id:'new',...row});
-        if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites")return {select:()=>({single:()=>({data:{token:"00000000-0000-4000-8000-000000000123",expires_at:tomorrow}})})};return {data:null}},
+        if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites"){
+          const invite={...row,token:"00000000-0000-4000-8000-000000000123",expires_at:tomorrow,used_at:null,...rows.inviteResult};
+          (rows.team_invites??=[]).push(invite);
+          return {select:()=>({single:()=>({data:{...invite}})})};
+        }return {data:null}},
       then(resolve){
         if(inserted){
           if(rows.reject)return resolve({error:Error()});
@@ -1094,4 +1098,108 @@ test('switching while selecting an account or an image does not let old controls
   player.value='p1';member.value='account-id';const file=s.e.panel.children.find(n=>n.type==='file');
   await switchTeam(s,'b');await link.onclick();await file.onchange();
   assert.deepEqual(s.saved,[]);assert.equal(rows.players[0].account_id,'hidden-account');
+});
+
+function inviteControls(s){
+  const box=s.e.panel.children.at(-1);
+  return {choice:box.children[0].children[0],create:box.children[2],output:box.children.at(-1),box};
+}
+test('role card and management menu reflect all three roles, switching teams and rechecking promotions',async()=>{
+  const rows=member('player'),s=await app(rows);
+  await s.run("myRole.onclick()");
+  assert.match(s.e.panel.text,/Meine Rolle.*FC Test.*Spieler.*Teamchat/);
+  assert(!textButton(s.e.panel,'Mitglieder einladen'));
+  rows.team_members[0].role='coach';
+  await textButton(s.e.panel,'Rolle erneut prüfen').onclick();
+  assert.match(s.e.panel.text,/Co-Trainer.*Aufstellungen/);
+  assert.equal(s.e.teamRole.textContent,'Co-Trainer');
+  await switchTeam(s,'b');assert.match(s.e.panel.text,/SV Test.*Haupttrainer/);
+  await textButton(s.e.panel,'Mitglieder einladen').onclick();
+  assert.match(s.e.panel.text,/Einmaligen Link erstellen/);assert.deepEqual(s.saved,[]);
+});
+test('ownership transfer and unknown memberships fail closed on an already selected team',async()=>{
+  const rows=fixtures(),s=await app(rows);
+  rows.teams[0]={...rows.teams[0],owner_id:'other'};rows.team_members=member().team_members;
+  await visit(s,'members');
+  assert.equal(s.run('mode'),'dashboard');assert.equal(s.e.teamRole.textContent,'Spieler');
+  assert(s.run('menu.children[2].hidden'));assert.doesNotMatch(s.e.panel.text,/Schnellzugriff|Einmaligen Link/);
+  rows.team_members[0].role='unexpected';await visit(s,'myrole');
+  assert.match(s.e.panel.text,/Mannschaftszugriff/);
+  assert.equal(s.e.teamRole.textContent,'');assert.deepEqual(s.saved,[]);
+});
+test('restricted screens cannot be opened by players or coaches through a stale selection',async()=>{
+  for(const level of ['coach','player']){
+    const s=await app(member(level));
+    for(const page of s.run('Array.from(ownerOnly)')){
+      await visit(s,page);
+      assert.equal(s.run('mode'),'dashboard',level+' '+page);
+      assert(s.run("allNav.find(b=>b.cbMode==="+JSON.stringify(page)+").hidden"));
+    }
+    assert.deepEqual(s.saved,[]);
+  }
+});
+test('offline, changed account, unsupported role and transferred ownership prevent invitation inserts',async()=>{
+  const rows=fixtures(),s=await app(rows);await visit(s,'members');
+  const {choice,create,box}=inviteControls(s);
+  s.run('navigator.onLine=false');await create.onclick();assert.match(box.text,/Offline/);
+  s.run('navigator.onLine=true');choice.value='owner';await create.onclick();assert.match(box.text,/gültige Rolle/);
+  choice.value='player';rows.account='other';await create.onclick();assert.match(box.text,/nicht bestätigt/);
+  rows.account='u';rows.teams[0]={...rows.teams[0],owner_id:'other'};
+  await create.onclick();assert.match(box.text,/nicht bestätigt/);assert.deepEqual(s.saved,[]);
+});
+test('team change during invitation permission check discards the original action',async()=>{
+  const s=await app();await visit(s,'members');const {create}=inviteControls(s);
+  s.run('db.auth.getUser=()=>new Promise(resolve=>window.release=()=>resolve({data:{user:{id:"u"}}}))');
+  const first=create.onclick();
+  s.run('db.auth.getUser=async()=>({data:{user:{id:"u"}}})');
+  await switchTeam(s,'b');s.run('window.release()');await first;
+  assert.deepEqual(s.saved,[]);assert.match(s.e.panel.text,/SV Test/);assert.doesNotMatch(s.e.panel.text,/Link kopieren/);
+});
+test('server confirmation must match team, role, expiry, token and unused status',async()=>{
+  for(const inviteResult of [{team_id:'b'},{role:'coach'},{expires_at:'2001-01-01T00:00:00Z'},{token:'invalid'},{used_at:tomorrow}]){
+    const rows=fixtures();rows.inviteResult=inviteResult;
+    const s=await app(rows);await visit(s,'members');const {create,box,output}=inviteControls(s);
+    await create.onclick();assert.equal(output.children.length,0);
+    assert.match(box.text,/nicht bestätigt/);assert(!create.disabled);
+  }
+});
+test('only a confirmed action expires the exact new link and does not change existing members or other invitations',async()=>{
+  const rows=fixtures();rows.team_members=[{user_id:'other',team_id:'a',role:'player'}];
+  rows.team_invites=[{team_id:'a',role:'player',used_at:null,token:'other',expires_at:tomorrow}];
+  const s=await app(rows);await visit(s,'members');const {create,output,box}=inviteControls(s);
+  await create.onclick();const stop=textButton(output,'Diesen Link deaktivieren'),field=output.children[2];
+  s.run('confirm=()=>false');await stop.onclick();assert.equal(s.saved.length,1);
+  s.run('confirm=()=>true;navigator.onLine=false');await stop.onclick();assert.equal(s.saved.length,1);
+  s.run('navigator.onLine=true');await Promise.all([stop.onclick(),stop.onclick()]);
+  assert.equal(s.saved.length,2);assert.equal(output.children.length,0);assert.equal(field.value,'');
+  assert.match(box.text,/Link ist deaktiviert/);
+  assert.equal(rows.team_invites[0].expires_at,tomorrow);assert(Date.parse(rows.team_invites[1].expires_at)<Date.now());
+  assert.deepEqual(rows.team_members,[{user_id:'other',team_id:'a',role:'player'}]);
+});
+test('an already redeemed, superseded or foreign team link cannot be deactivated from a stale view',async()=>{
+  for(const reason of ['used','changed','switch','identity']){
+    const rows=fixtures(),s=await app(rows);await visit(s,'members');
+    const {create,output,box}=inviteControls(s);await create.onclick();
+    const stop=textButton(output,'Diesen Link deaktivieren');s.run('confirm=()=>true');
+    if(reason==='used')rows.team_invites[0].used_at=new Date().toISOString();
+    if(reason==='changed')rows.team_invites[0].expires_at=later;
+    if(reason==='switch')await switchTeam(s,'b');
+    if(reason==='identity')rows.account='other';
+    await stop.onclick();assert.equal(s.saved.length,1);
+    if(reason!=='switch')assert.match(box.text,/nicht bestätigt/);
+  }
+});
+test('a stale owner no longer sees the team deletion form in account settings',async()=>{
+  const rows=fixtures(),s=await app(rows);rows.teams[0]={...rows.teams[0],owner_id:'other'};
+  await visit(s,'accountprivacy');
+  assert.equal(s.e.teamRole.textContent,'');assert.match(s.e.panel.text,/Nur der Mannschaftsinhaber/);
+  assert.equal(descendants(s.e.panel).filter(n=>n.placeholder==='Exakter Mannschaftsname').length,0);
+  assert.deepEqual(s.saved,[]);
+});
+test('cancelling a second invitation retains the previous field without a second write',async()=>{
+  const s=await app();await visit(s,'members');
+  const {create,output}=inviteControls(s);await create.onclick();
+  const field=output.children[2];s.run('confirm=()=>false');await create.onclick();
+  assert.equal(s.saved.length,1);assert.equal(output.children[2],field);
+  assert(field.value.includes('#team_invite='));
 });
