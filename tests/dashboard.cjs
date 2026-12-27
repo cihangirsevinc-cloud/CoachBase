@@ -45,6 +45,11 @@ async function app(rows=fixtures()){
     return {
       range(l,h){lo=l;hi=h+1;return this},in(k,v){filters[k]=v;return this},
       upsert(row,options){
+        if(table==='attendance'){
+          assert.equal(options.onConflict,'event_id,player_id');
+          if(rows.reject)return {error:Error('rejected')};
+          saved.push([table,JSON.parse(JSON.stringify(row))]);return {data:null};
+        }
         assert.equal(table,'event_responses');assert.equal(options.onConflict,'event_id,user_id');
         return {select:()=>({single:()=>{
           if(rows.reject)return {error:Error('rejected')};
@@ -949,4 +954,144 @@ test('offline status replaces stale chat feedback and reconnect keeps input and 
   assert.match(s.e.panel.text,/Offline/);
   data.messages.push(chatRow(2));await s.run('navigator.onLine=true;foregroundMessages()');
   assert.match(s.e.panel.text,/1 ungelesen/);assert.equal(v.input.value,'Bleibt hier');assert.deepEqual(s.saved,[]);
+});
+
+const visit=(s,page)=>s.run('mode='+JSON.stringify(page)+';render()');
+const switchTeam=async(s,id)=>{s.e.teams.value=id;await s.e.teams.onchange()};
+function pauseRead(s,table,skip=0){
+  s.run(`{
+    const from=db.from;
+    let skip=${skip};
+    db.from=function(name){
+      const query=from(name);
+      if(name===${JSON.stringify(table)}&&skip--===0){
+        db.from=from;
+        const then=query.then.bind(query);
+        query.then=resolve=>then(data=>{window.resumeQuery=()=>resolve(data)});
+      }
+      return query;
+    };
+  }`);
+  return async()=>{
+    await new Promise(resolve=>setImmediate(resolve));
+    assert(s.run('typeof window.resumeQuery==="function"'));
+    return ()=>s.run('window.resumeQuery()');
+  };
+}
+test('failed startup does not look like an empty account and double retry recovers without a write',async()=>{
+  const rows=fixtures();delete rows.teams;
+  const s=await app(rows);
+  assert(s.e.nav.hidden);assert.match(s.e.panel.text,/Mannschaften konnten nicht geladen werden/);
+  assert.doesNotMatch(s.e.panel.text,/Mannschaft erstellen/);
+  rows.teams=fixtures().teams;const retry=textButton(s.e.panel,'Erneut versuchen');
+  await Promise.all([retry.onclick(),retry.onclick()]);
+  assert.equal(s.run('teamRequest'),2);assert(!s.e.nav.hidden);
+  assert.match(s.e.panel.text,/Lauftraining/);assert.deepEqual(s.saved,[]);
+});
+test('latest team list wins when loads finish in reverse order',async()=>{
+  const s=await app(),pending=pauseRead(s,'teams');
+  const first=s.run("loadTeams('a')"),resume=await pending();
+  await s.run("loadTeams('b')");resume();await first;
+  assert.equal(s.e.teams.value,'b');assert.equal(s.e.teamTitle.textContent,'SV Test');
+  assert(!s.e.teams.disabled);assert.doesNotMatch(s.e.panel.text,/Lauftraining/);
+  await switchTeam(s,'a');assert.match(s.e.panel.text,/Lauftraining/);
+});
+test('refresh failure preserves current team and offers a fresh team list',async()=>{
+  const rows=fixtures(),s=await app(rows),teams=rows.teams;
+  delete rows.teams;await assert.rejects(s.run("loadTeams('b')"));
+  assert(!s.e.teamReload.hidden);assert(!s.e.teams.disabled);assert.match(s.e.panel.text,/Lauftraining/);
+  rows.teams=teams;await s.e.teamReload.onclick();assert(s.e.teamReload.hidden);
+  assert.equal(s.e.teams.value,'b');assert.doesNotMatch(s.e.panel.text,/Lauftraining/);
+});
+test('lost role offers retry, hides management tools and recovers only after membership returns',async()=>{
+  const rows=member('coach'),s=await app(rows);
+  rows.team_members=[];await visit(s,'players');
+  assert.equal(s.e.teamRole.textContent,'');assert(s.run("allNav.find(b=>b.cbMode==='dragpitch').hidden"));
+  assert.doesNotMatch(s.e.panel.text,/Spieler hinzufügen|Archiv/);
+  rows.team_members=member().team_members;
+  await textButton(s.e.panel,'Erneut versuchen').onclick();assert.equal(s.e.teamRole.textContent,'Spieler');
+  assert.match(s.e.panel.text,/Kader/);assert.deepEqual(s.saved,[]);
+});
+test('slow attendance, statistics, team settings and cash data never appear after switching teams',async()=>{
+  for(const [page,table,skip] of [['attendance','attendance',0],['stats','attendance',0],['teamsettings','team_members',0],['cash_entries','cash_entries',1]]){
+    const rows=rosterData();rows.attendance=[];rows.team_members=[];
+    rows.cash_entries=[{team_id:'a',title:'Testbeitrag',kind:'income',amount:7,paid:false}];
+    const s=await app(rows),waiting=pauseRead(s,table,skip),first=visit(s,page),resume=await waiting();
+    await switchTeam(s,'b');const before=s.e.panel.text;resume();await first;
+    assert.equal(s.e.panel.text,before,page);assert.doesNotMatch(before,/Testbeitrag|Lina Weiß/);
+    assert.deepEqual(s.saved,[]);
+  }
+});
+test('returning to the same page does not duplicate statistics or account controls',async()=>{
+  for(const dest of ['stats','accountprivacy']){
+    const rows=rosterData();rows.attendance=[];
+    const s=await app(rows),waiting=pauseRead(s,'attendance'),old=visit(s,'stats'),resume=await waiting();
+    await visit(s,'dashboard');await visit(s,dest);
+    const before=s.e.panel.text;
+    assert.match(before,dest==='stats'?/Lina Weiß/:/Kontodaten/);
+    resume();await old;assert.equal(s.e.panel.text,before);
+  }
+});
+test('attendance shows nearest appointment, rolls back offline and rejected changes, saves once',async()=>{
+  const rows=rosterData();rows.attendance=[{team_id:'a',player_id:'p1',event_id:'training-id',status:'yes'}];
+  rows.events.reverse();const s=await app(rows);await visit(s,'attendance');
+  const event=findClass(s.e.panel,'attendance-event')[0],choice=findClass(s.e.panel,'attendance-answer')[0];
+  assert.equal(event.value,'training-id');assert.equal(choice.value,'yes');
+  s.run('navigator.onLine=false');choice.value='no';await choice.onchange();
+  assert.equal(choice.value,'yes');assert.match(s.e.panel.text,/Offline/);
+  s.run('navigator.onLine=true');rows.reject=true;choice.value='no';await choice.onchange();
+  assert.equal(choice.value,'yes');assert.match(s.e.panel.text,/nicht bestätigt/);assert.deepEqual(s.saved,[]);
+  rows.reject=false;choice.value='no';await Promise.all([choice.onchange(),choice.onchange()]);
+  assert(!event.disabled);assert.equal(choice.value,'no');assert.match(s.e.panel.text,/Gespeichert/);
+  assert.deepEqual(s.saved,[['attendance',{team_id:'a',event_id:'training-id',player_id:'p1',status:'no'}]]);
+  await switchTeam(s,'b');choice.value='yes';await choice.onchange();assert.equal(s.saved.length,1);
+});
+test('attendance distinguishes missing events from an empty active roster',async()=>{
+  const rows=fixtures();rows.players=[];rows.attendance=[];const s=await app(rows);
+  await visit(s,'attendance');assert.match(s.e.panel.text,/Kader ist leer.*Kader öffnen/);
+  rows.events=[];await visit(s,'attendance');assert.match(s.e.panel.text,/Termin an.*Kalender öffnen/);
+});
+test('payment actions require confirmation and are inert after a team change',async()=>{
+  const rows=fixtures();rows.cash_entries=[{id:'entry',team_id:'a',title:'Beitrag',paid:false,amount:7,kind:'income'}];
+  const s=await app(rows);await visit(s,'cash_entries');
+  const b=textButton(s.e.panel,'Beitrag – als bezahlt markieren');s.run('confirm=()=>false');await b.onclick();
+  assert.deepEqual(s.saved,[]);await switchTeam(s,'b');s.run('confirm=()=>true');await b.onclick();
+  assert.deepEqual(s.saved,[]);await switchTeam(s,'a');await textButton(s.e.panel,'Beitrag – als bezahlt markieren').onclick();
+  assert.deepEqual(s.saved,[['cash_entries',{paid:true}]]);
+});
+test('blocked old screens can be retried, exposing no raw backend error text',async()=>{
+  const rows=fixtures(),s=await app(rows);await visit(s,'attendance');
+  assert.match(s.e.panel.text,/Ansicht konnte nicht geladen werden/);assert.doesNotMatch(s.e.panel.text,/unavailable/);
+  rows.attendance=[];await textButton(s.e.panel,'Erneut versuchen').onclick();
+  assert.match(s.e.panel.text,/Anwesenheit.*Lauftraining/);assert.deepEqual(s.saved,[]);
+});
+test('attendance import does not write on cancellation or if the team changes before the review',async()=>{
+  const rows=rosterData();rows.attendance=[];rows.event_responses=[{event_id:'training-id',user_id:'hidden-account',status:'yes'}];
+  const s=await app(rows);await visit(s,'syncattendance');
+  const pick=s.e.panel.children[1].children[0],button=s.e.panel.children.at(-1);
+  pick.value='training-id';s.run('confirm=()=>false');await button.onclick();
+  assert.match(s.e.status.textContent,/Abgebrochen/);assert.deepEqual(s.saved,[]);
+  s.run('confirm=()=>true');
+  const wait=pauseRead(s,'event_responses'),attempt=button.onclick(),resume=await wait();
+  await switchTeam(s,'b');resume();await attempt;
+  assert.deepEqual(s.saved,[]);assert.equal(s.e.teamTitle.textContent,'SV Test');
+});
+test('lost membership clears unread counters and reminders without erasing a draft for the original account',async()=>{
+  const data=chatData(),s=await app(data);await chatOpen(s);compose(s,'Nur im Team A');
+  data.messages.push(chatRow(2));await s.run('foregroundMessages()');assert.equal(unread(s),1);
+  data.team_members=[];await visit(s,'events');assert(s.run('moreBadge.hidden && !signals'));
+  assert(s.e.chatNotice.hidden&&s.e.dueNotice.hidden);assert.match(s.e.panel.text,/Mannschaftszugriff/);
+  await switchTeam(s,'b');await chatOpen(s);assert.equal(compose(s).input.value,'');
+  data.team_members=member().team_members;await switchTeam(s,'a');
+  assert.equal(compose(s).input.value,'Nur im Team A');assert.deepEqual(s.saved,[]);
+});
+test('switching while selecting an account or an image does not let old controls save data',async()=>{
+  const rows=rosterData();rows.team_members=[{team_id:'a',id:'membership-id',role:'player',user_id:'account-id'}];
+  const s=await app(rows);await visit(s,'teamsettings');
+  const link=textButton(s.e.panel,'Konto verknüpfen'),labels=descendants(s.e.panel).filter(n=>n.textContent==='Kaderspieler'||n.textContent==='Spielerkonto (Benutzer-ID)');
+  const [player,member]=labels.map(label=>label.children[0]);
+  assert.equal(member.children[0].value,'account-id');
+  player.value='p1';member.value='account-id';const file=s.e.panel.children.find(n=>n.type==='file');
+  await switchTeam(s,'b');await link.onclick();await file.onchange();
+  assert.deepEqual(s.saved,[]);assert.equal(rows.players[0].account_id,'hidden-account');
 });

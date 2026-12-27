@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.17 · B3.10';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.18 · B3.11';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -306,6 +306,20 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 @media(max-width:370px){.chat-actions .planning-buttons{flex-wrap:wrap}.chat-actions .planning-buttons button{flex:1 1 80px}.planning-head h2{overflow-wrap:anywhere}}
 .inbox-event.preview span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #chatNotice{display:block;margin:12px 0;padding:12px;font-size:15px;background:#263f67;color:#dbeaff;border:1px solid #547bad}
+#panel .load-error{margin:0;padding:18px}
+#panel .load-error h2{font-size:20px}
+#panel .load-error p{color:var(--muted)}
+#panel .load-error button,#teamReload{margin:4px 0;min-height:46px}
+#panel .attendance-answer,#panel .attendance-event{min-height:46px;font-size:16px}
+#panel article [role=status]:empty{display:none}
+#teamTitle,.chat-by strong,.chat-link strong{overflow-wrap:anywhere;min-width:0}
+@media(max-width:370px){
+  .cb-summary>*{align-content:center;flex-direction:column;align-items:flex-start;gap:2px;padding:10px}
+  .cb-summary span{font-size:13px}
+  .chat-link{padding:11px 10px;gap:7px}
+  .chat-link span{font-size:13px}
+  .cb-brand{column-gap:5px}
+}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -330,6 +344,7 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
     <select id="teams" aria-label="Mannschaft auswählen"></select>
   </label>
 </section>
+<button id="teamReload" type="button" hidden>Mannschaften neu laden</button>
 <div id="dueNotice" hidden role="status"></div><button id="chatNotice" type="button" hidden></button>
 <dialog id="joinDialog" aria-labelledby="joinTitle">
   <h2 id="joinTitle">Mannschaft beitreten?</h2>
@@ -454,7 +469,7 @@ async function init(session){
     return;
   }
   try{await loadTeams()}catch{
-    msg('Mannschaften konnten nicht geladen werden. Prüfe die Verbindung und aktualisiere die App.');
+    msg('');
     if(!validTeamCode(pendingTeam))return;
   }
   if(bad)msg('Dieser Mannschaftslink ist unvollständig. Bitte fordere einen neuen Link an.');
@@ -480,12 +495,66 @@ function updateConnection(){
 window.addEventListener('online',updateConnection);
 window.addEventListener('offline',updateConnection);
 updateConnection();
-async function loadTeams(preferredId){msg('Mannschaften werden vom Server abgerufen …');const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);let rows;try{rows=check(await db.from('teams').select('*').order('name').abortSignal(controller.signal));}finally{clearTimeout(timer);}msg('');$('teams').replaceChildren();for(const r of rows){const o=el('option',r.name);o.value=r.id;$('teams').append(o)}team=rows.find(r=>r.id===(preferredId||team?.id))||rows[0];if(team)$('teams').value=team.id;$('teams').onchange=act(async()=>{
-  const select=$('teams'),next=rows.find(r=>String(r.id)===select.value);
-  if(!next)return;
+let teamRequest=0,viewRequest=0;
+// A request belongs to one visit. Switching A → B → A must also invalidate the first A.
+function activeView(){
+  const version=viewRequest,tid=team?.id,uid=user?.id,page=mode;
+  return ()=>version===viewRequest&&tid===team?.id&&uid===user?.id&&page===mode;
+}
+function retryView(title,action){
+  const panel=$('panel'),card=el('article',''),retry=squadButton('Erneut versuchen','',async()=>{
+    if(retry.disabled||!panel.contains(card))return;
+    retry.disabled=true;
+    try{await action()}catch{/* The failed request renders a fresh retry card. */}
+    finally{retry.disabled=false}
+  });
+  card.className='load-error';card.setAttribute('role','alert');
+  card.append(el('h2',title),el('p','Prüfe deine Internetverbindung und versuche es erneut.'),retry);
+  panel.replaceChildren(card);
+}
+async function loadTeams(preferredId){
+  const uid=user?.id,request=++teamRequest,select=$('teams');
+  const current=()=>!!uid&&uid===user?.id&&request===teamRequest;
+  if(!current())return;
+  $('teamReload').hidden=true;
+  if(!team)$('nav').hidden=true;
   select.disabled=true;
-  try{team=next;msg('');await render()}finally{select.disabled=false}
-});await render()}
+  msg('Mannschaften werden geladen …');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  let rows;
+  try{
+    rows=check(await db.from('teams').select('*').order('name').abortSignal(controller.signal));
+    if(!Array.isArray(rows))throw Error();
+  }catch(err){
+    if(!current())return;
+    msg('');
+    if(!team){
+      retryView('Mannschaften konnten nicht geladen werden',()=>loadTeams(preferredId));
+    }else{
+      select.disabled=false;
+      const again=$('teamReload');again.hidden=false;
+      again.onclick=act(async()=>{
+        if(!current())return;
+        try{await loadTeams(preferredId)}catch{msg('Mannschaften konnten nicht geladen werden.')}
+      });
+    }
+    throw err;
+  }finally{clearTimeout(timer)}
+  if(!current())return;
+  msg('');$('nav').hidden=false;select.disabled=false;
+  select.replaceChildren();
+  for(const r of rows){const o=el('option',r.name);o.value=r.id;select.append(o)}
+  team=rows.find(r=>r.id===(preferredId||team?.id))||rows[0];
+  if(team)select.value=team.id;
+  const choose=async()=>{
+    if(select.onchange!==choose||uid!==user?.id||select.disabled)return;
+    const next=rows.find(r=>String(r.id)===select.value);
+    if(!next||next.id===team?.id)return;
+    team=next;$('teamReload').hidden=true;msg('');await render();
+  };
+  select.onchange=choose;
+  await render();
+}
 function openTeamDialog(){
   $('createError').textContent='';
   $('teamDialog').showModal();
@@ -514,12 +583,12 @@ for(const [k,c] of Object.entries(configs)){const b=el('button',c[0]);b.cbMode=k
 async function render(){const p=$('panel');p.replaceChildren();if(!team){const first=el('button','Mannschaft erstellen');first.onclick=openTeamDialog;p.append(el('h2','Meine Mannschaft'),el('p','Erstelle deine erste Mannschaft oder öffne den Einladungslink deines Trainerteams.'),first);return}if(mode==='players')return showSquad(p,team.id,user.id);
 if(mode==='events')return showAgenda(p);
 if(mode==='training_plans')return showTraining(p);
-const [title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
-const rows=check(await query.limit(100));if(active!==team?.id||table!==mode)return;
+const valid=activeView(),[title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
+const rows=check(await query.limit(100));if(!valid())return;
 for(const r of rows){const a=el('article','');for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString('de-DE');if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(el('p',label+': '+(v??'')))}
 if(['fine_catalog','cash_entries'].includes(table))addContentActions(a,r,table,active);
 p.append(a)}
-if(!canEdit(table))return;const f=document.createElement('form'),inputs={};for(const [k,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select')for(const v of opts){const o=el('option',cbFieldLabel(k,v));o.value=v;i.append(o)}else if(type!=='textarea')i.type=type||'text';i.required=['name','title','body','starts_at','amount'].includes(k);if(k==='amount'){i.min='0.01';i.step='0.01'}l.append(i);f.append(l);inputs[k]=i}const b=el('button','Speichern');b.type='submit';f.append(b);const submit=act(async()=>{if(b.disabled||!f.isConnected||team?.id!==active||mode!==table)return;b.disabled=true;try{const data={team_id:active};for(const [k,i] of Object.entries(inputs)){let v=i.value.trim();if(k==='amount')v=Number(v);if(k==='paid')v=v==='true';if(k==='starts_at')v=new Date(v).toISOString();if(k==='exercises')v=v.split('\n').filter(Boolean);if(k==='positions')v=Object.fromEntries(v.split('\n').filter(Boolean).map((x,j)=>[j,x]));data[k]=v}check(await db.from(table).insert(data));msg('Gespeichert');await render()}finally{b.disabled=false}});f.onsubmit=e=>{e.preventDefault();submit()};p.append(f)}
+if(!canEdit(table))return;const f=document.createElement('form'),inputs={};for(const [k,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select')for(const v of opts){const o=el('option',cbFieldLabel(k,v));o.value=v;i.append(o)}else if(type!=='textarea')i.type=type||'text';i.required=['name','title','body','starts_at','amount'].includes(k);if(k==='amount'){i.min='0.01';i.step='0.01'}l.append(i);f.append(l);inputs[k]=i}const b=el('button','Speichern');b.type='submit';f.append(b);const submit=act(async()=>{if(b.disabled||!f.isConnected||!valid())return;b.disabled=true;try{const data={team_id:active};for(const [k,i] of Object.entries(inputs)){let v=i.value.trim();if(k==='amount')v=Number(v);if(k==='paid')v=v==='true';if(k==='starts_at')v=new Date(v).toISOString();if(k==='exercises')v=v.split('\n').filter(Boolean);if(k==='positions')v=Object.fromEntries(v.split('\n').filter(Boolean).map((x,j)=>[j,x]));data[k]=v}check(await db.from(table).insert(data));msg('Gespeichert');await render()}finally{b.disabled=false}});f.onsubmit=e=>{e.preventDefault();submit()};p.append(f)}
 
 configs.fine_catalog=['Strafenkatalog',[['title','Verstoß'],['amount','Betrag','number']]];
 configs.cash_entries=['Mannschaftskasse',[['title','Beschreibung / Spieler'],['amount','Betrag','number'],['kind','Art','select',['income','expense','fine']],['paid','Bezahlt','select',['true','false']]]];
@@ -1546,14 +1615,89 @@ async function showDashboard(p,id){
   await fillReplyViews(views,p,id,user.id,'dashboard');
 }
 
+async function attendanceScreen(panel,get,tid,current){
+  const title=el('h2','Anwesenheit');
+  panel.replaceChildren(title,el('p','Termine und Kader werden geladen …'));
+  const [players,events,records]=await Promise.all([get('players'),get('events'),get('attendance')]);
+  if(!current())return;
+  const active=players.filter(p=>!p.archived);
+  if(!events.length||!active.length){
+    panel.replaceChildren(title,el('p',!events.length?'Lege zuerst einen Termin an.':'Der aktive Kader ist leer.'),
+      squadButton(!events.length?'Kalender öffnen':'Kader öffnen','',homeJump(!events.length?'events':'players')));
+    return;
+  }
+  const selector=el('select',''),list=el('div',''),label=el('label','Termin');
+  const now=Date.now(),future=e=>Date.parse(e.starts_at)>=now;
+  events.sort((a,b)=>future(a)!==future(b)?(future(a)?-1:1):
+    (future(a)?1:-1)*(Date.parse(a.starts_at)-Date.parse(b.starts_at)));
+  for(const event of events){
+    const o=el('option',event.title+' · '+new Date(event.starts_at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+' Uhr');
+    o.value=event.id;selector.append(o);
+  }
+  selector.value=events[0].id;selector.className='attendance-event';label.append(selector);
+  panel.replaceChildren(title,label,list);
+  let saving=0;
+  const draw=()=>{
+    list.replaceChildren();
+    const eid=selector.value;
+    for(const player of active){
+      const card=el('article',''),choice=el('select',''),feedback=el('p',''),name=el('label',player.name);
+      choice.className='attendance-answer';feedback.setAttribute('role','status');
+      for(const [value,text] of [['unknown','Offen'],['yes','Zusage'],['no','Absage']]){
+        const option=el('option',text);option.value=value;choice.append(option);
+      }
+      const previous=records.find(r=>r.event_id===eid&&r.player_id===player.id);
+      let confirmed=previous?.status||'unknown';
+      choice.value=confirmed;
+      const valid=()=>current()&&selector.value===eid&&list.contains(card);
+      choice.onchange=async()=>{
+        if(!valid()||choice.disabled||choice.value===confirmed)return;
+        const data={team_id:tid,event_id:eid,player_id:player.id,status:choice.value};
+        if(navigator.onLine===false){
+          choice.value=confirmed;feedback.textContent='Offline. Die Änderung wurde nicht gesendet.';return;
+        }
+        saving++;selector.disabled=choice.disabled=true;feedback.textContent='Wird gespeichert …';
+        try{
+          check(await db.from('attendance').upsert(data,{onConflict:'event_id,player_id'}));
+          if(!valid())return;
+          const old=records.find(r=>r.event_id===eid&&r.player_id===player.id);
+          if(old)old.status=data.status;else records.push(data);
+          confirmed=data.status;feedback.textContent='Gespeichert';
+        }catch{
+          if(valid()){
+            choice.value=confirmed;
+            feedback.textContent='Speichern nicht bestätigt. Bitte lade die Anwesenheit erneut.';
+          }
+        }finally{
+          if(valid()){
+            choice.disabled=false;
+            selector.disabled=--saving>0;
+          }
+        }
+      };
+      name.append(choice);card.append(name,feedback);list.append(card);
+    }
+  };
+  selector.onchange=draw;draw();
+}
+
 const originalRender=render;
 render=async function(){
  if(!team||!['dashboard','attendance','cash_entries'].includes(mode))return originalRender();
  const p=$('panel'),id=team.id,m=mode;p.replaceChildren();
  const get=async t=>check(await db.from(t).select('*').eq('team_id',id));
  if(m==='dashboard')return showDashboard(p,id);
- if(m==='attendance'){p.append(el('h2','Anwesenheit'));const [players,events,records]=await Promise.all([get('players'),get('events'),get('attendance')]);const s=document.createElement('select'),list=el('div','');for(const e of events){const o=el('option',e.title+' · '+new Date(e.starts_at).toLocaleDateString());o.value=e.id;s.append(o)}p.append(s,list);const draw=()=>{list.replaceChildren();if(!s.value){list.append(el('p','Zuerst einen Termin erstellen.'));return}for(const player of players.filter(p=>!p.archived)){const a=el('article',player.name),v=document.createElement('select');for(const [k,label] of [['unknown','Offen'],['yes','Zusage'],['no','Absage']]){const o=el('option',label);o.value=k;v.append(o)}v.value=records.find(r=>r.event_id===s.value&&r.player_id===player.id)?.status||'unknown';v.onchange=act(async()=>{const data={team_id:id,event_id:s.value,player_id:player.id,status:v.value};check(await db.from('attendance').upsert(data,{onConflict:'event_id,player_id'}));const old=records.find(r=>r.event_id===data.event_id&&r.player_id===data.player_id);if(old)old.status=data.status;else records.push(data);msg('Gespeichert')});a.append(v);list.append(a)}};s.onchange=draw;draw();return}
- await originalRender();const rows=await get('cash_entries');const sum=rows.reduce((a,r)=>a+(r.paid?(r.kind==='expense'?-1:1)*Number(r.amount):0),0);p.prepend(el('article','Kontostand: '+sum.toFixed(2)+' € · Offen: '+rows.filter(r=>!r.paid&&r.kind==='fine').reduce((a,r)=>a+Number(r.amount),0).toFixed(2)+' €'));for(const r of rows.filter(r=>!r.paid)){const b=el('button',r.title+' – als bezahlt markieren');b.onclick=act(async()=>{check(await db.from('cash_entries').update({paid:true}).eq('id',r.id).eq('team_id',id));await render()});p.append(b)}if(team?.id!==id||mode!=='cash_entries')return;const uid=user.id;for(const r of rows.filter(r=>r.paid&&!r.reversal_of)){if(rows.some(x=>x.reversal_of===r.id)){p.append(el('p',r.title+' – storniert'));continue}const b=el('button',r.title+' – stornieren');b.className='cb-content-delete';b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id||mode!=='cash_entries'||b.disabled)return;const reason=prompt('Grund für die Stornierung (max. 300 Zeichen):');if(reason===null)return;if(!reason.trim()||reason.trim().length>300)throw Error('Bitte einen gültigen Stornogrund eingeben.');if(!confirm('Buchung „'+r.title+'“ über '+Number(r.amount).toFixed(2)+' € stornieren? Das Original bleibt erhalten.'))return;b.disabled=true;try{check(await db.rpc('coachbase_reverse_cash',{target:r.id,reason:reason.trim()}));if(user?.id===uid&&team?.id===id&&mode==='cash_entries'){await render();msg('Buchung storniert.')}}finally{b.disabled=false}});p.append(b)}
+ const valid=activeView();
+ if(m==='attendance')return attendanceScreen(p,get,id,valid);
+ await originalRender();if(!valid())return;
+ const rows=await get('cash_entries');if(!valid())return;
+ const sum=rows.reduce((a,r)=>a+(r.paid?(r.kind==='expense'?-1:1)*Number(r.amount):0),0);p.prepend(el('article','Kontostand: '+sum.toFixed(2)+' € · Offen: '+rows.filter(r=>!r.paid&&r.kind==='fine').reduce((a,r)=>a+Number(r.amount),0).toFixed(2)+' €'));for(const r of rows.filter(r=>!r.paid)){const b=el('button',r.title+' – als bezahlt markieren');b.onclick=act(async()=>{if(!valid()||!p.contains(b))return;
+ if(navigator.onLine===false){msg('Offline. Die Buchung bleibt unverändert.');return}
+ if(!confirm('„'+r.title+'“ als bezahlt markieren?'))return;
+ const changed=check(await db.from('cash_entries').update({paid:true}).eq('id',r.id).eq('team_id',id).eq('paid',false).select('id'));
+ if(!valid())return;
+ if(changed?.[0]?.id!==r.id){msg('Buchung nicht bestätigt. Bitte aktualisiere die Kasse.');return}
+ await render()});p.append(b)}if(team?.id!==id||mode!=='cash_entries')return;const uid=user.id;for(const r of rows.filter(r=>r.paid&&!r.reversal_of)){if(rows.some(x=>x.reversal_of===r.id)){p.append(el('p',r.title+' – storniert'));continue}const b=el('button',r.title+' – stornieren');b.className='cb-content-delete';b.onclick=act(async()=>{if(!valid()||!p.contains(b)||b.disabled)return;const reason=prompt('Grund für die Stornierung (max. 300 Zeichen):');if(reason===null)return;if(!reason.trim()||reason.trim().length>300)throw Error('Bitte einen gültigen Stornogrund eingeben.');if(!confirm('Buchung „'+r.title+'“ über '+Number(r.amount).toFixed(2)+' € stornieren? Das Original bleibt erhalten.'))return;b.disabled=true;try{check(await db.rpc('coachbase_reverse_cash',{target:r.id,reason:reason.trim()}));if(user?.id===uid&&team?.id===id&&mode==='cash_entries'){await render();msg('Buchung storniert.')}}finally{b.disabled=false}});p.append(b)}
 };
 for(const [k,t] of [['dashboard','Übersicht'],['pitch','Taktiktafel'],['attendance','Anwesenheit'],['fine_catalog','Strafenkatalog'],['cash_entries','Kasse']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 mode='dashboard';
@@ -1625,7 +1769,7 @@ render=async function(){
  if(id!==team?.id||m!==mode)return;
  if(['cash_entries','fine_catalog','attendance','stats','members'].includes(m)&&role!=='owner'){p.replaceChildren(el('p','Nur der Haupttrainer hat Zugriff.'));return}
  if(m==='members'){showInviteForm(p,id);return}
- if(m==='stats'){p.replaceChildren(el('h2','Trainingsbeteiligung'));const [ps,es,as]=await Promise.all(['players','events','attendance'].map(async t=>check(await db.from(t).select('*').eq('team_id',id))));const ids=new Set(es.filter(e=>e.kind==='training'&&new Date(e.starts_at)<=new Date()).map(e=>e.id));for(const player of ps.filter(p=>!p.archived)){const a=as.filter(r=>r.player_id===player.id&&ids.has(r.event_id)&&r.status!=='unknown');p.append(el('article',player.name+' · '+(a.length?Math.round(100*a.filter(r=>r.status==='yes').length/a.length)+' % Zusagen':'Keine Rückmeldungen')+' · '+a.length+' erfasste Termine'))}return}
+ if(m==='stats'){p.replaceChildren(el('h2','Trainingsbeteiligung'));const valid=activeView();const [ps,es,as]=await Promise.all(['players','events','attendance'].map(async t=>check(await db.from(t).select('*').eq('team_id',id))));if(!valid())return;if(!ps.some(p=>!p.archived))p.append(el('p','Der aktive Kader ist leer.'));const ids=new Set(es.filter(e=>e.kind==='training'&&new Date(e.starts_at)<=new Date()).map(e=>e.id));for(const player of ps.filter(p=>!p.archived)){const a=as.filter(r=>r.player_id===player.id&&ids.has(r.event_id)&&r.status!=='unknown');p.append(el('article',player.name+' · '+(a.length?Math.round(100*a.filter(r=>r.status==='yes').length/a.length)+' % Zusagen':'Keine Rückmeldungen')+' · '+a.length+' erfasste Termine'))}return}
  return v2render();
 };
 for(const [k,t] of [['members','👥 Einladen'],['stats','📊 Statistik']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
@@ -1633,7 +1777,7 @@ for(const [k,t] of [['members','👥 Einladen'],['stats','📊 Statistik']]){con
 
 const v3render=render;
 render=async function(){
- if(mode!=='responses'){await v3render();if(mode==='stats')for(const a of $('panel').querySelectorAll('article')){const match=a.textContent.match(/(\d+) %/);if(match){const bar=document.createElement('progress');bar.max=100;bar.value=Number(match[1]);a.append(bar)}}return}
+ if(mode!=='responses'){const stillHere=activeView();await v3render();if(!stillHere())return;if(mode==='stats')for(const a of $('panel').querySelectorAll('article')){const match=a.textContent.match(/(\d+) %/);if(match){const bar=document.createElement('progress');bar.max=100;bar.value=Number(match[1]);a.append(bar)}}return}
  return showResponses();
 };
 const rb=el('button','✓ Rückmeldungen');rb.onclick=act(async()=>{mode='responses';await render()});$('nav').append(rb);
@@ -1643,7 +1787,7 @@ const nav=$('nav');const overview=[...nav.children].find(b=>b.textContent==='Üb
 configs.matches=['Spieltage',[['opponent','Gegner'],['starts_at','Anstoß','datetime-local'],['goals_for','Eigene Tore','number'],['goals_against','Gegentore','number']]];
 configs.exercise_library=['Übungsbibliothek',[['title','Übung'],['description','Beschreibung','textarea'],['duration','Dauer in Minuten','number']]];
 const v4render=render;
-render=async function(){if(team&&mode==='exercise_library'){const p=$('panel'),id=team.id,m=mode;p.replaceChildren(el('h2',configs[m][0]));const rows=check(await db.from(m).select('*').eq('team_id',id));if(team?.id!==id||mode!==m)return;for(const r of rows){const card=el('article',r.title+' · '+r.duration+' Min. · '+r.description);p.append(card);addContentActions(card,r,m,id);}const member=team.owner_id===user.id?'owner':check(await db.from('team_members').select('role').eq('team_id',id).eq('user_id',user.id).maybeSingle())?.role;if(!['owner','coach'].includes(member))return;const form=document.createElement('form'),fields={};for(const [k,label,type] of configs[m][1]){const l=el('label',label),i=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.required=!k.startsWith('goals_');if(type==='number'){i.min=k==='duration'?1:0;i.step=1}l.append(i);form.append(l);fields[k]=i}const b=el('button','Speichern');b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();act(async()=>{const data={team_id:id};for(const [k,i] of Object.entries(fields))data[k]=i.type==='number'?(i.value===''?null:Number(i.value)):i.type==='datetime-local'?new Date(i.value).toISOString():i.value.trim();if(m==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error('Bitte beide Ergebnisse eingeben oder beide leer lassen.');check(await db.from(m).insert(data));await render()})()};p.append(form);return}await v4render()};
+render=async function(){if(team&&mode==='exercise_library'){const valid=activeView(),p=$('panel'),id=team.id,m=mode;p.replaceChildren(el('h2',configs[m][0]));const rows=check(await db.from(m).select('*').eq('team_id',id));if(!valid())return;for(const r of rows){const card=el('article',r.title+' · '+r.duration+' Min. · '+r.description);p.append(card);addContentActions(card,r,m,id);}const member=team.owner_id===user.id?'owner':check(await db.from('team_members').select('role').eq('team_id',id).eq('user_id',user.id).maybeSingle())?.role;if(!valid()||!['owner','coach'].includes(member))return;const form=document.createElement('form'),fields={};for(const [k,label,type] of configs[m][1]){const l=el('label',label),i=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.required=!k.startsWith('goals_');if(type==='number'){i.min=k==='duration'?1:0;i.step=1}l.append(i);form.append(l);fields[k]=i}const b=el('button','Speichern');b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();act(async()=>{if(!valid()||b.disabled||!p.contains(form))return;const data={team_id:id};for(const [k,i] of Object.entries(fields))data[k]=i.type==='number'?(i.value===''?null:Number(i.value)):i.type==='datetime-local'?new Date(i.value).toISOString():i.value.trim();if(m==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error('Bitte beide Ergebnisse eingeben oder beide leer lassen.');b.disabled=true;try{check(await db.from(m).insert(data));if(valid())await render()}finally{b.disabled=false}})()};p.append(form);return}await v4render()};
 for(const [k,t] of [['matches','⚽ Spieltage'],['exercise_library','📋 Übungen']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 
 
@@ -2091,12 +2235,35 @@ if(!['teamsettings','autofines','syncattendance'].includes(m))return v6render();
 p.replaceChildren(el('h2',{'teamsettings':'Mannschaftswappen & Konten','autofines':'Strafen zuordnen','syncattendance':'Rückmeldungen übernehmen'}[m]));
 if(team.owner_id!==user.id){p.append(el('p','Nur Haupttrainer.'));return}
 const get=async t=>check(await db.from(t).select('*').eq('team_id',id));
-const players=(await get('players')).filter(a=>!a.archived);
+const valid=activeView();
+const players=(await get('players')).filter(a=>!a.archived);if(!valid())return;
 const select=(rows,label)=>{const l=el('label',label),s=document.createElement('select');for(const r of rows){const o=el('option',r.name||r.title||r.user_id);o.value=r.id||r.user_id;s.append(o)}l.append(s);p.append(l);return s};
-if(m==='teamsettings'){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=act(async()=>{if(!i.files[0])return;if(i.files[0].size>15000000)throw Error('Bild zu groß (max. 15 MB)');const bmp=await createImageBitmap(i.files[0]);const c=document.createElement('canvas');c.width=c.height=192;const scale=Math.min(192/bmp.width,192/bmp.height);c.getContext('2d').drawImage(bmp,(192-bmp.width*scale)/2,(192-bmp.height*scale)/2,bmp.width*scale,bmp.height*scale);const crest=c.toDataURL('image/png');check(await db.from('teams').update({crest}).eq('id',id));team.crest=crest;msg('Wappen gespeichert');await render()});p.append(i);if(team.crest){const img=document.createElement('img');img.src=team.crest;img.width=96;p.append(img)}const members=await get('team_members');const a=select(players,'Kaderspieler'),b=select(members.filter(x=>x.role==='player'),'Spielerkonto (Benutzer-ID)');const save=el('button','Konto verknüpfen');save.onclick=act(async()=>{if(!a.value||!b.value)throw Error('Spieler und Konto auswählen');check(await db.from('players').update({account_id:b.value}).eq('team_id',id).eq('id',a.value));msg('Verknüpft')});p.append(save);return}
-const events=await get('events'),e=select(events,'Termin');
-if(m==='syncattendance'){const b=el('button','Rückmeldungen übernehmen');b.onclick=act(async()=>{if(!e.value)return;const rs=check(await db.from('event_responses').select('*').eq('event_id',e.value));const data=players.flatMap(a=>{const r=rs.find(x=>x.user_id===a.account_id);return r?[{team_id:id,event_id:e.value,player_id:a.id,status:r.status}]:[]});if(data.length&&confirm(data.length+' Rückmeldungen übernehmen und bisherige Zusagen/Absagen dieser Spieler ersetzen?'))check(await db.from('attendance').upsert(data,{onConflict:'event_id,player_id'}));msg(data.length? 'Übernahme abgeschlossen oder abgebrochen':'Keine verknüpften Rückmeldungen')});p.append(b);return}
-const fines=await get('fine_catalog'),a=select(players,'Spieler'),f=select(fines,'Verstoß');const b=el('button','Strafe automatisch in Kasse buchen');b.onclick=act(async()=>{const fine=fines.find(x=>x.id===f.value),player=players.find(x=>x.id===a.value);if(!fine||!player||!e.value)throw Error('Termin, Spieler und Verstoß auswählen');if(!confirm(player.name+': '+fine.title+' – '+fine.amount+' € buchen?'))return;check(await db.from('cash_entries').upsert({team_id:id,player_id:player.id,source_event_id:e.value,source_fine_id:fine.id,title:player.name+' – '+fine.title,amount:fine.amount,kind:'fine',paid:false},{onConflict:'team_id,player_id,source_event_id,source_fine_id',ignoreDuplicates:true}));msg('Strafe gebucht oder bereits vorhanden')});p.append(b,el('p','Keine automatische Bestrafung von Absagen. Trainer bestätigt jeden Verstoß.'));
+if(m==='teamsettings'){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=act(async()=>{if(!valid()||!i.files[0])return;if(i.files[0].size>15000000)throw Error('Bild zu groß (max. 15 MB)');const bmp=await createImageBitmap(i.files[0]);const c=document.createElement('canvas');c.width=c.height=192;const scale=Math.min(192/bmp.width,192/bmp.height);c.getContext('2d').drawImage(bmp,(192-bmp.width*scale)/2,(192-bmp.height*scale)/2,bmp.width*scale,bmp.height*scale);const crest=c.toDataURL('image/png');if(!valid())return;const changed=check(await db.from('teams').update({crest}).eq('id',id).select('id'));if(!valid())return;if(changed?.[0]?.id!==id)throw Error('Wappen nicht bestätigt.');team.crest=crest;msg('Wappen gespeichert');await render()});p.append(i);if(team.crest){const img=document.createElement('img');img.src=team.crest;img.width=96;p.append(img)}const members=await get('team_members');if(!valid())return;const a=select(players,'Kaderspieler'),b=select(members.filter(x=>x.role==='player').map(x=>({user_id:x.user_id})),'Spielerkonto (Benutzer-ID)');const save=el('button','Konto verknüpfen');save.onclick=act(async()=>{if(!valid())return;if(!a.value||!b.value)throw Error('Spieler und Konto auswählen');const pid=a.value;const changed=check(await db.from('players').update({account_id:b.value}).eq('team_id',id).eq('id',pid).select('id'));if(!valid())return;if(changed?.[0]?.id!==pid)throw Error('Verknüpfung nicht bestätigt.');msg('Verknüpft')});p.append(save);return}
+const events=await get('events');if(!valid())return;
+const e=select(events,'Termin');
+if(m==='syncattendance'){
+  const b=squadButton('Rückmeldungen übernehmen','',act(async()=>{
+    const eid=e.value;if(!valid()||!eid)return;
+    e.disabled=b.disabled=true;
+    try{
+      const rs=check(await db.from('event_responses').select('*').eq('event_id',eid));
+      if(!valid()||e.value!==eid)return;
+      const data=players.flatMap(a=>{
+        const r=a.account_id&&rs.find(x=>x.user_id===a.account_id);
+        return r?[{team_id:id,event_id:eid,player_id:a.id,status:r.status}]:[];
+      });
+      if(!data.length){msg('Keine verknüpften Rückmeldungen');return}
+      if(!confirm(data.length+' Rückmeldungen übernehmen und die bisherigen Angaben dieser Spieler ersetzen?')){
+        msg('Abgebrochen. Die Anwesenheit bleibt unverändert.');return;
+      }
+      check(await db.from('attendance').upsert(data,{onConflict:'event_id,player_id'}));
+      if(valid())msg('Rückmeldungen übernommen.');
+    }finally{e.disabled=b.disabled=false}
+  }));
+  p.append(b);return;
+}
+const fines=await get('fine_catalog');if(!valid())return;
+const a=select(players,'Spieler'),f=select(fines,'Verstoß');const b=el('button','Strafe automatisch in Kasse buchen');b.onclick=act(async()=>{if(!valid())return;const fine=fines.find(x=>x.id===f.value),player=players.find(x=>x.id===a.value);if(!fine||!player||!e.value)throw Error('Termin, Spieler und Verstoß auswählen');if(!confirm(player.name+': '+fine.title+' – '+fine.amount+' € buchen?'))return;check(await db.from('cash_entries').upsert({team_id:id,player_id:player.id,source_event_id:e.value,source_fine_id:fine.id,title:player.name+' – '+fine.title,amount:fine.amount,kind:'fine',paid:false},{onConflict:'team_id,player_id,source_event_id,source_fine_id',ignoreDuplicates:true}));msg('Strafe gebucht oder bereits vorhanden')});p.append(b,el('p','Keine automatische Bestrafung von Absagen. Trainer bestätigt jeden Verstoß.'));
 };
 for(const [k,t] of [['teamsettings','🛡 Team'],['autofines','€ Strafen'],['syncattendance','✓ Abgleich']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
@@ -2243,7 +2410,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.17';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
+const version='0.9.18';let checkingUpdate=false;const checkUpdate=async()=>{if(checkingUpdate||document.hidden)return;checkingUpdate=true;try{const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(typeof data.version!=='string'||!/^\d+\.\d+(\.\d+)?$/.test(data.version)||data.version===version)return;const parts=v=>v.split('.').map(Number);const a=parts(data.version),b=parts(version);let newer=false;for(let j=0;j<3;j++){if((a[j]||0)!==(b[j]||0)){newer=(a[j]||0)>(b[j]||0);break}}if(!newer)return;if(!document.getElementById('updateNotice')){const btn=el('button','Neue Version '+data.version+' verfügbar – aktualisieren');btn.id='updateNotice';btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href)};document.querySelector('.cb-brand').append(btn)}}catch{}finally{checkingUpdate=false}};document.addEventListener('visibilitychange',checkUpdate);window.addEventListener('pageshow',checkUpdate);setInterval(checkUpdate,60000);checkUpdate();
 
 
 const prefKey=()=> 'coachbase-notices-'+user?.id;
@@ -2429,12 +2596,15 @@ async function foregroundMessages(){
     paintSignals(s);
   }catch{if(current()){s.failed=true;paintSignals(s)}}
 }
-function prepareSignals(){
-  if(signalCurrent(signals)){signals.paint=null;return}
+function resetSignals(){
   signals=null;
   $('chatNotice').hidden=true;
   $('dueNotice').hidden=true;$('dueNotice').replaceChildren();
   chatMenu.textContent='Teamchat';moreBadge.hidden=true;moreBadge.textContent='';more.setAttribute('aria-label','Mehr');
+}
+function prepareSignals(){
+  if(signalCurrent(signals)){signals.paint=null;return}
+  resetSignals();
   if(!team||!user)return;
   const tid=team.id,uid=user.id;
   signals={tid,uid,key:'cb-read-v1:'+uid+':'+tid,request:0,count:null,reminderRequest:0};
@@ -2625,14 +2795,14 @@ async function showChat(panel){
 
 
 
-const v93render=render;render=async function(){await v93render();if(mode!=='accountprivacy'||!user)return;const p=$('panel'),uid=user.id;const b=el('button','Kontolöschung vorbereiten');b.onclick=act(async()=>{const owned=check(await db.from('teams').select('id,name').eq('owner_id',uid));if(user?.id!==uid||mode!=='accountprivacy')return;const a=el('article','');a.append(el('h3','Prüfung vor Kontolöschung'),el('p',owned.length?'Du besitzt '+owned.length+' Mannschaft(en). Vor einer Kontolöschung muss die Verantwortung sicher übertragen werden.':'Keine eigenen Mannschaften gefunden. Eine serverseitige Löschprüfung ist trotzdem erforderlich.'),el('p','Es wurden keine Daten gelöscht. Exportiere deine Daten vor einer späteren Löschung.'));p.append(a);b.disabled=true});p.append(b)};
+const v93render=render;render=async function(){const stillHere=activeView();await v93render();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const p=$('panel'),uid=user.id;const b=el('button','Kontolöschung vorbereiten');b.onclick=act(async()=>{const owned=check(await db.from('teams').select('id,name').eq('owner_id',uid));if(user?.id!==uid||mode!=='accountprivacy')return;const a=el('article','');a.append(el('h3','Prüfung vor Kontolöschung'),el('p',owned.length?'Du besitzt '+owned.length+' Mannschaft(en). Vor einer Kontolöschung muss die Verantwortung sicher übertragen werden.':'Keine eigenen Mannschaften gefunden. Eine serverseitige Löschprüfung ist trotzdem erforderlich.'),el('p','Es wurden keine Daten gelöscht. Exportiere deine Daten vor einer späteren Löschung.'));p.append(a);b.disabled=true});p.append(b)};
 
 
 const calendarButton=el('button','📅 Kalender-Erinnerungen');calendarButton.onclick=act(async()=>{mode='calendarExport';await render()});
-const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2','Kalender-Erinnerungen'),el('p','Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener CoachBase-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.'));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(team?.id!==id||user?.id!==uid||mode!=='calendarExport')return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');a.append(el('strong',e.title),el('p',new Date(e.starts_at).toLocaleString('de-DE')),el('p',prefs[e.kind]?'Erinnerung: '+minutes+' Minuten vorher':'Erinnerung ausgeschaltet'));const b=el('button','Kalenderdatei öffnen / speichern');b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoachBase//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@coachbase','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(e.title),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY','DESCRIPTION:CoachBase Erinnerung','END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'CoachBase-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Kalenderdatei erstellt. Bitte in Kalender importieren.')});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p','Keine anstehenden Trainings oder Spiele.'));};
+const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const valid=activeView(),p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2','Kalender-Erinnerungen'),el('p','Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener CoachBase-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.'));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(!valid())return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');a.append(el('strong',e.title),el('p',new Date(e.starts_at).toLocaleString('de-DE')),el('p',prefs[e.kind]?'Erinnerung: '+minutes+' Minuten vorher':'Erinnerung ausgeschaltet'));const b=el('button','Kalenderdatei öffnen / speichern');b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoachBase//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@coachbase','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(e.title),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY','DESCRIPTION:CoachBase Erinnerung','END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'CoachBase-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Kalenderdatei erstellt. Bitte in Kalender importieren.')});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p','Keine anstehenden Trainings oder Spiele.'));};
 
-const v95render=render;render=async function(){await v95render();if(mode!=='accountprivacy'||!user)return;const p=$('panel');const b=el('button','Sicherheitsstatus prüfen');b.onclick=act(async()=>{const u=check(await db.auth.getUser()).user;if(!u||u.id!==user?.id)throw Error('Bitte erneut anmelden.');msg('Deine Anmeldung wurde serverseitig bestätigt.');});p.append(b);};
-const v96render=render;render=async function(){await v96render();if(user&&!team&&mode!=='accountprivacy'){const b=el('button','🔐 Konto & Daten');b.onclick=act(async()=>{mode='accountprivacy';await render()});$('panel').append(b)}};
+const v95render=render;render=async function(){const stillHere=activeView();await v95render();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const p=$('panel');const b=el('button','Sicherheitsstatus prüfen');b.onclick=act(async()=>{const u=check(await db.auth.getUser()).user;if(!u||u.id!==user?.id)throw Error('Bitte erneut anmelden.');msg('Deine Anmeldung wurde serverseitig bestätigt.');});p.append(b);};
+const v96render=render;render=async function(){const stillHere=activeView();await v96render();if(!stillHere())return;if(user&&!team&&mode!=='accountprivacy'){const b=el('button','🔐 Konto & Daten');b.onclick=act(async()=>{mode='accountprivacy';await render()});$('panel').append(b)}};
 
 async function detachDevicePush(uid){if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg?.pushManager)return;const sub=await reg.pushManager.getSubscription();if(sub){if(!uid||user?.id!==uid)throw Error('Konto nicht bestätigt.');check(await db.from('push_subscriptions').delete().eq('user_id',uid).eq('endpoint',sub.endpoint));await sub.unsubscribe();if(await reg.pushManager.getSubscription())throw Error('Push konnte nicht deaktiviert werden. Bitte erneut versuchen.');}if(reg.getNotifications)for(const n of await reg.getNotifications())n.close();}
 function pushSupport(){
@@ -2734,7 +2904,7 @@ function renderPushCard(panel){
 }
 const deviceRender=render;
 render=async function(){
-  await deviceRender();
+  const stillHere=activeView();await deviceRender();if(!stillHere())return;
   if(!user)return;
   if(mode==='noticeprefs')await renderPushCard($('panel'));
   if(mode==='accountprivacy'){
@@ -2743,7 +2913,7 @@ render=async function(){
 };
 
 
-let pushPrefsQueue=Promise.resolve();async function syncPushPrefs(uid,prefs){if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg?.pushManager)return;const sub=await reg.pushManager.getSubscription();if(!sub)return;if(user?.id!==uid)throw Error('Konto gewechselt');const result=await db.from('push_subscriptions').update({messages_enabled:!!prefs.messages,training_enabled:!!prefs.training,match_enabled:!!prefs.match,reminder_minutes:Number(prefs.minutes)}).eq('user_id',uid).eq('endpoint',sub.endpoint).select('id');if(result.error||!result.data?.length)throw Error('Push-Einstellungen nicht synchronisiert. Bitte Push erneut aktivieren.');msg('Push-Einstellungen synchronisiert.');return true;}const pushPrefsRender=render;render=async function(){await pushPrefsRender();if(mode!=='noticeprefs'||!user)return;const uid=user.id;for(const field of $('panel').querySelectorAll('input,select'))field.addEventListener('change',()=>{const prefs=readPrefs();pushPrefsQueue=pushPrefsQueue.catch(()=>{}).then(()=>syncPushPrefs(uid,prefs)).catch(e=>msg(e.message))});const b=el('button','Einstellungen synchronisieren');b.onclick=act(async()=>{if(!await syncPushPrefs(uid,readPrefs()))msg('Nur lokal gespeichert. Push ist auf diesem Gerät nicht aktiv.')});$('panel').append(b)};
+let pushPrefsQueue=Promise.resolve();async function syncPushPrefs(uid,prefs){if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg?.pushManager)return;const sub=await reg.pushManager.getSubscription();if(!sub)return;if(user?.id!==uid)throw Error('Konto gewechselt');const result=await db.from('push_subscriptions').update({messages_enabled:!!prefs.messages,training_enabled:!!prefs.training,match_enabled:!!prefs.match,reminder_minutes:Number(prefs.minutes)}).eq('user_id',uid).eq('endpoint',sub.endpoint).select('id');if(result.error||!result.data?.length)throw Error('Push-Einstellungen nicht synchronisiert. Bitte Push erneut aktivieren.');msg('Push-Einstellungen synchronisiert.');return true;}const pushPrefsRender=render;render=async function(){const stillHere=activeView();await pushPrefsRender();if(!stillHere())return;if(mode!=='noticeprefs'||!user)return;const uid=user.id;for(const field of $('panel').querySelectorAll('input,select'))field.addEventListener('change',()=>{const prefs=readPrefs();pushPrefsQueue=pushPrefsQueue.catch(()=>{}).then(()=>syncPushPrefs(uid,prefs)).catch(e=>msg(e.message))});const b=el('button','Einstellungen synchronisieren');b.onclick=act(async()=>{if(!await syncPushPrefs(uid,readPrefs()))msg('Nur lokal gespeichert. Push ist auf diesem Gerät nicht aktiv.')});$('panel').append(b)};
 let pushNavigationQueue=Promise.resolve();
 async function openPushTarget(){const url=new URL(location.href),kind=url.searchParams.get('push'),id=url.searchParams.get('target');if(!['message','training','match'].includes(kind)||!id||!/^[0-9a-f-]{36}$/i.test(id)||!user)return;const uid=user.id,table=kind==='message'?'messages':'events';const result=await db.from(table).select('*').eq('id',id).maybeSingle();if(user?.id!==uid)return;url.searchParams.delete('push');url.searchParams.delete('target');history.replaceState(null,'',url);if(result.error||!result.data){msg('Dieser Inhalt ist nicht mehr verfügbar.');return}const item=result.data;if(table==='events'&&item.kind!==kind)return;const allowed=await db.from('teams').select('*').eq('id',item.team_id).maybeSingle();if(user?.id!==uid||allowed.error||!allowed.data)return;team=allowed.data;$('teams').value=team.id;mode=table;
 if(table==='events')notificationEvent={id:item.id,tid:item.team_id,uid};
@@ -2759,7 +2929,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 
 const transferRender=render;
 render=async function(){
- await transferRender();if(mode!=='accountprivacy'||!user)return;
+ const stillHere=activeView();await transferRender();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;
  const uid=user.id,p=$('panel'),section=el('article','');
  section.append(el('h3','Mannschaft übertragen (Testversion)'),el('p','Nur an bestehende Co-Trainer. Der Nachfolger muss zustimmen.'));
  const open=el('button','Übernahmeanfragen verwalten');section.append(open);p.append(section);
@@ -2780,7 +2950,7 @@ render=async function(){
 
 const previewRender=render;
 render=async function(){
- await previewRender();if(mode!=='accountprivacy'||!user)return;
+ const stillHere=activeView();await previewRender();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;
  const uid=user.id,section=el('article',''),b=el('button','Mannschaftsdaten prüfen');
  section.append(el('h3','Löschvorschau (nur Anzeige)'),el('p','Diese Vorschau löscht keine Daten. Eine endgültige Mannschaftslöschung ist separat und nur für den Haupttrainer möglich.'),b);$('panel').append(section);
  b.onclick=act(async()=>{
@@ -2805,7 +2975,7 @@ render=async function(){
 
 const accountPreviewRender=render;
 render=async function(){
- await accountPreviewRender();if(mode!=='accountprivacy'||!user)return;
+ const stillHere=activeView();await accountPreviewRender();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;
  const uid=user.id,a=el('article',''),b=el('button','Kontolöschvoraussetzungen anzeigen');
  a.append(el('h3','Kontolöschvorschau (nur Anzeige)'),el('p','Spielerprofile bleiben erhalten; bei einer endgültigen Kontolöschung wird nur die Kontoverknüpfung entfernt. Chatnachrichten bleiben ohne Absenderverknüpfung erhalten. Persönliche Terminrückmeldungen werden gelöscht.'),b);$('panel').append(a);
  b.onclick=act(async()=>{b.disabled=true;try{
@@ -2818,9 +2988,9 @@ render=async function(){
  }finally{b.disabled=false}});
 };
 const finalDeleteRender=render;
-render=async function(){await finalDeleteRender();if(mode!=='accountprivacy'||!user)return;const uid=user.id,a=el('article',''),p=el('input',''),c=el('input',''),b=el('button','Konto endgültig löschen'),out=el('p','');b.style.background='#b91c1c';b.style.color='#ffffff';b.style.borderColor='#b91c1c';p.type='password';p.placeholder='Aktuelles Passwort';p.autocomplete='current-password';c.placeholder='KONTO LÖSCHEN';b.disabled=true;const sync=()=>{b.disabled=!p.value||c.value!=='KONTO LÖSCHEN';b.style.opacity=b.disabled?'0.5':'1'};p.oninput=sync;c.oninput=sync;sync();a.append(el('h3','Konto endgültig löschen'),el('p','Unwiderruflich: Dein Konto und deine Mitgliedschaften werden gelöscht. Spielerprofile bleiben erhalten. Deine Chatnachrichten bleiben ohne Kontoverknüpfung erhalten. Persönliche Terminrückmeldungen werden gelöscht. Eigene Mannschaften oder Dateien blockieren die Löschung.'),el('p','Aktuelles Passwort'),p,el('p','Zur Bestätigung KONTO LÖSCHEN eingeben'),c,b,out);$('panel').append(a);b.onclick=act(async()=>{if(user?.id!==uid||!p.value||c.value!=='KONTO LÖSCHEN')return;if(!window.confirm('Dieses angemeldete Konto unwiderruflich löschen?'))return;b.disabled=true;const password=p.value;p.value='';c.value='';try{const r=await db.functions.invoke('delete-linked-account',{body:{password,confirm:'KONTO LÖSCHEN'}});if(r.error){let m='Löschung nicht bestätigt. Bitte Kontostatus prüfen.';try{const j=await r.error.context.json();if(typeof j.message==='string')m=j.message}catch{}out.textContent=m;return}if(r.data?.message!=='Konto endgültig gelöscht'){out.textContent='Löschung nicht bestätigt.';return}out.textContent='Konto endgültig gelöscht.';await db.auth.signOut({scope:'local'});location.reload()}finally{sync()}});};
+render=async function(){const stillHere=activeView();await finalDeleteRender();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const uid=user.id,a=el('article',''),p=el('input',''),c=el('input',''),b=el('button','Konto endgültig löschen'),out=el('p','');b.style.background='#b91c1c';b.style.color='#ffffff';b.style.borderColor='#b91c1c';p.type='password';p.placeholder='Aktuelles Passwort';p.autocomplete='current-password';c.placeholder='KONTO LÖSCHEN';b.disabled=true;const sync=()=>{b.disabled=!p.value||c.value!=='KONTO LÖSCHEN';b.style.opacity=b.disabled?'0.5':'1'};p.oninput=sync;c.oninput=sync;sync();a.append(el('h3','Konto endgültig löschen'),el('p','Unwiderruflich: Dein Konto und deine Mitgliedschaften werden gelöscht. Spielerprofile bleiben erhalten. Deine Chatnachrichten bleiben ohne Kontoverknüpfung erhalten. Persönliche Terminrückmeldungen werden gelöscht. Eigene Mannschaften oder Dateien blockieren die Löschung.'),el('p','Aktuelles Passwort'),p,el('p','Zur Bestätigung KONTO LÖSCHEN eingeben'),c,b,out);$('panel').append(a);b.onclick=act(async()=>{if(user?.id!==uid||!p.value||c.value!=='KONTO LÖSCHEN')return;if(!window.confirm('Dieses angemeldete Konto unwiderruflich löschen?'))return;b.disabled=true;const password=p.value;p.value='';c.value='';try{const r=await db.functions.invoke('delete-linked-account',{body:{password,confirm:'KONTO LÖSCHEN'}});if(r.error){let m='Löschung nicht bestätigt. Bitte Kontostatus prüfen.';try{const j=await r.error.context.json();if(typeof j.message==='string')m=j.message}catch{}out.textContent=m;return}if(r.data?.message!=='Konto endgültig gelöscht'){out.textContent='Löschung nicht bestätigt.';return}out.textContent='Konto endgültig gelöscht.';await db.auth.signOut({scope:'local'});location.reload()}finally{sync()}});};
 const teamDeleteRender=render;
-render=async function(){await teamDeleteRender();if(mode!=='accountprivacy'||!user)return;const a=el('article','');a.append(el('h3','Mannschaft endgültig löschen'));$('panel').append(a);const t=team,uid=user.id;if(!t||t.owner_id!==uid){a.append(el('p','Nur der Mannschaftsinhaber kann diese Mannschaft löschen.'));return;}const p=el('input',''),n=el('input',''),c=el('input',''),b=el('button','Mannschaft endgültig löschen'),out=el('p','');p.type='password';p.autocomplete='current-password';p.placeholder='Aktuelles Passwort';n.placeholder='Exakter Mannschaftsname';c.placeholder='MANNSCHAFT LÖSCHEN';b.style.background='#b91c1c';b.style.color='#fff';let busy=false;const sync=()=>{b.disabled=busy||!p.value||n.value!==t.name||c.value!=='MANNSCHAFT LÖSCHEN';b.style.opacity=b.disabled?'0.5':'1'};p.oninput=n.oninput=c.oninput=sync;sync();a.append(el('p','Ausgewählte Mannschaft: '+t.name+'. Alle zugehörigen Mannschaftsdaten werden unwiderruflich gelöscht. Benutzerkonten bleiben erhalten.'),p,n,c,b,out);b.onclick=act(async()=>{if(busy||user?.id!==uid||team?.id!==t.id||!a.isConnected||!p.value||n.value!==t.name||c.value!=='MANNSCHAFT LÖSCHEN')return;if(!window.confirm('Nur '+t.name+' unwiderruflich löschen?'))return;busy=true;const password=p.value;p.value='';n.value='';c.value='';sync();try{const r=await db.functions.invoke('delete-team-confirmed',{body:{password,team_id:t.id,team_name:t.name,confirm:'MANNSCHAFT LÖSCHEN'}});if(r.error||r.data?.message!=='Mannschaft endgültig gelöscht'){out.textContent='Löschung nicht bestätigt. Bitte Mannschaftsstatus prüfen.';return;}await loadTeams();msg('Mannschaft endgültig gelöscht.');}finally{busy=false;sync()}});};
+render=async function(){const stillHere=activeView();await teamDeleteRender();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const a=el('article','');a.append(el('h3','Mannschaft endgültig löschen'));$('panel').append(a);const t=team,uid=user.id;if(!t||t.owner_id!==uid){a.append(el('p','Nur der Mannschaftsinhaber kann diese Mannschaft löschen.'));return;}const p=el('input',''),n=el('input',''),c=el('input',''),b=el('button','Mannschaft endgültig löschen'),out=el('p','');p.type='password';p.autocomplete='current-password';p.placeholder='Aktuelles Passwort';n.placeholder='Exakter Mannschaftsname';c.placeholder='MANNSCHAFT LÖSCHEN';b.style.background='#b91c1c';b.style.color='#fff';let busy=false;const sync=()=>{b.disabled=busy||!p.value||n.value!==t.name||c.value!=='MANNSCHAFT LÖSCHEN';b.style.opacity=b.disabled?'0.5':'1'};p.oninput=n.oninput=c.oninput=sync;sync();a.append(el('p','Ausgewählte Mannschaft: '+t.name+'. Alle zugehörigen Mannschaftsdaten werden unwiderruflich gelöscht. Benutzerkonten bleiben erhalten.'),p,n,c,b,out);b.onclick=act(async()=>{if(busy||user?.id!==uid||team?.id!==t.id||!a.isConnected||!p.value||n.value!==t.name||c.value!=='MANNSCHAFT LÖSCHEN')return;if(!window.confirm('Nur '+t.name+' unwiderruflich löschen?'))return;busy=true;const password=p.value;p.value='';n.value='';c.value='';sync();try{const r=await db.functions.invoke('delete-team-confirmed',{body:{password,team_id:t.id,team_name:t.name,confirm:'MANNSCHAFT LÖSCHEN'}});if(r.error||r.data?.message!=='Mannschaft endgültig gelöscht'){out.textContent='Löschung nicht bestätigt. Bitte Mannschaftsstatus prüfen.';return;}await loadTeams();msg('Mannschaft endgültig gelöscht.');}finally{busy=false;sync()}});};
 // Uploaded landscape photos have transparent padding in the existing square PNG.
 // Fit only the visible rectangle, preserving the original stored image.
 function showTeamPicture(src){
@@ -2888,10 +3058,11 @@ async function resolveTeamRole(){
   let nextRole=null;
   if(uid&&tid){
     if(team.owner_id===uid)nextRole='owner';
-    else if(['accountprivacy','noticeprefs'].includes(mode)&&roleTeam===tid)nextRole=role;
+    else if(['accountprivacy','noticeprefs'].includes(mode))nextRole=roleTeam===tid?role:null;
     else{
       const membership=check(await db.from('team_members').select('role').eq('team_id',tid).eq('user_id',uid).maybeSingle());
-      nextRole=membership?.role==='coach'?'coach':'player';
+      if(!membership)throw Error('Mitgliedschaft nicht bestätigt.');
+      nextRole=membership.role==='coach'?'coach':'player';
     }
   }
   if(request!==roleRequest||tid!==team?.id||uid!==user?.id)return false;
@@ -2902,15 +3073,16 @@ async function resolveTeamRole(){
 let lastMode,lastTeam,lastPhoto;
 const renderSection=render;
 render=async function(){
+  ++viewRequest;
+  const current=activeView();
   setMenu(false);
   if($('quickDialog').open&&(lastTeam!==team?.id||lastMode!==mode))$('quickDialog').close();
   if($('playerDialog').open)$('playerDialog').close();
   if($('eventDialog').open&&(lastTeam!==team?.id||mode!=='dashboard'))$('eventDialog').close();
-  prepareSignals();
+  if(!signalCurrent(signals))resetSignals();
   const home=mode==='dashboard'&&!!team;
   const changed=lastTeam!==team?.id||lastMode!==mode;
   const bar=$('teamBar'),panel=$('panel');
-  if(signalCurrent(signals))paintSignals(signals);
   bar.hidden=!team;
   bar.classList.toggle('home',home);
   panel.classList.toggle('home',home);
@@ -2920,19 +3092,30 @@ render=async function(){
     showTeamPicture(lastPhoto);
   }
   if(changed){
-    panel.replaceChildren();
+    const loading=el('p','Ansicht wird geladen …');
+    loading.setAttribute('role','status');panel.replaceChildren(loading);
     window.scrollTo(0,0);
     lastMode=mode;lastTeam=team?.id;
   }
   if(team?.id!==roleTeam){role=null;refreshTeamMenu()}
+  let roleConfirmed=false;
   try{
-    if(!await resolveTeamRole())return;
+    if(!await resolveTeamRole()||!current())return;
+    roleConfirmed=true;
+    if(role){prepareSignals();paintSignals(signals)}
     if((ownerOnly.has(mode)&&role!=='owner')||(trainerOnly.has(mode)&&!['owner','coach'].includes(role))){
       mode='dashboard';return render();
     }
     if(team&&Object.hasOwn(sportTitles,mode))return await sportScreen();
     await renderSection();
-  }finally{markNavigation()}
+  }catch{
+    if(!current())return;
+    if(!roleConfirmed){
+      role=null;roleTeam=null;refreshTeamMenu();resetSignals();
+    }
+    const title=roleConfirmed?'Ansicht konnte nicht geladen werden':'Mannschaftszugriff konnte nicht bestätigt werden';
+    retryView(title,async()=>{if(current())await render()});
+  }finally{if(current())markNavigation()}
 };
 
 if(passwordLink){

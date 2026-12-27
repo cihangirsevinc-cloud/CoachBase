@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.10
+# CoachBase · Geschlossene Beta B3.11
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -10,7 +10,7 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.17 · B3.10. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.18 · B3.11. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
@@ -24,7 +24,11 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 | Kader | Einen erfundenen Testspieler mit Nummer 0 hinzufügen. Suche, Positionsfilter und Sortierung prüfen. Profil aufrufen und die erfassten Spielwerte mit „Mehr“ → „Spielwerte“ vergleichen. |
 | Profil bearbeiten | Als Trainer abbrechen, erneut öffnen und eine Position ändern. Für Spieler bleiben die Schaltflächen zum Hinzufügen und Bearbeiten sowie das Archiv ausgeblendet. |
 | Spielerarchiv | Nur das neu angelegte Testprofil archivieren und wieder aufnehmen. Anzahl auf der Startseite und vorherige Spielwerte prüfen. |
-| Chat | Zuerst abbrechen. Im Chat darf kein Entwurf erscheinen. Eine ausdrücklich freigegebene Testnachricht muss beim Empfänger genau einmal ankommen. |
+| Verbindungsabbruch | Bei einer fehlgeschlagenen Abfrage der Mannschaftsliste „Erneut versuchen“ antippen. Nach dem Wiederverbinden erscheint die Liste. Es wird keine Mannschaft angelegt. |
+| Schnelle Wechsel | Bei langsamer Verbindung von der Anwesenheit oder der Kasse in eine andere Testmannschaft wechseln. Auch nach dem Laden bleibt nur die gewählte Mannschaft sichtbar. |
+| Anwesenheit | Einen fiktiven Testspieler auswählen. Im Offline-Modus eine Rückmeldung ändern. Die App muss den letzten bestätigten Wert anzeigen. Nach dem Wiederverbinden darf sie die Änderung nicht selbstständig senden. |
+| Mannschaftskasse | Nur bei einer bestehenden fiktiven Testbuchung „als bezahlt markieren“ antippen und abbrechen. Der Eintrag muss offen bleiben. |
+| Chat | Im Schnellzugriff „Mannschaft informieren“ öffnen und abbrechen. Im Chat darf kein Entwurf erscheinen. Eine ausdrücklich freigegebene Testnachricht muss beim Empfänger genau einmal ankommen. |
 | Einladungen | Unter einer bisher unbenutzten, zugelassenen Testadresse eine Kontoeinladung öffnen, Passwort setzen und anmelden. Den Mannschaftslink separat öffnen, zuerst abbrechen und erneut öffnen. Prüfen, ob die richtige E-Mail-Adresse erscheint. Erst nach ausdrücklicher Bestätigung darf die Mannschaft ausgewählt werden. Anschließend den abgelaufenen Link prüfen. |
 | Passwort zurücksetzen | Nur am dafür vorgesehenen Testkonto den Rücksetzlink öffnen. Die angezeigte Adresse muss zu diesem Konto gehören, auch wenn ein anderes Konto angemeldet war. |
 | Startbildschirm und Verbindung | Auf iOS und Android installieren, neu starten, kurz offline gehen, eine Eingabe ohne Speichern testen und die Verbindung wiederherstellen. |
