@@ -1,25 +1,31 @@
-// Public model metadata only. No app sessions.
-const {test}=require('playwright/test');
-test.skip(process.env.CB_BROWSER!=='chrome','Resource discovery');
-test('Locate publicly distributed Firefox language pairs',async()=>{
-  test.setTimeout(90000);
-  for(const url of [
-    'https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records',
-    'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json',
-    'https://media.githubusercontent.com/media/mozilla/firefox-translations-models/main/models/tiny/entr/vocab.entr.spm.gz',
-    'https://github.com/mozilla/firefox-translations-models/raw/main/models/tiny/entr/vocab.entr.spm.gz'
-  ]){
-    try{
-      const r=await fetch(url,{headers:{Origin:'https://cihangirsevinc-cloud.github.io'},signal:AbortSignal.timeout(15000)});
-      const bytes=Buffer.from(await r.arrayBuffer());
-      console.log(url,r.status,r.headers.get('access-control-allow-origin'),bytes.length);
-      if(!r.ok||url.endsWith('.gz'))continue;
-      const data=JSON.parse(bytes.toString('utf8'));
-      console.log('sample',JSON.stringify(data).slice(0,850));
-      if(Array.isArray(data.data))for(const row of data.data){
-        if(!['deen','ende','tren','entr'].includes(row.fromLang+row.toLang))continue;
-        console.log('MODEL',JSON.stringify([row.fromLang+row.toLang,row.version,row.fileType,row.attachment.location,row.attachment.hash,row.attachment.size]));
-      }
-    }catch(e){console.log(e.message)}
+// Real engine test on a blank origin. Only public, fixed language resources. Never load the app or user data.
+const {test,expect}=require('playwright/test');
+const {resolve}=require('node:path');
+const engine=process.env.CB_BROWSER||'chrome';
+test.use({serviceWorkers:'block',...(engine==='chrome'?{channel:'chrome'}:{browserName:engine})});
+test('Bergamot translates synthetic messages locally in all six directions',async({page,context})=>{
+  test.setTimeout(180000);
+  const url='https://translate.invalid/';
+  await context.route('**/*',route=>{
+    const address=route.request().url();
+    if(address===url)return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Local model check</title>'});
+    if(address===url+'translation-worker.js')return route.fulfill({path:resolve(__dirname,'../../translation-worker.js'),contentType:'text/javascript'});
+    if(/^https:\/\/(cdn\.jsdelivr\.net|huggingface\.co|firefox-settings-attachments\.cdn\.mozilla\.net|storage\.googleapis\.com)\//.test(address)&&route.request().method()==='GET')return route.continue();
+    return route.abort();
+  });
+  page.on('console',m=>console.log(m.text().slice(0,180)));
+  page.on('response',r=>{if(!r.ok())console.log(r.status(),r.url().split('?')[0].slice(0,180))});
+  await page.goto(url);
+  const lines={de:'Wir spielen morgen Fußball.',tr:'Yarın futbol oynayacağız.',en:'We will play football tomorrow.'};
+  for(const [from,to] of [['de','tr'],['tr','de'],['en','tr'],['tr','en'],['de','en'],['en','de']]){
+    const result=await page.evaluate(({from,to,text})=>new Promise((resolve,reject)=>{
+      window.translator??=new Worker('translation-worker.js');
+      window.translator.onmessage=e=>resolve(e.data);
+      window.translator.onerror=e=>reject(Error(e.message));
+      window.translator.postMessage({id:1,from,to,texts:[text]});
+    }),{from,to,text:lines[from]});
+    console.log(from,to,result);
+    expect(result.error).toBeFalsy();
+    expect(result.translations[0]).toMatch({de:/morgen|fußball/i,tr:/yarın|futbol/i,en:/tomorrow|football|soccer/i}[to]);
   }
 });
