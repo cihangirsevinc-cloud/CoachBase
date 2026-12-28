@@ -1,0 +1,60 @@
+// Only served by Playwright on a reserved .invalid origin. All data lives in this tab.
+export function createClient() {
+  const user={id:window.testRole};
+  const ok=data=>({data:structuredClone(data),error:null});
+  const db={
+    teams:[{id:'a',name:'FC Alpha',owner_id:'owner'},{id:'b',name:'SV Beta',owner_id:'other'}],
+    team_members:[{team_id:'a',user_id:'coach',role:'coach'},{team_id:'a',user_id:'player',role:'player'},
+      {team_id:'b',user_id:user.id,role:'player'}],
+    players:[{id:'p',name:'Max Test',shirt_number:0,team_id:'a',account_id:'player',archived:false},
+      {id:'q',name:'Mia Test',shirt_number:7,team_id:'a',archived:false},
+      {id:'r',name:'Bea Beta',shirt_number:9,team_id:'b',archived:false}],
+    events:[{team_id:'a',id:'training',kind:'training',title:'Passspiel',starts_at:'2021-01-02T12:00:00.000Z'},
+      {team_id:'a',id:'match',kind:'match',title:'Testspiel',starts_at:'2021-01-03T12:00:00.000Z'}],
+    event_responses:[{event_id:'training',user_id:'player',status:'no'},{event_id:'match',user_id:'player',status:'yes'}],
+    matches:[{team_id:'a',id:'m',opponent:'SV West',starts_at:'2021-01-03T12:00:00.000Z',goals_for:null,goals_against:null}],
+    cash_entries:[{id:'fine',team_id:'a',title:'Testbeitrag',paid:false,amount:15,kind:'fine',reversal_of:null}],
+    match_player_stats:[],lineups:[],attendance:[],messages:[],training_plans:[],exercise_library:[]
+  };
+  window.testWrites=[];
+  function from(table) {
+    const filters=[];
+    let write,low=0,high=Infinity;
+    function query() {
+      if(!Object.hasOwn(db,table))throw Error('Missing fixture: '+table);
+      const all=db[table],found=all.filter(r=>filters.every(fn=>fn(r)));
+      if(!write)return found.slice(low,high);
+      const {kind,value,options}=write;
+      window.testWrites.push([table,kind]);
+      if(kind==='update')return found.map(r=>Object.assign(r,value));
+      return [value].flat().map(row=>{
+        if(kind==='upsert'){
+          const prev=all.find(r=>options.onConflict.split(',').every(k=>r[k]===row[k]));
+          if(prev)return options.ignoreDuplicates?prev:Object.assign(prev,row);
+        }
+        const next={id:'added-'+all.length,...row};all.push(next);return next;
+      });
+    }
+    return {
+      select(){return this},order(){return this},abortSignal(){return this},
+      eq(k,v){filters.push(r=>r[k]===v);return this},is(k,v){return this.eq(k,v)},
+      in(k,v){filters.push(r=>v.includes(r[k]));return this},
+      gte(k,v){filters.push(r=>r[k]>=v);return this},lte(k,v){filters.push(r=>r[k]<=v);return this},
+      range(l,h){low=l;high=h+1;return this},limit(n){high=n;return this},
+      insert(value){write={kind:'insert',value};return this},
+      update(value){write={kind:'update',value};return this},
+      upsert(value,options){write={kind:'upsert',value,options};return this},
+      single(){const rows=query();if(rows.length!==1)throw Error('Expected one row');return ok(rows[0])},
+      maybeSingle(){const rows=query();if(rows.length>1)throw Error('Ambiguous result');return ok(rows[0]??null)},
+      then(resolve,reject){return Promise.resolve().then(()=>ok(query())).then(resolve,reject)}
+    };
+  }
+  return {from,auth:{onAuthStateChange(){},getUser:async()=>ok({user}),getSession:async()=>ok({session:{user}})},
+    async rpc(name,args){
+      if(name!=='coachbase_reverse_cash'||args.target!=='fine'||!args.reason)throw Error('Unexpected procedure');
+      const id='00000000-0000-4000-8000-000000000007';
+      window.testWrites.push([name,args.reason]);
+      db.cash_entries.push({id,team_id:'a',reversal_of:'fine',title:'Gegenbuchung',amount:15,paid:true,kind:'expense'});
+      return ok(id);
+    }};
+}
