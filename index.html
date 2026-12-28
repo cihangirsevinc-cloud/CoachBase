@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.32 · B3.20';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.33 · B3.21';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -299,6 +299,8 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 .chat-by strong{font-size:14px;color:#96edd3}
 .mine .chat-by strong{color:#bcd6ff}
 .chat-bubble p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;font-size:16px}
+#panel .chat-translation{display:block;width:auto;min-height:36px;padding:5px 0;margin:2px 0 4px;background:transparent;border:0;color:var(--link);font-size:13px;text-align:left;font-weight:600}
+#panel .chat-translation:disabled{color:var(--muted);opacity:1}
 .chat-bubble time{display:block;font-variant-numeric:tabular-nums}
 .chat-actions summary{cursor:pointer;font-size:14px;color:#bdd5ff;padding:9px 0 4px}
 .chat-actions .planning-buttons .cb-content-delete{background:#662e3c;color:#ffd7d0}
@@ -616,7 +618,7 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
 <datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
-<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.32"></script><script>
+<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.33"></script><script src="./team-text.js?v=0.9.33"></script><script>
 window.addEventListener('error',function(e){
   if(e.target?.id!=='coachbaseModule')return;
   const notice=document.getElementById('status');
@@ -973,7 +975,7 @@ if(mode==='events')return showAgenda(p);
 if(mode==='training_plans')return showTraining(p);
 const valid=activeView(),[title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
 const rows=check(await query.limit(100));if(!valid())return;
-for(const r of rows){const a=el('article','');for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString(cbLocale());if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(el('p',label+': '+(v??'')))}
+for(const r of rows){const a=el('article','');for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString(cbLocale());if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(k==='title'?teamText('p',v??'',label+': '):el('p',label+': '+(v??'')))}
 if(['fine_catalog','cash_entries'].includes(table))addContentActions(a,r,table,active);
 p.append(a)}
 if(!canEdit(table))return;const f=document.createElement('form'),inputs={};for(const [k,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select')for(const v of opts){const o=el('option',cbFieldLabel(k,v));o.value=v;i.append(o)}else if(type!=='textarea')i.type=type||'text';i.required=['name','title','body','starts_at','amount'].includes(k);if(k==='amount'){i.min='0.01';i.step='0.01'}l.append(i);f.append(l);inputs[k]=i}const b=el('button',tr('Speichern'));b.type='submit';f.append(b);const submit=act(async()=>{if(b.disabled||!f.isConnected||!valid())return;b.disabled=true;try{const data={team_id:active};for(const [k,i] of Object.entries(inputs)){let v=i.value.trim();if(k==='amount')v=Number(v);if(k==='paid')v=v==='true';if(k==='starts_at')v=new Date(v).toISOString();if(k==='exercises')v=v.split('\n').filter(Boolean);if(k==='positions')v=Object.fromEntries(v.split('\n').filter(Boolean).map((x,j)=>[j,x]));data[k]=v}check(await db.from(table).insert(data));msg(tr('Gespeichert'));await render()}finally{b.disabled=false}});f.onsubmit=e=>{e.preventDefault();submit()};p.append(f)}
@@ -981,6 +983,17 @@ if(!canEdit(table))return;const f=document.createElement('form'),inputs={};for(c
 configs.fine_catalog=['Strafenkatalog',[['title','Verstoß'],['amount','Betrag','number']]];
 configs.cash_entries=['Mannschaftskasse',[['title','Beschreibung / Spieler'],['amount','Betrag','number'],['kind','Art','select',['income','expense','fine']],['paid','Bezahlt','select',['true','false']]]];
 // Translate only presentation text. Editors and writes keep the original title.
+function displayPosition(value){return window.CoachLocale?.position(value)??value}
+function teamText(tag,text,prefix='',suffix=''){
+  const node=el(tag,prefix+text+suffix);
+  window.CoachText?.attach(node,text,{prefix,suffix});
+  return node;
+}
+function eventText(tag,event,prefix='',suffix=''){
+  const title=eventTitle(event);
+  if(window.CoachLocale?.standardEvent(event))return el(tag,prefix+title+suffix);
+  return teamText(tag,title,prefix,suffix);
+}
 function eventTitle(event){
   return window.CoachLocale?.eventTitle(event)??event?.title;
 }
@@ -1056,12 +1069,12 @@ function agendaCard(event,ctx){
   day.append(el('strong',String(date.getDate())),el('small',date.toLocaleDateString(cbLocale(),{month:'short'})));
   const timing=date.toLocaleDateString(cbLocale(),{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})+' · '+
     date.toLocaleTimeString(cbLocale(),{hour:'2-digit',minute:'2-digit'})+tr(' Uhr');
-  info.append(el('small',eventKinds[event.kind]),el('h3',eventTitle(event)),el('div',timing));
+  info.append(el('small',eventKinds[event.kind]),eventText('h3',event),el('div',timing));
   if(event.location)info.append(el('div',event.location));
   header.append(day,info);card.append(header);
   if(event.notes){
     const note=el('details','');note.className='agenda-notes';
-    note.append(el('summary',tr('Notizen ansehen')),el('p',event.notes));card.append(note);
+    note.append(el('summary',tr('Notizen ansehen')),teamText('p',event.notes));card.append(note);
   }
   const block=replyBox();card.append(block);
   planningActions(card,ctx,event);
@@ -1306,7 +1319,7 @@ function planEditor(ctx,row=null,copy=false){
       }
       const select=planSelect(tr('Übung auswählen'),rows.map((r,i)=>[String(i),r.title+' · '+r.duration+tr(' Min.')]));
       const note=el('p','');
-      select.onchange=()=>{note.textContent=rows[Number(select.value)].description||''};select.onchange();
+      select.onchange=()=>{note.replaceChildren(teamText('span',rows[Number(select.value)].description||''))};select.onchange();
       const pick=squadButton(tr('Übung übernehmen'),'',()=>{
         if(!current()||save.disabled)return;
         const item=rows[Number(select.value)];
@@ -1357,7 +1370,7 @@ async function showTraining(panel){
     ctx.edit()?tr('Noch kein Plan. Mit „+ Plan“ stellst du Übungen für dein Team zusammen.'):tr('Noch keine Trainingspläne für dein Team.');
   for(const row of rows){
     const card=el('article','');card.className='plan-card';
-    card.append(el('h3',row.title));panel.append(card);
+    card.append(teamText('h3',row.title));panel.append(card);
     if(row.exercises==null&&ctx.edit()){card.append(el('p',tr('Noch keine Übungen eingetragen.')));planningActions(card,ctx,row);continue}
     if(!Array.isArray(row.exercises)||!row.exercises.every(line=>typeof line==='string')){
       card.append(el('p',tr('Dieser ältere Plan hat ein unbekanntes Format. Die Daten bleiben unverändert.')));continue;
@@ -1370,7 +1383,7 @@ async function showTraining(panel){
       for(const line of lines){
         const item=el('li','');
         if(line.minutes)item.append(el('strong',line.minutes+tr(' Min.')));
-        item.append(el('span',line.text));items.append(item);
+        item.append(teamText('span',line.text));items.append(item);
       }
       details.append(el('summary',tr('Ablauf ansehen')),items);card.append(details);
       if(ctx.edit())card.append(squadButton(tr('Training ansetzen'),'schedule-plan',()=>eventEditor(ctx,null,false,row)));
@@ -1598,7 +1611,7 @@ async function showResponses(){
       const card=el('article',''),when=new Date(event.starts_at),block=replyBox();
       const date=el('p',when.toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'})+tr(' Uhr')+(event.location?' · '+event.location:''));
       card.className='reply-card';date.className='reply-time';
-      card.append(el('h3',eventTitle(event)),date,block);target.append(card);
+      card.append(eventText('h3',event),date,block);target.append(card);
       views.push({event,block});
     }
     return fillReplyViews(views,panel,tid,uid,'responses');
@@ -1615,14 +1628,14 @@ async function showResponses(){
 }
 
 function openHomeEvent(item,stamp){
-  const dialog=$('eventDialog'),title=el('h2',eventTitle(item));
+  const dialog=$('eventDialog'),title=eventText('h2',item);
   title.id='eventTitle';
   const date=new Date(item.starts_at);
   const details=el('p',date.toLocaleDateString(cbLocale(),{dateStyle:'full'})+' · '+date.toLocaleTimeString(cbLocale(),{hour:'2-digit',minute:'2-digit'})+tr(' Uhr'));
   dialog.replaceChildren(title,details);
   if(item.fixture)dialog.append(el('p',tr('Gegner: ')+item.fixture.opponent));
   if(item.location)dialog.append(el('p',tr('Ort: ')+item.location));
-  if(item.notes)dialog.append(el('p',item.notes));
+  if(item.notes)dialog.append(teamText('p',item.notes));
   const block=item.source==='events'&&item.id?replyBox():null;
   if(block)dialog.append(block);
   const action=(label,target)=>{
@@ -1646,8 +1659,8 @@ function homeEvent(item,featured,views){
   const type=item.kind==='match'?tr('Spiel'):item.kind==='training'?tr('Training'):tr('Termin');
   const kind=el('span',featured?tr('Nächstes ')+type:type);kind.className='kind';
   const label=eventTitle(item),opponent=item.fixture?.opponent;
-  const title=opponent&&!label.toLowerCase().includes(opponent.toLowerCase())?label+tr(' gegen ')+opponent:label;
-  info.append(kind,el('strong',title),el('small',homeWhen(item)));
+  const suffix=opponent&&!label.toLowerCase().includes(opponent.toLowerCase())?tr(' gegen ')+opponent:'';
+  info.append(kind,eventText('strong',item,'',suffix),el('small',homeWhen(item)));
   if(item.location)info.append(el('small',item.location));
   b.append(stamp,info);
   b.setAttribute('aria-haspopup','dialog');
@@ -1682,7 +1695,7 @@ function playerHeading(player,profile){
   const body=el(profile?'div':'span',''),name=el(profile?'h2':'strong',player.name);
   if(profile)name.id='playerTitle';
   body.className='player-name';
-  body.append(name,el('small',player.position||tr('Position offen')));
+  body.append(name,el('small',displayPosition(player.position)||tr('Position offen')));
   return body;
 }
 async function squadPages(query,current){
@@ -1821,7 +1834,7 @@ async function showSquad(panel,tid,uid){
     filter.setAttribute('aria-label',tr('Position filtern'));order.setAttribute('aria-label',tr('Sortieren nach'));
     const option=(select,value,text)=>{const o=el('option',text);o.value=value;select.append(o)};
     const compare=new Intl.Collator(cbLocale(),{numeric:true,sensitivity:'base'}).compare;
-    const positions=[...new Set(rows.map(r=>(r.position||'').trim()))].sort(compare);
+    const positions=[...new Set(rows.map(r=>displayPosition((r.position||'').trim())))].sort(compare);
     option(filter,'',tr('Alle Positionen'));
     positions.forEach((pos,i)=>option(filter,String(i),pos||tr('Position offen')));
     option(order,'name',tr('Name'));option(order,'number',tr('Rückennummer'));
@@ -1831,8 +1844,8 @@ async function showSquad(panel,tid,uid){
     target.append(search,bar,count,list);
     const draw=()=>{
       const term=squadText(search.value);
-      const shown=rows.filter(r=>(filter.value===''||positions[Number(filter.value)]===(r.position||'').trim())&&
-        (!term||[r.name,r.position,r.shirt_number].some(v=>squadText(v).includes(term))));
+      const shown=rows.filter(r=>(filter.value===''||positions[Number(filter.value)]===displayPosition((r.position||'').trim()))&&
+        (!term||[r.name,r.position,displayPosition(r.position),r.shirt_number].some(v=>squadText(v).includes(term))));
       shown.sort((a,b)=>(order.value==='number'?(a.shirt_number??Infinity)-(b.shirt_number??Infinity):0)||compare(a.name,b.name));
       count.textContent=(shown.length===rows.length?rows.length:shown.length+tr(' von ')+rows.length)+(archived?tr(' im Archiv'):tr(' im Kader'));
       list.replaceChildren();
@@ -1842,7 +1855,7 @@ async function showSquad(panel,tid,uid){
       for(const player of shown){
         const row=squadButton('','player-row',()=>showPlayer(player,ctx));
         row.setAttribute('aria-haspopup','dialog');
-        row.setAttribute('aria-label',playerLabel(player)+' · '+(player.position||tr('Position offen'))+tr(' · Profil öffnen'));
+        row.setAttribute('aria-label',playerLabel(player)+' · '+(displayPosition(player.position)||tr('Position offen'))+tr(' · Profil öffnen'));
         row.append(jersey(player.shirt_number),playerHeading(player,false));
         list.append(row);
       }
@@ -2278,7 +2291,7 @@ render=async function(){
  const sum=rows.reduce((a,r)=>a+(r.paid?(r.kind==='expense'?-1:1)*Number(r.amount):0),0);p.prepend(el('article',tr('Kontostand: ')+sum.toFixed(2)+tr(' € · Offen: ')+rows.filter(r=>!r.paid&&r.kind==='fine').reduce((a,r)=>a+Number(r.amount),0).toFixed(2)+' €'));
  const uid=user.id;
  function cashAction(r,reverse){
-   const b=el('button',r.title+(reverse?tr(' – stornieren'):tr(' – als bezahlt markieren')));
+   const b=teamText('button',r.title,'',reverse?tr(' – stornieren'):tr(' – als bezahlt markieren'));
    if(reverse)b.className='cb-content-delete';
    const current=()=>valid()&&role==='owner'&&p.contains(b);
    b.onclick=act(async()=>{
@@ -2329,7 +2342,7 @@ render=async function(){
  }
  for(const r of rows.filter(r=>!r.paid))cashAction(r,false);
  for(const r of rows.filter(r=>r.paid&&!r.reversal_of)){
-   if(rows.some(x=>x.reversal_of===r.id))p.append(el('p',r.title+tr(' – storniert')));
+   if(rows.some(x=>x.reversal_of===r.id))p.append(teamText('p',r.title,'',tr(' – storniert')));
    else cashAction(r,true);
  }
 };
@@ -2509,7 +2522,7 @@ const nav=$('nav');const overview=[...nav.children].find(b=>b.textContent===tr('
 configs.matches=['Spieltage',[['opponent','Gegner'],['starts_at','Anstoß','datetime-local'],['goals_for','Eigene Tore','number'],['goals_against','Gegentore','number']]];
 configs.exercise_library=['Übungsbibliothek',[['title','Übung'],['description','Beschreibung','textarea'],['duration','Dauer in Minuten','number']]];
 const v4render=render;
-render=async function(){if(team&&mode==='exercise_library'){const valid=activeView(),p=$('panel'),id=team.id,m=mode;p.replaceChildren(el('h2',configs[m][0]));const rows=check(await db.from(m).select('*').eq('team_id',id));if(!valid())return;for(const r of rows){const card=el('article',r.title+' · '+r.duration+tr(' Min. · ')+r.description);p.append(card);addContentActions(card,r,m,id);}const member=team.owner_id===user.id?'owner':check(await db.from('team_members').select('role').eq('team_id',id).eq('user_id',user.id).maybeSingle())?.role;if(!valid()||!['owner','coach'].includes(member))return;const form=document.createElement('form'),fields={};for(const [k,label,type] of configs[m][1]){const l=el('label',label),i=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.required=!k.startsWith('goals_');if(type==='number'){i.min=k==='duration'?1:0;i.step=1}l.append(i);form.append(l);fields[k]=i}const b=el('button',tr('Speichern'));b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();act(async()=>{if(!valid()||b.disabled||!p.contains(form))return;const data={team_id:id};for(const [k,i] of Object.entries(fields))data[k]=i.type==='number'?(i.value===''?null:Number(i.value)):i.type==='datetime-local'?new Date(i.value).toISOString():i.value.trim();if(m==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error(tr('Bitte beide Ergebnisse eingeben oder beide leer lassen.'));b.disabled=true;try{check(await db.from(m).insert(data));if(valid())await render()}finally{b.disabled=false}})()};p.append(form);return}await v4render()};
+render=async function(){if(team&&mode==='exercise_library'){const valid=activeView(),p=$('panel'),id=team.id,m=mode;p.replaceChildren(el('h2',configs[m][0]));const rows=check(await db.from(m).select('*').eq('team_id',id));if(!valid())return;for(const r of rows){const card=el('article','');card.append(teamText('span',r.title),el('span',' · '+r.duration+tr(' Min. · ')),teamText('span',r.description||''));p.append(card);addContentActions(card,r,m,id);}const member=team.owner_id===user.id?'owner':check(await db.from('team_members').select('role').eq('team_id',id).eq('user_id',user.id).maybeSingle())?.role;if(!valid()||!['owner','coach'].includes(member))return;const form=document.createElement('form'),fields={};for(const [k,label,type] of configs[m][1]){const l=el('label',label),i=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type||'text';i.required=!k.startsWith('goals_');if(type==='number'){i.min=k==='duration'?1:0;i.step=1}l.append(i);form.append(l);fields[k]=i}const b=el('button',tr('Speichern'));b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();act(async()=>{if(!valid()||b.disabled||!p.contains(form))return;const data={team_id:id};for(const [k,i] of Object.entries(fields))data[k]=i.type==='number'?(i.value===''?null:Number(i.value)):i.type==='datetime-local'?new Date(i.value).toISOString():i.value.trim();if(m==='matches'&&((data.goals_for===null)!==(data.goals_against===null)))throw Error(tr('Bitte beide Ergebnisse eingeben oder beide leer lassen.'));b.disabled=true;try{check(await db.from(m).insert(data));if(valid())await render()}finally{b.disabled=false}})()};p.append(form);return}await v4render()};
 for(const [k,t] of [['matches',tr('⚽ Spieltage')],['exercise_library',tr('📋 Übungen')]]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 
 
@@ -2778,7 +2791,7 @@ function lineupList(ctx,saved,roster){
   for(const row of saved){
     const card=el('article',''),layout=lineupData(row,roster),details=el('details','');
     card.className='lineup-card';details.className='plan-detail';
-    card.append(el('small',row.formation+' · '+layout.names.length+tr(' Spieler')),el('h3',row.title));
+    card.append(el('small',row.formation+' · '+layout.names.length+tr(' Spieler')),teamText('h3',row.title));
     details.append(el('summary',tr('Aufstellung ansehen')));
     if(layout.complete){
       const field=fieldBase();
@@ -2858,10 +2871,10 @@ function boardEditor(ctx,saved,roster){
     const searchPlayers=()=>{
       list.replaceChildren();
       for(const p of roster){
-        if(!squadText([p.name,p.shirt_number,p.position].join(' ')).includes(squadText(search.value)))continue;
+        if(!squadText([p.name,p.shirt_number,p.position,displayPosition(p.position)].join(' ')).includes(squadText(search.value)))continue;
         const onField=slots.some(s=>s.id===p.id);
         const button=squadButton('','pick-player',()=>pick(p.id));
-        const state=slot.id===p.id?tr('Ausgewählt'):onField?(slot.id?tr('Tauschen'):tr('Verschieben')):p.position||tr('Auswählen');
+        const state=slot.id===p.id?tr('Ausgewählt'):onField?(slot.id?tr('Tauschen'):tr('Verschieben')):displayPosition(p.position)||tr('Auswählen');
         button.append(jersey(p.shirt_number),el('strong',p.name),el('small',state));
         button.disabled=slot.id===p.id;list.append(button);
       }
@@ -3157,7 +3170,7 @@ async function showDeviceCheck(){
     permission==='granted'?tr('Erlaubnis erteilt'):permission==='denied'?tr('Blockiert'):tr('Nicht angefragt');
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    [tr('Version'),version+' · B3.20'],[tr('Aktualisierung'),build],
+    [tr('Version'),version+' · B3.21'],[tr('Aktualisierung'),build],
     [tr('Gerät'),isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':tr('Anderes Gerät')],
     [tr('Geöffnet als'),launch],[tr('App-Seite'),!online?tr('Offline'):remote?tr('Erreichbar'):tr('Nicht erreichbar')],
     [tr('Einladungsmodus'),closed===true?tr('Aktiv'):closed===false?tr('Nicht aktiv'):tr('Nicht geprüft')],
@@ -3474,7 +3487,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.32';
+const version='0.9.33';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -3550,7 +3563,7 @@ async function reminders(){
     if(!event){clear();return}
     const key=reminderKey(s,event);
     const open=squadButton('','due-open',()=>openNotice(s,event));
-    open.append(el('small',tr('Erinnerung · ')+homeWhen(event)),el('strong',eventTitle(event)));
+    open.append(el('small',tr('Erinnerung · ')+homeWhen(event)),eventText('strong',event));
     const dismiss=squadButton('×','due-dismiss',()=>{
       if(!signalCurrent(s))return;
       dismissedReminders.add(key);clear();return reminders();
@@ -3581,7 +3594,7 @@ async function showInbox(panel){
       const when=new Date(event.starts_at);
       const caption=reminderMatches(event,prefs,now)?tr('Beginnt bald'):
         enabled?tr('Erinnerung ')+(prefs.minutes===1440?tr('1 Tag'):prefs.minutes+tr(' Min.'))+tr(' vorher'):tr('Ohne Erinnerung');
-      button.append(el('small',caption),el('strong',eventTitle(event)),el('span',when.toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'})+tr(' Uhr')));
+      button.append(el('small',caption),eventText('strong',event),el('span',when.toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'})+tr(' Uhr')));
       if(event.location)button.append(el('span',event.location));
       body.append(button);
     }
@@ -3603,7 +3616,7 @@ async function inboxMessages(container,s,current){
         chatTarget={tid:s.tid,uid:s.uid,row};mode='messages';return render();
       });
       const time=new Date(row.created_at).toLocaleString(cbLocale(),{dateStyle:'short',timeStyle:'short'});
-      button.append(el('small',(row.author_id===s.uid?tr('Du · '):'')+time+tr(' Uhr')),el('span',row.body));
+      button.append(el('small',(row.author_id===s.uid?tr('Du · '):'')+time+tr(' Uhr')),teamText('span',row.body));
       container.append(button);
     }
     if(!items.length)container.append(el('p',tr('Noch keine Teamnachrichten.')));
@@ -3697,6 +3710,7 @@ async function foregroundMessages(){
   }catch{if(current()){s.failed=true;paintSignals(s)}}
 }
 function resetSignals(){
+  window.CoachText?.reset();
   signals=null;
   $('chatNotice').hidden=true;
   $('dueNotice').hidden=true;$('dueNotice').replaceChildren();
@@ -3818,7 +3832,7 @@ async function showChat(panel){
     status.textContent=chatStatus(s);
     if(!s.sending&&!loading)send.disabled=!input.value.trim()||input.value.length>4000;
     for(const {row,flag} of markers)flag.hidden=!isUnread(row,s,read);
-    hint.textContent=tr('Neueste Nachrichten zuerst. ')+(s.temporary?tr('Der Lesestand gilt nur für diese Sitzung.'):tr('Der Lesestand gilt für dieses Konto und diese Mannschaft in diesem Browser.'));
+    hint.textContent=tr('Neueste Nachrichten zuerst. ')+(s.temporary?tr('Der Lesestand gilt nur für diese Sitzung.'):tr('Der Lesestand gilt für dieses Konto und diese Mannschaft in diesem Browser.'))+ (rows.length?' '+tr('Auf diesem Gerät übersetzt. Beim ersten Mal werden Sprachdateien geladen.'):'');
   };
   const draw=()=>{
     const selected=pin&&rows.find(r=>r.id===pin.id)||pin;
@@ -3831,7 +3845,9 @@ async function showChat(panel){
       by.className='chat-by';flag.className='unread-tag';markers.push({row,flag});
       by.append(el('strong',chatAuthor(row,s,names)),flag);
       if(row===selected)card.append(el('small',tr('Aus Benachrichtigung')));
-      card.append(by,el('p',row.body),el('time',new Date(row.created_at).toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'})+tr(' Uhr')));
+      const message=el('p',row.body);
+      card.append(by,message,el('time',new Date(row.created_at).toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'})+tr(' Uhr')));
+      window.CoachText?.attach(message,row.body,{chat:true});
       messageActions(card,row,s,current,()=>load());list.append(card);
     }
     older.hidden=!showOlder;s.paint?.();
@@ -3899,7 +3915,7 @@ const v93render=render;render=async function(){const stillHere=activeView();awai
 
 
 const calendarButton=el('button',tr('📅 Kalender-Erinnerungen'));calendarButton.onclick=act(async()=>{mode='calendarExport';await render()});
-const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const valid=activeView(),p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2',tr('Kalender-Erinnerungen')),el('p',tr('Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener CoachBase-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.')));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(!valid())return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');a.append(el('strong',eventTitle(e)),el('p',new Date(e.starts_at).toLocaleString(cbLocale())),el('p',prefs[e.kind]?tr('Erinnerung: ')+minutes+tr(' Minuten vorher'):tr('Erinnerung ausgeschaltet')));const b=el('button',tr('Kalenderdatei öffnen / speichern'));b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoachBase//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@coachbase','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(eventTitle(e)),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY',tr('DESCRIPTION:CoachBase Erinnerung'),'END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'CoachBase-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg(tr('Kalenderdatei erstellt. Bitte in Kalender importieren.'))});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p',tr('Keine anstehenden Trainings oder Spiele.')));};
+const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const valid=activeView(),p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2',tr('Kalender-Erinnerungen')),el('p',tr('Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener CoachBase-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.')));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(!valid())return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');a.append(eventText('strong',e),el('p',new Date(e.starts_at).toLocaleString(cbLocale())),el('p',prefs[e.kind]?tr('Erinnerung: ')+minutes+tr(' Minuten vorher'):tr('Erinnerung ausgeschaltet')));const b=el('button',tr('Kalenderdatei öffnen / speichern'));b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoachBase//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@coachbase','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(eventTitle(e)),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY',tr('DESCRIPTION:CoachBase Erinnerung'),'END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'CoachBase-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg(tr('Kalenderdatei erstellt. Bitte in Kalender importieren.'))});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p',tr('Keine anstehenden Trainings oder Spiele.')));};
 
 const v95render=render;render=async function(){const stillHere=activeView();await v95render();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const p=$('panel');const b=el('button',tr('Sicherheitsstatus prüfen'));b.onclick=act(async()=>{const u=check(await db.auth.getUser()).user;if(!u||u.id!==user?.id)throw Error(tr('Bitte erneut anmelden.'));msg(tr('Deine Anmeldung wurde serverseitig bestätigt.'));});p.append(b);};
 const v96render=render;render=async function(){const stillHere=activeView();await v96render();if(!stillHere())return;if(user&&!team&&mode!=='accountprivacy'){const b=el('button',tr('🔐 Konto & Daten'));b.onclick=act(async()=>{mode='accountprivacy';await render()});$('panel').append(b)}};
@@ -4019,7 +4035,7 @@ if(table==='events')notificationEvent={id:item.id,tid:item.team_id,uid};
 else chatTarget={row:item,tid:item.team_id,uid};
 await render();if(table==='events'&&team?.id===item.team_id&&user?.id===uid&&mode===table){const panel=$('panel'),existing=Array.from(panel.children).find(c=>c.cbEventId===item.id);
 if(existing){existing.prepend(el('h3',tr('Termin aus Benachrichtigung')));panel.prepend(existing);existing.scrollIntoView({block:'start'});return}
-const card=el('article','');card.append(el('h2',tr('Termin aus Benachrichtigung')),el('p',eventTitle(item)),el('p',new Date(item.starts_at).toLocaleString(cbLocale())),el('p',item.location||tr('Ort offen')));panel.prepend(card);const block=replyBox();card.append(block);card.scrollIntoView({block:'start'});
+const card=el('article','');card.append(el('h2',tr('Termin aus Benachrichtigung')),eventText('p',item),el('p',new Date(item.starts_at).toLocaleString(cbLocale())),el('p',item.location||tr('Ort offen')));panel.prepend(card);const block=replyBox();card.append(block);card.scrollIntoView({block:'start'});
 await fillReplyViews([{event:item,block}],panel,item.team_id,uid,'events');
 }}
 function queuePushTarget(){pushNavigationQueue=pushNavigationQueue.catch(()=>{}).then(openPushTarget).catch(e=>msg(e.message));}
@@ -4365,7 +4381,7 @@ if(window.CoachLocale){
       });
       refreshTeamMenu=buildTeamMenu();
       refreshTeamMenu();
-      if(signals)paintSignals(signals);
+      if(signals){paintSignals(signals);reminders()}
       if(manual&&user){
         lastMode=null;
         render().catch(()=>msg(tr('Ansicht konnte nicht geladen werden')));

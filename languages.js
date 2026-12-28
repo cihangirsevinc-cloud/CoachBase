@@ -2,6 +2,13 @@
 (()=>{
   'use strict';
   const messages={
+    "Original anzeigen": ["Show original", "Orijinali göster"],
+    "Übersetzung anzeigen": ["Show translation", "Çeviriyi göster"],
+    "Wird übersetzt …": ["Translating…", "Çevriliyor…"],
+    "Übersetzung erneut versuchen": ["Retry translation", "Çeviriyi yeniden dene"],
+    "Auf diesem Gerät übersetzt. Beim ersten Mal werden Sprachdateien geladen.": ["Translated on this device. Language files download on first use.", "Çeviri bu cihazda yapılır. İlk kullanımda dil dosyaları indirilir."],
+    "Für die Übersetzung lädt dein Gerät bei Bedarf Sprachmodelle von Hugging Face und die Übersetzungssoftware von jsDelivr. Dabei fallen Verbindungsdaten wie die IP-Adresse an. Die Übersetzung erfolgt auf deinem Gerät. An diese Dienste gehen keine Nachrichtentexte. Im Browser können Sprachdateien für die erneute Verwendung gespeichert werden.": ["Your device downloads language models from Hugging Face and translation software from jsDelivr as needed. These requests include connection data such as your IP address. Translation runs on your device. Message text is never sent to these services. The browser may cache language files for reuse.", "Cihazın gerektiğinde Hugging Face üzerinden dil modellerini ve jsDelivr üzerinden çeviri yazılımını indirir. Bu sırada IP adresi gibi bağlantı bilgileri iletilir. Çeviri cihazında yapılır. Mesaj içerikleri bu hizmetlere gönderilmez. Tarayıcı, dil dosyalarını tekrar kullanmak için saklayabilir."],
+
     "Die Sprache für E-Mails konnte nicht gespeichert werden. Bitte wähle die Sprache erneut aus.": ["Your email language could not be saved. Please select your language again.","E-posta dili kaydedilemedi. Lütfen dilini tekrar seç."],
     "Abmelden": ["Sign out","Çıkış yap"],
     "Dein Team. Dein Plan. Dein Spiel.": ["Your team. Your plan. Your game.","Takımın. Planın. Oyunun."],
@@ -1046,6 +1053,21 @@
       ['Punktspiel','Competitive match','Resmî maç']
     ]
   };
+  const positions=[
+    ...['Torwart','Abwehr','Mittelfeld','Sturm'].map(k=>[k,...messages[k]]),
+    ['Verteidiger','Defender','Defans oyuncusu'],['Stürmer','Striker','Santrfor'],
+    ['Linksaußen','Left winger','Sol kanat'],['Rechtsaußen','Right winger','Sağ kanat'],
+    ['Innenverteidiger','Centre-back','Stoper'],['Linksverteidiger','Left-back','Sol bek'],
+    ['Rechtsverteidiger','Right-back','Sağ bek'],['Mittelfeldspieler','Midfielder','Orta saha oyuncusu']
+  ];
+  function position(value){
+    const entry=positions.find(all=>all.includes(value));
+    return entry?entry[['de','en','tr'].indexOf(current)]:value;
+  }
+  function samples(){
+    const rows=Object.entries(messages).map(([de,translations])=>[de,...translations]);
+    return [0,1,2].map(i=>rows.map(row=>row[i]).join(' '));
+  }
   const matchPrefixes=['Spiel gegen ',...messages['Spiel gegen ']];
   function eventTitle(event){
     const title=event?.title;
@@ -1113,7 +1135,12 @@
     if(manual&&accountKey)listener?.saveLanguage(current);
   }
   window.CoachLocale={
-    text,eventTitle,get code(){return current},has:key=>Object.hasOwn(messages,key),get locale(){return locales[current]},
+    text,eventTitle,position,samples,
+    standardEvent(event){
+      return event.source==='matches'||(Object.hasOwn(titles,event.kind)&&titles[event.kind].some(names=>names.includes(event.title)))||
+        (event.kind==='match'&&matchPrefixes.some(p=>event.title?.startsWith(p)));
+    },
+    get code(){return current},has:key=>Object.hasOwn(messages,key),get locale(){return locales[current]},
     listen(handler){listener=handler},
     passwordAccount(user){
       const remote=user.user_metadata?.coachbase_language;

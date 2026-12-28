@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.20
+# CoachBase · Geschlossene Beta B3.21
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -6,7 +6,7 @@ Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern
 
 Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starten. Alle Tests laufen lokal mit simulierten Daten. Sie verschicken weder Nachrichten noch E-Mails. Die Programme prüfen unter anderem die getrennte Passwortvergabe, den Mannschaftswechsel, die Sichtbarkeit der Schnellzugriffe, die Zuordnung zu Kalender oder Spieltag und das Verhalten bei Verbindungsverlust.
 
-## Sprachauswahl in B3.20
+## Sprachauswahl in B3.21
 
 - In der Kopfzeile vor und nach der Anmeldung die Flagge neben DE, EN und TR prüfen, auch auf kleinen Displays.
 - Für „Mannschaftstraining“, „Spiel gegen FC Musterstadt“ und „Passspiel und Torabschluss“ die Anzeige in Start, Details und Kalender vergleichen. Ein eigener Titel wie „Mannschaftstraining U19“ und der Gegnername bleiben in allen drei Sprachen gleich. Der Editor zeigt den gespeicherten Originaltitel.
@@ -66,7 +66,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.30 · B3.20. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.30 · B3.21. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
