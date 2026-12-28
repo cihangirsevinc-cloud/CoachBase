@@ -1,11 +1,11 @@
 // Only served by Playwright on a reserved .invalid origin. All data lives in this tab.
 export function createClient() {
-  const user={id:window.testRole};
+  const user=window.testRole ? {id:window.testRole,email:window.testRole+'@example.invalid'} : null;
   const ok=data=>({data:structuredClone(data),error:null});
   const db={
     teams:[{id:'a',name:'FC Alpha',owner_id:'owner'},{id:'b',name:'SV Beta',owner_id:'other'}],
     team_members:[{team_id:'a',user_id:'coach',role:'coach'},{team_id:'a',user_id:'player',role:'player'},
-      {team_id:'b',user_id:user.id,role:'player'}],
+      {team_id:'b',user_id:user?.id,role:'player'}],
     players:[{id:'p',name:'Max Test',shirt_number:0,team_id:'a',account_id:'player',archived:false},
       {id:'q',name:'Mia Test',shirt_number:7,team_id:'a',archived:false},
       {id:'r',name:'Bea Beta',shirt_number:9,team_id:'b',archived:false}],
@@ -14,12 +14,16 @@ export function createClient() {
     event_responses:[{event_id:'training',user_id:'player',status:'no'},{event_id:'match',user_id:'player',status:'yes'}],
     matches:[{team_id:'a',id:'m',opponent:'SV West',starts_at:'2021-01-03T12:00:00.000Z',goals_for:null,goals_against:null}],
     cash_entries:[{id:'fine',team_id:'a',title:'Testbeitrag',paid:false,amount:15,kind:'fine',reversal_of:null}],
+    team_transfer_requests:[],push_subscriptions:[],team_invites:[],fine_catalog:[],
     match_player_stats:[],lineups:[],attendance:[],messages:[],training_plans:[],exercise_library:[]
   };
+  db.events.push(...(window.testEvents||[]));
   window.testWrites=[];
+  let active=user;
+  window.testSession=id=>{active=id?{id}:null};
   function from(table) {
     const filters=[];
-    let write,low=0,high=Infinity;
+    let countOnly=false,write,low=0,high=Infinity;
     function query() {
       if(!Object.hasOwn(db,table))throw Error('Missing fixture: '+table);
       const all=db[table],found=all.filter(r=>filters.every(fn=>fn(r)));
@@ -36,7 +40,7 @@ export function createClient() {
       });
     }
     return {
-      select(){return this},order(){return this},abortSignal(){return this},
+      select(fields,opts){countOnly=opts?.head && opts?.count==='exact';return this},order(){return this},abortSignal(){return this},
       eq(k,v){filters.push(r=>r[k]===v);return this},is(k,v){return this.eq(k,v)},
       in(k,v){filters.push(r=>v.includes(r[k]));return this},
       gte(k,v){filters.push(r=>r[k]>=v);return this},lte(k,v){filters.push(r=>r[k]<=v);return this},
@@ -46,10 +50,15 @@ export function createClient() {
       upsert(value,options){write={kind:'upsert',value,options};return this},
       single(){const rows=query();if(rows.length!==1)throw Error('Expected one row');return ok(rows[0])},
       maybeSingle(){const rows=query();if(rows.length>1)throw Error('Ambiguous result');return ok(rows[0]??null)},
-      then(resolve,reject){return Promise.resolve().then(()=>ok(query())).then(resolve,reject)}
+      then(resolve,reject){return Promise.resolve().then(()=>countOnly?{...ok(null),count:query().length}:ok(query())).then(resolve,reject)}
     };
   }
-  return {from,auth:{onAuthStateChange(){},getUser:async()=>ok({user}),getSession:async()=>ok({session:{user}})},
+  return {from,auth:{
+      onAuthStateChange(){},
+      getUser:async()=>ok({user:active}),
+      getSession:async()=>ok({session:active?{user:active}:null})
+    },
+    functions:{async invoke(name){window.testWrites.push(['function',name]);throw Error('Unexpected function call')}},
     async rpc(name,args){
       if(name!=='coachbase_reverse_cash'||args.target!=='fine'||!args.reason)throw Error('Unexpected procedure');
       const id='00000000-0000-4000-8000-000000000007';

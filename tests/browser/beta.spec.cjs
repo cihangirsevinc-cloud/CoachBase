@@ -134,5 +134,149 @@ for(const mobile of [true,false]){
       expect(await writes(p)).toEqual([]);
     });
   }
+  test('Einstieg ohne Konto, Eingabefehler und Wechsel zu Passwort vergessen',async({page:p})=>{
+    await p.goto(url);
+    const email=p.locator('#email'),pw=p.locator('#pw');
+    await email.press('Enter');
+    await expect(p.locator('#loginError')).toContainText('E-Mail-Adresse');
+    await expect(email).toBeFocused();
+    await email.fill('probe@example.invalid');
+    await email.press('Enter');
+    await expect(pw).toBeFocused();
+    await pw.fill('nur-testtext');
+    await p.locator('#showPw').click();
+    await expect(pw).toHaveAttribute('type','text');
+    await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+    await expect(pw).toHaveAttribute('type','password');
+    await p.locator('#forgotPw').click();
+    await expect(pw).toBeHidden();
+    await p.locator('#forgotPw').click();
+    await expect(email).toHaveValue('probe@example.invalid');
+    await expect(pw).toHaveValue('');
+    await p.locator('#startGuide summary').click();
+    await expect(p.locator('#startGuide ol')).toBeVisible();
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Spielerexport enthält nur eigene Antworten und Mitgliedschaften',async({page:p})=>{
+    await open(p,'player');await more(p,'Konto & Daten');
+    await expect(button(p,'Mannschaft endgültig löschen')).toHaveCount(0);
+    const file=await download(p,'Meine Daten exportieren','CoachBase-meine-Daten.json');
+    const data=JSON.parse(file);
+    expect(data.account.id).toBe('player');
+    expect(data.memberships.map(m=>m.user_id)).toEqual(['player','player']);
+    expect(data.responses.map(r=>[r.user_id,r.status])).toEqual([['player','no'],['player','yes']]);
+    expect(data.owned_teams).toEqual([]);
+    expect(file).not.toMatch(/FC Alpha|SV Beta|Mia Test|Testbeitrag|Max Test/);
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Löschvorschauen unterscheiden Konto und Team und verändern nichts',async({page:p})=>{
+    await open(p);await more(p,'Konto & Daten');
+    const panel=p.locator('#panel');
+    await button(p,'Kontolöschung vorbereiten').click();
+    await expect(panel).toContainText('Du besitzt 1 Mannschaft');
+    await button(p,'Kontolöschvoraussetzungen anzeigen').click();
+    await expect(panel).toContainText('Eigene Mannschaften: 1');
+    await expect(panel).toContainText('Terminrückmeldungen: 0');
+    await button(p,'Mannschaftsdaten prüfen').click();
+    for(const text of ['Spieler: 2','Termine: 2','Terminrückmeldungen: 2','Kasseneinträge: 1','Es wurden keine Daten verändert'])
+      await expect(panel).toContainText(text);
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Team- und Kontolöschung erfordern exakte Bestätigung, Abbrechen bleibt folgenlos',async({page:p})=>{
+    await open(p);await more(p,'Konto & Daten');
+    for(const noun of ['Mannschaft','Konto']){
+      const action=button(p,noun+' endgültig löschen');
+      const form=p.locator('article').filter({has:action});
+      await expect(action).toBeDisabled();
+      await form.locator('input[type=password]').fill('nur-testtext');
+      const fields=form.locator('input:not([type=password])');
+      await fields.last().fill(noun.toUpperCase()+' LÖSCHEN');
+      if(noun==='Mannschaft'){
+        await fields.first().fill('SV Beta');
+        await expect(action).toBeDisabled();
+        await fields.first().fill('FC Alpha');
+      }
+      await expect(action).toBeEnabled();
+      await dismiss(p,action,'unwiderruflich');
+    }
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Übergabe bietet nur den Co-Trainer an und lässt sich abbrechen',async({page:p})=>{
+    await open(p);await more(p,'Konto & Daten');
+    await button(p,'Übernahmeanfragen verwalten').click();
+    const action=button(p,'Übernahmeanfrage erstellen');
+    await expect(action).toBeVisible();
+    const section=p.locator('#panel article').filter({has:p.getByRole('heading',{name:/Mannschaft übertragen/})});
+    await expect(section.locator('option')).toHaveCount(1);
+    await expect(section.locator('select')).toHaveValue('coach');
+    await section.locator('input[type=password]').fill('nur-testtext');
+    await dismiss(p,action,'FC Alpha');
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Kalenderexport erhält Uhrzeit, Umlaute, Ortsangabe und Erinnerung',async({page:p})=>{
+    const title='Fußball, Übung; Rückpass '+('⚽'.repeat(32));
+    await p.addInitScript(title=>{
+      window.testEvents=[{id:'future',kind:'training',team_id:'a',title,location:'Platz 1, Süd',starts_at:'2099-07-02T16:30:00.000Z'}];
+    },title);
+    await open(p);await more(p,'Kalender-Export');
+    await expect(button(p,'Kalenderdatei öffnen / speichern')).toHaveCount(1);
+    const raw=await download(p,'Kalenderdatei öffnen / speichern','CoachBase-Termin.ics');
+    for(const line of raw.split('\r\n'))expect(Buffer.byteLength(line)).toBeLessThanOrEqual(75);
+    const lines=raw.replace(/\r\n /g,'').split('\r\n');
+    expect(lines).toEqual(expect.arrayContaining(['BEGIN:VCALENDAR','DTSTART:20990702T163000Z',
+      'SUMMARY:'+title.replace(',','\\,').replace(';','\\;'),'LOCATION:Platz 1\\, Süd','TRIGGER:-PT60M','END:VCALENDAR']));
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Offline-Anwesenheit fällt auf den bestätigten Wert zurück und sendet später nichts',async({page:p,context})=>{
+    await open(p);await more(p,'Anwesenheit');
+    await p.locator('.attendance-event').selectOption('training');
+    const choice=p.getByLabel('Anwesenheit von Max Test');
+    await choice.selectOption('late');
+    await expect(p.locator('.attendance-saved')).toContainText('Verspätet');
+    await context.setOffline(true);
+    await expect.poll(()=>p.evaluate(()=>navigator.onLine)).toBe(false);
+    await choice.selectOption('no');
+    await expect(p.locator('.attendance-error')).toContainText('Offline');
+    await expect(choice).toHaveValue('late');
+    await context.setOffline(false);
+    await expect.poll(()=>p.evaluate(()=>navigator.onLine)).toBe(true);
+    await more(p,'Trainingsstatistik');
+    await expect(p.locator('.attendance-stats').filter({hasText:'Max Test'})).toContainText('100 % Teilnahme');
+    expect(await writes(p)).toEqual([['attendance','upsert']]);
+  });
+  for(const next of [null,'player']){
+    test('Zweiter Tab, Chatentwurf und '+(next?'Kontowechsel':'Abmeldung'),async({page:p,context})=>{
+      await open(p);await more(p,'Teamchat');
+      const draft=p.locator('.chat-compose textarea');
+      await draft.fill('Entwurf Alpha');
+      const second=await context.newPage();
+      await open(second);
+      await second.bringToFront();await p.bringToFront();
+      await expect(draft).toHaveValue('Entwurf Alpha');
+      // Only the simulated login changes. The browser dispatches the storage event across tabs.
+      await p.evaluate(id=>window.testSession(id),next);
+      await second.evaluate(()=>{localStorage.setItem('test-tab','1');localStorage.clear()});
+      await expect(p.locator('#sessionTitle')).toHaveText(next?'Konto gewechselt':'Sitzung beendet');
+      await expect(p.locator('#panel')).toBeEmpty();
+      await expect(p.locator('#teams')).toBeEmpty();
+      expect(await writes(p)).toEqual([]);
+    });
+  }
  });
+}
+
+async function dismiss(page,action,part){
+  const pending=page.waitForEvent('dialog');
+  const click=action.click();
+  const dialog=await pending;
+  const message=dialog.message();
+  await dialog.dismiss();await click;
+  expect(message).toContain(part);
+}
+async function download(page,action,name){
+  const pending=page.waitForEvent('download');
+  await button(page,action).click();
+  const file=await pending;
+  expect(file.suggestedFilename()).toBe(name);
+  return readFileSync(await file.path(),'utf8');
 }
