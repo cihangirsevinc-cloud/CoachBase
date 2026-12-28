@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.23 · B3.16';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.24 · B3.17';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -373,6 +373,56 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 #login .login-check,#noTeamGuide .secondary{background:var(--soft);color:var(--text)}
 #login .login-check{margin-bottom:0}
 .device-body .access-warning{color:#ffdb9c;background:#433521;border-radius:10px;padding:10px 12px}
+/* B3.17 – compact sign-in and recovery */
+body:not(:has(#app:not([hidden]))){max-width:460px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+body:not(:has(#app:not([hidden]))) .cb-brand{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+body:not(:has(#app:not([hidden]))) .cb-brand h1{line-height:1.16;font-size:clamp(26px,7.5vw,33px)}
+body:not(:has(#app:not([hidden]))) h1:after{margin-top:5px;font-size:12px}
+.cb-brand #installApp{background:transparent;border-color:var(--line);color:var(--link);margin:0 0 0 auto;padding:8px 12px}
+.cb-tagline{margin:10px 0 16px}
+body:has(#login:not([hidden])) #status{margin:10px 0;color:var(--link);font-size:15px}
+#login{--gutter:clamp(16px,4.8vw,24px);padding:0;overflow:hidden;border-color:#3b506e;border-radius:20px;margin:12px 0 0;box-shadow:0 12px 35px #070e1d30}
+.access-head{position:relative;overflow:hidden;background:linear-gradient(114deg,#20395e,#1c3350 65%,#163846);padding:17px var(--gutter);border-bottom:1px solid #354e6b}
+.access-field{position:absolute;right:-19px;top:-11px;width:175px;color:#abcdfc75;opacity:.78;mask-image:linear-gradient(to right,transparent,#000 45%);pointer-events:none}
+.beta-label,#loginTitle{position:relative}
+.beta-label{display:flex;align-items:center;gap:7px;font-size:13px;color:#95ecd3;font-weight:650}
+.beta-label:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#loginTitle{margin:4px 0 0;font-size:25px;line-height:1.25;letter-spacing:-.7px}
+#loginForm{padding:16px var(--gutter) 6px}
+#loginForm label{display:block;font-size:15px;font-weight:600}
+#loginForm input{font-size:16px;min-height:48px;padding:10px 13px;margin:5px 0 0;border-radius:11px}
+#loginForm input[aria-invalid=true]{border-color:#ffac9f}
+#passwordRow{margin-top:12px}
+.pw-wrap{position:relative}
+#loginForm #pw{padding-right:53px}
+#showPw{position:absolute;right:2px;bottom:2px;margin:0;width:46px;min-height:44px;display:grid;place-items:center;background:transparent;color:var(--muted);padding:4px}
+#showPw:focus-visible{outline-offset:-3px}
+#pw[type=password]+#showPw .pw-slash{display:none}
+#resetHint,#resetResult,#loginError{font-size:15px;margin:12px 0 0}
+#resetHint{color:var(--muted);margin:0 0 14px}
+#resetResult{color:#95ecd3}
+#loginError{color:#ffbbae}
+#resetResult:empty,#loginError:empty{display:none}
+#signin{margin:18px 0 0;min-height:48px}
+#forgotPw{background:transparent;color:var(--link);font-size:15px;margin:3px 0 0;padding:9px;font-weight:600}
+#startGuide,.help-topic{border-top:1px solid #394f6c}
+#startGuide summary,.help-topic summary{font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;min-height:48px;cursor:pointer;font-weight:650;padding:2px var(--gutter)}
+#startGuide summary::-webkit-details-marker,.help-topic summary::-webkit-details-marker{display:none}
+#startGuide summary:focus-visible{outline-offset:-4px}
+#startGuide summary:after,.help-topic summary:after{content:"";flex:none;width:8px;height:8px;transform:rotate(45deg);border:solid var(--link);border-width:0 2px 2px 0;margin:0 4px 4px 0}
+#startGuide[open] summary:after,.help-topic[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+#startGuide ol{padding-inline:var(--gutter);margin:8px 0 18px}
+#startGuide li{font-size:15px}
+#startGuide li strong{font-size:16px}
+#startGuide li p{margin:2px 0 0}
+#login aside{background:var(--sub);border:0;border-top:1px solid #354964;border-radius:0;margin:0;padding:14px var(--gutter) 4px;font-size:14px;color:var(--muted)}
+#login aside p{margin:0}
+#login aside a{display:inline-flex;min-height:44px;align-items:center}
+#login .login-check{font-size:14px;font-weight:600;border:0;border-top:1px solid #354964;border-radius:0;margin:0;padding:10px;background:#1a2b44;color:var(--link)}
+.help-topic{--gutter:0}
+.help-topic p{color:var(--muted)}
+@media(max-width:360px){.cb-brand #installApp{font-size:13px;padding-inline:8px}.access-field{right:-45px}#loginTitle{font-size:22px}}
+@media(min-width:720px){body:not(:has(#app:not([hidden]))){padding-top:clamp(26px,6vh,72px)}}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><dialog id="deviceDialog" aria-labelledby="deviceTitle"></dialog><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -389,7 +439,54 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 <button id="savePw" type="submit">Passwort speichern</button>
 </form>
 <button id="cancelPw" type="button">Zur Anmeldung</button>
-</section><section id="login" hidden><h2>Anmelden</h2><aside aria-label="Hinweise zur Testphase"><strong>CoachBase – Testphase</strong><p>Derzeit nur für interne und ausdrücklich eingeladene Tests. Bitte verwende ausschließlich fiktive Mannschafts- und Spielerdaten. Keine echten Spielerdaten oder Daten von Minderjährigen eingeben.</p><p>Für dein Testkonto benötigst du eine erreichbare E-Mail-Adresse.</p><a href="./rechtliches.html" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">Datenschutz &amp; Impressum (Entwurf)</a></aside><input id="email" type="email" placeholder="E-Mail" aria-label="E-Mail-Adresse" autocomplete="username" autocapitalize="none" spellcheck="false"><input id="pw" type="password" placeholder="Passwort" aria-label="Passwort" autocomplete="current-password"><button id="signin">Anmelden</button><p>Neue Testkonten werden ausschließlich auf Einladung eingerichtet. Öffne nach der Passwortvergabe deinen separaten Mannschaftslink.</p></section><main id="app" hidden>
+</section>
+<section id="login" hidden aria-labelledby="loginTitle">
+  <div class="access-head">
+    <svg class="access-field" aria-hidden="true" viewBox="0 0 190 120" fill="none" stroke="currentColor" stroke-width="1.6">
+      <g transform="translate(17 13) rotate(-15 86 59)">
+        <rect x="0" y="0" width="174" height="114" rx="3"/>
+        <path d="M87 0v114M174 26h-30v62h30m0-46h-12v30h12M0 26h30v62H0m0-46h12v30H0M144 44q-15 13 0 26M30 44q15 13 0 26"/>
+        <circle cx="87" cy="57" r="18"/><circle cx="87" cy="57" r="2" fill="currentColor"/>
+        <g stroke="#7eebd0" stroke-width="3"><circle cx="58" cy="71" r="5"/><circle cx="113" cy="30" r="5"/><path stroke-width="2" stroke-dasharray="5 4" d="M61 60Q67 29 98 30"/><path d="M92 24l7 6-7 6"/></g>
+      </g>
+    </svg>
+    <span class="beta-label">Geschlossene Beta</span>
+    <h2 id="loginTitle">Anmelden</h2>
+  </div>
+  <form id="loginForm" method="post" novalidate>
+    <p id="resetHint" hidden>Gib die E-Mail-Adresse deines Testkontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort wählen kannst.</p>
+    <label for="email">E-Mail-Adresse</label>
+    <input id="email" type="email" required aria-describedby="loginError" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@beispiel.de">
+    <div id="passwordRow">
+      <label for="pw">Passwort</label>
+      <div class="pw-wrap">
+        <input id="pw" type="password" required aria-describedby="loginError" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Dein Passwort">
+        <button id="showPw" type="button" aria-controls="pw" aria-label="Passwort anzeigen">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 12Q6 4.5 12 4.5T22 12Q18 19.5 12 19.5T2 12Z"/><circle cx="12" cy="12" r="3.4"/><path class="pw-slash" d="M3 3l18 18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <p id="loginError" role="alert"></p>
+    <p id="resetResult" role="status"></p>
+    <button id="signin" type="submit">Anmelden</button>
+    <button id="forgotPw" type="button">Passwort vergessen?</button>
+  </form>
+  <details id="startGuide">
+    <summary>Zum ersten Mal hier?</summary>
+    <ol class="device-steps">
+      <li><strong>Einladung öffnen</strong><p>Öffne die E-Mail von CoachBase und lege dein Passwort fest. Testkonten gibt es nur auf Einladung.</p></li>
+      <li><strong>Anmelden</strong><p>Nutze die E-Mail-Adresse, an die deine Einladung ging, und dein neues Passwort.</p></li>
+      <li><strong>Mannschaft beitreten</strong><p>Öffne den zweiten Link deines Trainerteams oder wähle in der App „Mannschaftslink einfügen“. Prüfe das Konto und bestätige den Beitritt.</p></li>
+    </ol>
+  </details>
+  <aside aria-label="Hinweise zur Testphase">
+    <p>Nur für eingeladene Tester. Nutze ausschließlich erfundene Mannschafts- und Spielerdaten. Keine Daten von Minderjährigen eingeben.</p>
+    <a href="./rechtliches.html" target="_blank" rel="noopener noreferrer">Datenschutz &amp; Impressum (Entwurf)</a>
+  </aside>
+</section>
+<main id="app" hidden>
 <section id="teamBar" hidden aria-label="Aktuelle Mannschaft">
   <div id="teamPhoto"></div>
   <label id="teamChoice"><span class="team-label">Meine Mannschaft</span>
@@ -480,7 +577,7 @@ const $=id=>document.getElementById(id),msg=t=>$('status').textContent=t,el=(tag
 const configs={players:['Spielerkader',[['name','Name'],['shirt_number','Rückennummer','number'],['position','Position']]],events:['Kalender',[['title','Titel'],['kind','Art','select',['training','match','other']],['starts_at','Datum und Uhrzeit','datetime-local'],['location','Ort'],['notes','Notizen']]],training_plans:['Training',[['title','Titel'],['exercises','Übungen (eine pro Zeile)','textarea']]],lineups:['Aufstellung',[['title','Spiel'],['formation','Formation','select',['4-4-2','4-3-3','4-2-3-1','3-5-2']],['positions','Spieler und Positionen (eine pro Zeile)','textarea']]],messages:['Teamchat',[['body','Nachricht','textarea']]]};
 function act(fn){let running=false;return async()=>{if(running)return;running=true;try{await fn()}catch(e){const detail=e.message||String(e);msg(e.code==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(detail)?'Das E-Mail-Versandlimit wurde erreicht. Bitte versuche es später erneut.':detail)}finally{running=false}}}function check(r){if(r.error)throw r.error;return r.data}
 async function verifyNewPassword(password){if(password.length<12)throw Error('Bitte mindestens 12 Zeichen verwenden.');const digest=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(password));const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();let response;try{response=await fetch('https://api.pwnedpasswords.com/range/'+hash.slice(0,5),{headers:{'Add-Padding':'true'},cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error();}catch{throw Error('Passwort-Sicherheitsprüfung derzeit nicht erreichbar. Bitte später erneut versuchen.');}const body=await response.text();if(!/^[A-F0-9]{35}:\d+\r?$/m.test(body))throw Error('Passwort-Sicherheitsprüfung nicht verfügbar.');if(body.split(/\r?\n/).some(line=>{const [suffix,count]=line.split(':');return suffix===hash.slice(5)&&Number(count)>0;}))throw Error('Dieses Passwort ist aus einem Datenleck bekannt. Bitte ein anderes Passwort wählen.');}
-$('signin').onclick=async()=>{const b=$('signin');b.disabled=true;b.textContent='Anmeldung läuft …';msg('Anmeldung wird geprüft …');try{const email=$('email').value.trim(),password=$('pw').value;if(!email||!password)throw Error('Bitte E-Mail und Passwort eingeben.');const signed=check(await db.auth.signInWithPassword({email,password}));if(!signed.session?.user)throw Error('Keine Anmeldesitzung erhalten.');msg('Anmeldung erfolgreich. Mannschaft wird geladen …');await init(signed.session);}catch(e){msg('Anmeldung fehlgeschlagen: '+(e.message||String(e)));}finally{b.disabled=false;b.textContent='Anmelden';}};$('logout').onclick=async()=>{const b=$('logout');b.disabled=true;b.textContent='Abmelden …';try{await pushPrefsQueue.catch(()=>{});await detachDevicePush(user?.id);await db.auth.stopAutoRefresh();const result=await db.auth.signOut({scope:'local'});if(result.error&&result.error.name!=='AuthSessionMissingError'&&!/auth session missing/i.test(result.error.message||''))throw result.error;const key='sb-etwpjpshhfrbkxvcyzky-auth-token';for(const storage of [localStorage,sessionStorage])for(const k of [key,key+'-code-verifier',key+'-user'])storage.removeItem(k);user=null;team=null;signals=null;draftByTeam.clear();chatTarget=null;$('panel').replaceChildren();$('app').hidden=true;$('login').hidden=false;const url=new URL(location.href);url.hash='';url.search='';url.searchParams.set('refresh',Date.now());location.replace(url.href)}catch(e){msg('Abmeldung fehlgeschlagen: '+(e.message||e));await db.auth.startAutoRefresh()}finally{b.disabled=false;b.textContent='Abmelden'}};
+$('logout').onclick=async()=>{const b=$('logout');b.disabled=true;b.textContent='Abmelden …';try{await pushPrefsQueue.catch(()=>{});await detachDevicePush(user?.id);await db.auth.stopAutoRefresh();const result=await db.auth.signOut({scope:'local'});if(result.error&&result.error.name!=='AuthSessionMissingError'&&!/auth session missing/i.test(result.error.message||''))throw result.error;const key='sb-etwpjpshhfrbkxvcyzky-auth-token';for(const storage of [localStorage,sessionStorage])for(const k of [key,key+'-code-verifier',key+'-user'])storage.removeItem(k);user=null;team=null;signals=null;draftByTeam.clear();chatTarget=null;$('panel').replaceChildren();$('app').hidden=true;$('login').hidden=false;const url=new URL(location.href);url.hash='';url.search='';url.searchParams.set('refresh',Date.now());location.replace(url.href)}catch(e){msg('Abmeldung fehlgeschlagen: '+(e.message||e));await db.auth.startAutoRefresh()}finally{b.disabled=false;b.textContent='Abmelden'}};
 // Keep a team invitation in this tab only. Old query links remain valid.
 function readTeamCode(){
   const url=new URL(location.href),fragment=new URLSearchParams(url.hash.slice(1));
@@ -2673,7 +2770,7 @@ async function showDeviceCheck(){
     permission==='granted'?'Erlaubnis erteilt':permission==='denied'?'Blockiert':'Nicht angefragt';
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    ['Version',version+' · B3.16'],['Aktualisierung',build],
+    ['Version',version+' · B3.17'],['Aktualisierung',build],
     ['Gerät',isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':'Anderes Gerät'],
     ['Geöffnet als',launch],['App-Seite',!online?'Offline':remote?'Erreichbar':'Nicht erreichbar'],
     ['Einladungsmodus',closed===true?'Aktiv':closed===false?'Nicht aktiv':'Nicht geprüft'],
@@ -2753,25 +2850,107 @@ const refresh=squadButton('App aktualisieren','',refreshApp);
 const help=el('button','Hilfe zur Testphase');
 help.onclick=()=>{
   setMenu(false);
-  const d=$('eventDialog'),title=el('h2','CoachBase · Geschlossene Beta');
-  title.id='eventTitle';
-  const close=el('button','Schließen');close.onclick=()=>d.close();
-  d.replaceChildren(title,el('p','Verwende ausschließlich erfundene Mannschafts- und Spielerdaten.'),
-    el('h3','Mannschaft beitreten'),el('p','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink oder füge ihn unter „Mehr“ → „Mannschaft beitreten“ ein. Prüfe dein angemeldetes Konto und bestätige den Beitritt.'),
-    el('h3','Meine Rolle'),el('p','Unter „Mehr“ → „Meine Rolle“ siehst du deine Aufgaben für die gewählte Mannschaft und kannst deine Rolle neu prüfen. Nur der Haupttrainer erstellt Mannschaftslinks. Jeder Link gilt für eine Person mit Testkonto. Teile ihn nur privat.'),
-    el('h3','Spieltag und Aufstellung'),el('p','Unter „Mehr“ → „Spieltage“ kannst du das Ergebnis und die Spielwerte erfassen. „Aufstellen“ öffnet die Taktiktafel. Tippe auf eine Position, um einen Spieler auszuwählen. Ziehe ihn an seinen Platz. Gespeicherte Aufstellungen sind für die Mannschaft sichtbar.'),
-    el('h3','Teamchat'),el('p','Der Lesestand gilt ab dem ersten Laden pro Konto und Mannschaft auf diesem Gerät. Mit „Alle als gelesen markieren“ bestätigst du den bisherigen Verlauf. Ungesendete Texte bleiben beim Ansichtswechsel in diesem Tab erhalten. Beim Abmelden oder Neuladen verschwinden sie.'),
-    el('h3','Training planen'),el('p','Unter „Training“ kannst du einen Plan aus eigenen Übungen und der Bibliothek zusammenstellen. „Training ansetzen“ öffnet einen Entwurf. Erst beim Speichern entsteht ein Termin mit einer Kopie des Ablaufs.'),
-    el('h3','Kader'),el('p','Tippe auf einen Spieler, um seine Spielwerte zu sehen. Als Trainer kannst du das Profil bearbeiten oder archivieren. Im Spielerarchiv kannst du es wieder aufnehmen.'),
-    el('h3','Termine und Spieltage'),el('p','Du kannst auf der Startseite und unter „Termine“ zu- oder absagen. Unter „Mehr“ findest du auch vergangene Termine. Spiele für die Statistik verwaltest du unter „Mehr“ und „Spieltage“. Schnellzugriffe erscheinen auf der Startseite für Haupt- und Co-Trainer.'),
-    el('h3','Installation'),el('p','Unter „Mehr“ → „App installieren“ kannst du zwischen iPhone & iPad und Android wechseln. In der installierten App heißt der Menüpunkt „Installationshilfe“.'),
-    el('h3','Beta-Check'),el('p','Unter „Mehr“ → „Beta-Check“ findest du Version und Gerätestatus. Den Prüfbericht kannst du selbst kopieren. Er enthält weder Namen noch Einladungslinks.'),
-    el('h3','Aktualisieren'),el('p','Speichere zuerst offene Eingaben. Wähle anschließend unter „Mehr“ den Eintrag „App aktualisieren“.'),
-    el('p','Bei einer Fehlermeldung reichen Versionsnummer und die letzten Schritte. Teile keine Zugangsdaten oder Einladungslinks.'),close);
-  d.showModal();
+  more.focus();
+  const {content}=deviceSheet('Hilfe zur Testphase');
+  const intro=el('p','Verwende ausschließlich erfundene Mannschafts- und Spielerdaten.');
+  intro.className='device-kicker';content.append(intro);
+  function topic(label,body){
+    const detail=el('details','');detail.className='help-topic';
+    detail.append(el('summary',label),el('p',body));content.append(detail);
+  }
+  topic('Erste Schritte',team&&roleInfo[role]?roleNames.get(role)+' · '+roleInfo[role]:'Wenn du bereits im Browser beigetreten bist, melde dich in der App mit demselben Konto an und wähle „Mannschaften neu laden“.');
+  topic('Mannschaft beitreten','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink oder füge ihn unter „Mehr“ → „Mannschaft beitreten“ ein. Prüfe dein angemeldetes Konto und bestätige den Beitritt.');
+  topic('Meine Rolle','Unter „Mehr“ → „Meine Rolle“ siehst du deine Aufgaben für die gewählte Mannschaft und kannst deine Rolle neu prüfen. Nur der Haupttrainer erstellt Mannschaftslinks. Jeder Link gilt für eine Person mit Testkonto. Teile ihn nur privat.');
+  topic('Spieltag und Aufstellung','Unter „Mehr“ → „Spieltage“ erfasst das Trainerteam Ergebnisse und Spielwerte. „Aufstellen“ öffnet die Taktiktafel. Als Trainer kannst du eine Position antippen und einen Spieler auswählen. Gespeicherte Aufstellungen sind für die Mannschaft sichtbar.');
+  topic('Teamchat','Der Lesestand gilt ab dem ersten Laden pro Konto und Mannschaft auf diesem Gerät. Mit „Alle als gelesen markieren“ bestätigst du den bisherigen Verlauf. Ungesendete Texte bleiben beim Ansichtswechsel in diesem Tab erhalten. Beim Abmelden oder Neuladen verschwinden sie.');
+  topic('Training planen','Unter „Training“ stellt das Trainerteam Pläne aus eigenen Übungen und der Bibliothek zusammen. „Training ansetzen“ öffnet einen Entwurf. Erst beim Speichern entsteht ein Termin mit einer Kopie des Ablaufs.');
+  topic('Kader','Tippe auf einen Spieler, um seine Spielwerte zu sehen. Als Trainer kannst du das Profil bearbeiten oder archivieren. Im Spielerarchiv kannst du es wieder aufnehmen.');
+  topic('Termine und Spieltage','Auf der Startseite und unter „Termine“ kannst du zu- oder absagen. Wähle unter „Termine“ den Filter für vergangene Termine. Die Schnellzugriffe auf der Startseite sind für das Trainerteam.');
+  topic('Installation','Unter „Mehr“ → „App installieren“ kannst du zwischen iPhone & iPad und Android wechseln. In der installierten App heißt der Menüpunkt „Installationshilfe“.');
+  topic('Beta-Check','Unter „Mehr“ → „Beta-Check“ findest du Version und Gerätestatus. Den Prüfbericht kannst du selbst kopieren. Er enthält weder Namen noch Einladungslinks.');
+  topic('Aktualisieren','Speichere zuerst offene Eingaben. Wähle anschließend unter „Mehr“ den Eintrag „App aktualisieren“.');
+  topic('Fehler melden','Notiere Version, Gerät und die letzten Schritte. Teile keine Namen, Zugangsdaten oder Einladungslinks.');
 };
 
-const forgot=el('button','Passwort vergessen?');$('login').append(forgot);forgot.onclick=act(async()=>{const email=$('email').value.trim();if(!email)throw Error('Bitte E-Mail eingeben.');const redirect=new URL(location.pathname,location.origin);redirect.searchParams.set('recovery','1');check(await db.auth.resetPasswordForEmail(email,{redirectTo:redirect.href}));msg('Falls ein Konto existiert, erhältst du eine E-Mail.')});
+const forgot=$('forgotPw');
+function setupLogin(){
+  const form=$('loginForm'),email=$('email'),pw=$('pw'),toggle=$('showPw'),submit=$('signin');
+  const error=$('loginError'),result=$('resetResult');
+  let reset=false,busy=false,sent=false;
+  function mask(visible=false){
+    pw.type=visible?'text':'password';
+    toggle.setAttribute('aria-label',visible?'Passwort ausblenden':'Passwort anzeigen');
+  }
+  function clearFeedback(){
+    error.textContent=result.textContent='';
+    email.removeAttribute('aria-invalid');pw.removeAttribute('aria-invalid');
+    if(sent){sent=false;submit.disabled=false;submit.textContent='Link anfordern'}
+  }
+  function problem(message,field){
+    error.textContent=message;
+    if(field){field.setAttribute('aria-invalid','true');field.focus()}
+  }
+  function switchMode(){
+    if(busy)return;
+    reset=!reset;clearFeedback();mask();pw.value='';
+    $('passwordRow').hidden=pw.disabled=reset;
+    $('resetHint').hidden=!reset;
+    $('loginTitle').textContent=reset?'Passwort vergessen?':'Anmelden';
+    submit.textContent=reset?'Link anfordern':'Anmelden';
+    forgot.textContent=reset?'Zurück zur Anmeldung':'Passwort vergessen?';
+    (reset||!email.value?email:pw).focus();
+  }
+  forgot.onclick=switchMode;
+  toggle.onclick=()=>{if(!busy&&!reset)mask(pw.type==='password')};
+  email.oninput=pw.oninput=()=>{if(!busy)clearFeedback()};
+  window.addEventListener('pagehide',()=>mask());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)mask()});
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(busy||sent||$('login').hidden)return;
+    clearFeedback();mask();
+    const address=email.value.trim();
+    if(!address)return problem('Bitte gib deine E-Mail-Adresse ein.',email);
+    if(!email.validity.valid)return problem('Prüfe die Schreibweise deiner E-Mail-Adresse.',email);
+    if(!reset&&!pw.value)return problem('Bitte gib dein Passwort ein.',pw);
+    if(navigator.onLine===false)return problem('Du bist offline. Prüfe deine Verbindung und versuche es erneut.');
+    busy=submit.disabled=forgot.disabled=toggle.disabled=email.readOnly=pw.readOnly=true;
+    submit.textContent=reset?'Link wird angefordert …':'Anmeldung läuft …';
+    try{
+      if(reset){
+        const redirect=new URL(location.pathname,location.origin);
+        redirect.searchParams.set('recovery','1');
+        check(await db.auth.resetPasswordForEmail(address,{redirectTo:redirect.href}));
+        sent=true;
+        result.textContent='Falls es ein Konto zu dieser Adresse gibt, erhältst du einen Link. Prüfe auch deinen Spamordner.';
+        return;
+      }
+      const signed=check(await db.auth.signInWithPassword({email:address,password:pw.value}));
+      if(!signed?.session?.user)throw Error();
+      msg('Anmeldung erfolgreich. Mannschaft wird geladen …');
+      await init(signed.session);
+    }catch(e){
+      if(e?.status===429||['over_email_send_rate_limit','over_request_rate_limit'].includes(e?.code)){
+        problem('Zu viele Anfragen. Warte bitte ein paar Minuten und versuche es erneut.');
+      }else if(e?.name==='AuthRetryableFetchError'||navigator.onLine===false){
+        problem('Verbindung fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.');
+      }else if(reset){
+        problem('Der Link konnte nicht angefordert werden. Bitte versuche es später erneut.');
+      }else if(e?.code==='email_not_confirmed'){
+        problem('Öffne zuerst die Einladung in deinem E-Mail-Postfach.');
+      }else if(e?.code==='invalid_credentials'||e?.status===400){
+        problem('E-Mail-Adresse oder Passwort stimmt nicht. Prüfe deine Eingabe oder wähle „Passwort vergessen?“.');
+      }else{
+        problem('Anmeldung momentan nicht möglich. Bitte versuche es später erneut.');
+      }
+    }finally{
+      busy=forgot.disabled=toggle.disabled=email.readOnly=pw.readOnly=false;
+      submit.disabled=sent;
+      submit.textContent=sent?'Link angefordert':reset?'Link anfordern':'Anmelden';
+    }
+  };
+}
+setupLogin();
 async function startPasswordSetup(link){
   const panel=$('passwordSetup'), form=$('setupForm'), save=$('savePw'), cancel=$('cancelPw');
   const first=$('newPw'), repeat=$('repeatPw'), error=$('setupError');
@@ -2889,7 +3068,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.23';
+const version='0.9.24';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -3683,7 +3862,7 @@ if(passwordLink){
   startPasswordSetup(passwordLink).catch(()=>msg('Der Link konnte nicht geöffnet werden. Bitte lade die Seite neu.'));
   passwordLink=null;
 }else{
-  msg('Verbindung bereit.');
+  msg('');
   init().catch(e=>{$('login').hidden=!!user;msg('Startfehler: '+e.message)});
 }
 </script></html>

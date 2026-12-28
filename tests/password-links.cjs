@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.16')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.17')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -30,8 +30,8 @@ function createClient(url,key,opts){
         if(window.denied)return {error:{status:403}};
         return ok({user});
       },
-      async signInWithPassword(){calls.push(['login']);return ok({session:{user}})},
-      async resetPasswordForEmail(email,{redirectTo}){calls.push(['reset',redirectTo]);return ok({})}
+      async signInWithPassword(){calls.push(['login']);if(window.fail)return {error:window.fail};return ok({session:{user}})},
+      async resetPasswordForEmail(email,{redirectTo}){calls.push(['reset',redirectTo]);if(window.fail)return {error:window.fail};return ok({})}
     },
     async rpc(name,{code}){calls.push([name,code]);return window.expired?{error:Error('Einladung ungültig oder abgelaufen')}:ok('joined-id')},
     from(table){calls.push(['read',table]);return {select(){return this},order(){return this},abortSignal(){return ok([])}}}
@@ -56,12 +56,12 @@ const invite='#access_token=fresh&refresh_token=test&type=invite';
 async function open(suffix=''){
   const elements={};
   for(const [,id,attrs] of html.matchAll(/ id="(\w+)"([^>]*)>/g)){
-    elements[id]={value:'',hidden:attrs.includes('hidden'),showModal(){this.open=true},close(){this.open=false},focus(){},reset(){},remove(){this.hidden=true},append(){}};
+    elements[id]={type:'password',validity:{valid:true},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},value:'',hidden:attrs.includes('hidden'),showModal(){this.open=true},close(){this.open=false},focus(){},reset(){},remove(){this.hidden=true},append(){}};
   }
   const context={
     calls:[],location:new URL('https://coachbase.test/'+suffix),
     navigator:{onLine:true},window:{addEventListener(k,f){this[k]=f},signed:suffix.includes('old=1')},
-    document:{getElementById:id=>elements[id],createElement:()=>({})},
+    document:{addEventListener(k,f){this[k]=f},getElementById:id=>elements[id],createElement:()=>({})},
     history:{replaceState(a,b,path){context.location=new URL(path,context.location)}},
     URL,URLSearchParams,crypto,TextEncoder,AbortSignal,
     async fetch(url){
@@ -113,7 +113,9 @@ test('password recovery and reset request',async()=>{
   assert.match(e.setupTitle.textContent,/zurücksetzen/);await submit();
   assert.match(e.status.textContent,/gespeichert/);
   const login=await open();login.e.email.value='test@example.org';
-  await vm.runInContext('forgot.onclick()',login.ctx);
+  login.e.forgotPw.onclick();
+  assert.deepEqual(login.calls(),[['stored']]);
+  await login.e.loginForm.onsubmit({preventDefault(){}});
   assert.deepEqual(login.calls().at(-1),['reset','https://coachbase.test/?recovery=1']);
 });
 const code='00000000-0000-4000-8000-000000000123';
@@ -122,7 +124,7 @@ test('legacy team link requires explicit confirmation after sign-in, one RPC on 
   assert(!e.login.hidden&&e.passwordSetup.hidden&&!e.signup);
   assert(!ctx.location.searchParams.has('invite'));
   assert.match(e.status.textContent,/Mannschaftseinladung/);
-  e.email.value='test@example.org';e.pw.value='test';await e.signin.onclick();
+  e.email.value='test@example.org';e.pw.value='test';await e.loginForm.onsubmit({preventDefault(){}});
   assert(!e.app.hidden&&e.joinDialog.open);
   assert.equal(e.joinEmail.textContent,'test@example.org');
   assert.deepEqual(calls(),[['stored'],['login'],['teams']]);
@@ -289,4 +291,71 @@ test('a changed email or missing session prevents password updates',async()=>{
     assert.deepEqual(a.calls(),[['verify','recovery',true]]);
     assert(!a.e.login.hidden&&a.e.passwordSetup.hidden);assert.match(a.e.status.textContent,/ungültig/);
   }
+});
+
+function sendLogin(a){
+  let prevented=false;
+  const pending=a.e.loginForm.onsubmit({preventDefault(){prevented=true}});
+  assert(prevented);
+  return pending;
+}
+test('login form labels both fields and the guide distinguishes account and team invitations',()=>{
+  const markup=html.slice(html.indexOf('<section id="login"'),html.indexOf('<main id="app"'));
+  assert.match(markup,/for="email".*E-Mail-Adresse/);
+  assert.match(markup,/for="pw".*Passwort/);
+  assert.match(markup,/id="signin" type="submit"/);
+  assert.match(markup,/id="startGuide"[\s\S]*Einladung öffnen[\s\S]*Mannschaftslink einfügen/);
+  assert.match(markup,/Keine Daten von Minderjährigen/);
+  assert.doesNotMatch(markup,/id="signup"/);
+});
+test('missing email, invalid email, missing password and offline state do not send credentials',async()=>{
+  const a=await open(),{e,ctx}=a;
+  await sendLogin(a);assert.equal(e.email['aria-invalid'],'true');
+  e.email.value='broken';e.email.validity.valid=false;e.email.oninput();
+  await sendLogin(a);assert.match(e.loginError.textContent,/Schreibweise/);
+  e.email.value='test@example.org';e.email.validity.valid=true;e.email.oninput();
+  await sendLogin(a);assert.equal(e.pw['aria-invalid'],'true');
+  e.pw.value='dummy';e.pw.oninput();assert.equal(e.loginError.textContent,'');
+  ctx.navigator.onLine=false;await sendLogin(a);assert.match(e.loginError.textContent,/offline/);
+  assert.deepEqual(a.calls(),[['stored']]);
+});
+test('password reveal resets on backgrounding, page hide and form submission',async()=>{
+  const a=await open(),{e,ctx}=a;e.email.value='test@example.org';e.pw.value='dummy';
+  e.showPw.onclick();assert.equal(e.pw.type,'text');assert.equal(e.showPw['aria-label'],'Passwort ausblenden');
+  ctx.document.hidden=true;ctx.document.visibilitychange();assert.equal(e.pw.type,'password');
+  ctx.document.hidden=false;e.showPw.onclick();ctx.window.pagehide();assert.equal(e.pw.type,'password');
+  e.showPw.onclick();await Promise.all([sendLogin(a),sendLogin(a)]);
+  assert.equal(e.pw.type,'password');assert.equal(e.pw.value,'');
+  assert.deepEqual(a.calls(),[['stored'],['login'],['teams']]);
+});
+test('reset asks for explicit submission, preserves the address and ignores repeated sends',async()=>{
+  const a=await open(),{e}=a;
+  e.email.value='test@example.org';e.pw.value='dummy';e.showPw.onclick();e.forgotPw.onclick();
+  assert.equal(e.pw.value,'');assert.equal(e.pw.type,'password');assert(e.passwordRow.hidden&&e.pw.disabled);
+  assert.equal(e.signin.textContent,'Link anfordern');assert.deepEqual(a.calls(),[['stored']]);
+  e.forgotPw.onclick();assert(!e.passwordRow.hidden&&!e.pw.disabled);
+  assert.deepEqual(a.calls(),[['stored']]);
+  e.forgotPw.onclick();await Promise.all([sendLogin(a),sendLogin(a)]);await sendLogin(a);
+  assert.match(e.resetResult.textContent,/Spamordner/);assert(e.signin.disabled);
+  assert.deepEqual(a.calls(),[['stored'],['reset','https://coachbase.test/?recovery=1']]);
+  e.forgotPw.onclick();assert.equal(e.email.value,'test@example.org');assert(!e.signin.disabled);
+  assert.equal(e.resetResult.textContent,'');assert.equal(e.signin.textContent,'Anmelden');
+});
+test('login and reset use German messages without internal details and allow retry',async()=>{
+  for(const [failure,expected] of [[{code:'invalid_credentials'},/E-Mail-Adresse oder Passwort/],[{code:'email_not_confirmed'},/Einladung/],[{status:429},/Zu viele/],[{name:'AuthRetryableFetchError'},/Verbindung/],[{status:500},/momentan/]]){
+    const a=await open(),{e,ctx}=a;e.email.value='test@example.org';e.pw.value='dummy';
+    ctx.window.fail={...failure,message:'internal_details'};await sendLogin(a);
+    assert.match(e.loginError.textContent,expected);assert(!e.signin.disabled&&!e.forgotPw.disabled);
+    assert.doesNotMatch(e.loginError.textContent,/internal_details/);
+    e.forgotPw.onclick();await sendLogin(a);assert.doesNotMatch(e.loginError.textContent,/internal_details/);
+    assert(!e.signin.disabled);ctx.window.fail=null;await sendLogin(a);assert.match(e.resetResult.textContent,/Link/);
+  }
+});
+test('cancelled reset keeps pending team invitation without putting its code in a recovery request',async()=>{
+  const a=await open('#team_invite='+code),{e}=a;e.email.value='test@example.org';
+  e.forgotPw.onclick();await sendLogin(a);
+  assert.deepEqual(a.calls().at(-1),['reset','https://coachbase.test/?recovery=1']);
+  e.forgotPw.onclick();e.pw.value='dummy';await sendLogin(a);
+  assert(e.joinDialog.open);assert.equal(e.joinEmail.textContent,'test@example.org');
+  assert(!a.calls().some(row=>row[0]==='accept_team_invite'));
 });

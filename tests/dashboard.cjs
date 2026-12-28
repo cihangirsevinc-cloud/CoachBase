@@ -1419,3 +1419,18 @@ test('leaving during cash authorization cancels the pending write',async()=>{
     assert.deepEqual(requests(),[]);assert.deepEqual(s.saved,[]);
   }
 });
+
+test('beta help opens topic by topic with the current team role and performs no writes',async()=>{
+  const rows=fixtures();rows.teams[1].owner_id='other';rows.team_members=[{team_id:'b',role:'player',user_id:'u'}];
+  const s=await app(rows),d=s.e.deviceDialog;
+  s.run('setMenu(true);help.onclick()');
+  assert(s.run('menu.hidden'));assert(d.open);assert.match(d.text,/Erste Schritte.*Haupttrainer · Du verwaltest/);
+  assert.equal(descendants(d).filter(n=>n.className==='help-topic').length,12);
+  textButton(d,'Schließen').onclick();await switchTeam(s,'b');s.run('help.onclick()');
+  assert.match(d.text,/Erste Schritte.*Spieler · Du kannst/);
+  assert.doesNotMatch(d.text,/Du verwaltest/);assert.deepEqual(s.saved,[]);
+});
+test('beta help without a team explains how to reload a browser membership',async()=>{
+  const s=await app({teams:[]});s.run('help.onclick()');
+  assert.match(s.e.deviceDialog.text,/Mannschaften neu laden/);assert.deepEqual(s.writes,[]);
+});
