@@ -43,6 +43,7 @@ for(const mobile of [true,false]){
  test.describe(mobile?'Handyformat':'Desktop',()=>{
   test.use({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile,isMobile:mobile&&engine!=='firefox'});
   test('Sprachen vor Anmeldung, Eingaben und Neuladen',async({page:p})=>{
+    if(mobile)await p.setViewportSize({width:320,height:680});
     await p.goto(url);
     const picker=p.locator('#cbLanguage');
     await expect(picker).toHaveValue('de');
@@ -58,6 +59,7 @@ for(const mobile of [true,false]){
       const box=await picker.boundingBox();
       expect(box.x+box.width).toBeLessThanOrEqual(p.viewportSize().width+1);
       expect(box.y).toBeLessThan(95);
+      expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(p.viewportSize().width+1);
     }
     await p.locator('#forgotPw').click();
     await picker.selectOption('en');
