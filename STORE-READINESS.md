@@ -1,6 +1,6 @@
 # CoachBase · Stand der geschlossenen Beta
 
-V0.9.25 · B3.18 · 28.12.2026
+V0.9.26 · B3.19 · 28.12.2026
 
 Die Web-App ist für den internen Test mit erfundenen Mannschaften vorgesehen. Die Veröffentlichung einer neuen Web-Version erweitert den Testkreis nicht.
 
@@ -42,9 +42,13 @@ Nach Freigabe mit getrennten Testkonten den Ablauf in BETA-TEST.md prüfen. Fall
 
 Der Anmeldedienst meldete eine gesperrte Selbstregistrierung. Die drei folgenden Hinweise bleiben offen. Die Prüfung hat keine Servereinstellung geändert.
 
-- [Passwortschutz](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) – Die App prüft neue Passwörter vor dem Speichern. Der zusätzliche Dienst auf dem Server ist deaktiviert. Keine Tarifänderung vornehmen.
-- [Berechtigungen der Stornofunktion](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) – Die Stornierung ist für angemeldete Nutzer aufrufbar. Die Serverfunktion prüft zusätzlich Sitzung und Mannschaftsrechte. Die App prüft die Inhaberrolle direkt vor dem Absenden einer Zahlung oder Stornierung erneut. Den Rollenwechsel mit isolierten Testkonten prüfen, bevor die Beta erweitert wird.
+- [Passwortschutz](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) – Die App prüft neue Passwörter vor dem Speichern und verwirft fehlerhafte Antworten. Diese Prüfung gilt für das Formular in CoachBase. Der zusätzliche Dienst auf dem Server ist deaktiviert. Keine Tarifänderung vornehmen.
+- [Berechtigungen der Stornofunktion](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) – Die Stornierung ist für angemeldete Nutzer aufrufbar. Die Serverfunktion prüft zusätzlich Sitzung und Mannschaftsrechte. Die App prüft die Inhaberrolle direkt vor dem Absenden einer Zahlung oder Stornierung erneut. Vor einer Stornierung vergleicht sie zusätzlich die Buchungsangaben. Den Rollenwechsel mit isolierten Testkonten prüfen, bevor die Beta erweitert wird.
 - [Datenbankerweiterung](https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public) – Die installierte Erweiterung unterstützt kein direktes Verschieben. Abhängigkeiten und Benachrichtigungen vor einer möglichen Umstellung in einer getrennten Testumgebung prüfen.
+
+## Sitzungswechsel
+
+Die App blendet die alte Ansicht bei erkannter Abmeldung oder geändertem Konto aus. Dabei werden auch lokale Chatentwürfe und Dialoge entfernt. Ein erneuter Start verwendet die normale App-Adresse. Die simulierten Prüfungen ersetzen weder die Rechtekontrolle auf dem Server noch den Praxistest mit mehreren Geräten.
 
 ## Vor einer Erweiterung des Testkreises
 

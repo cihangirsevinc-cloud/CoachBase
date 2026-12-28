@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.18')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.19')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -64,11 +64,14 @@ async function open(suffix=''){
     document:{addEventListener(k,f){this[k]=f},getElementById:id=>elements[id],createElement:()=>({})},
     history:{replaceState(a,b,path){context.location=new URL(path,context.location)}},
     URL,URLSearchParams,crypto,TextEncoder,AbortSignal,
-    async fetch(url){
+    async fetch(url,options){
+      context.options=options;
       assert.match(url,/^https:\/\/api\.pwnedpasswords\.com\/range\/[A-F0-9]{5}$/);
       if(context.offline)throw Error();
       const suffix=require('node:crypto').createHash('sha1').update('Testpasswort123').digest('hex').slice(5).toUpperCase();
-      return {ok:true,text:async()=>suffix+':'+(context.known?1:0)};
+      const lines=Array.from({length:799},(_,i)=>i.toString(16).toUpperCase().padStart(35,'0')+':'+(i===0?2:0));
+      lines.push(suffix+':'+(context.known?1:0));
+      return {ok:true,status:context.status??200,text:async()=>(context.adjust?context.adjust(lines):lines).join('\r\n')+'\r\n'};
     }
   };
   script.runInNewContext(context);
@@ -394,4 +397,28 @@ test('both prepared emails can lead from the first tap to login without a team b
     assert.deepEqual(a.calls(),[['verify',kind,true],['update','new'],['login'],['teams']]);
     assert(!a.e.app.hidden&&!a.e.joinDialog.open);
   }
+});
+
+test('password check uses padded requests without cookies, redirects, referrer or caching',async()=>{
+  const a=await open(invite);await a.submit();const opts=a.ctx.options;
+  assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');
+  assert.equal(opts.referrerPolicy,'no-referrer');assert.equal(opts.cache,'no-store');
+  assert.equal(opts.headers['Add-Padding'],'true');assert.equal(opts.body,undefined);
+  assert.deepEqual(a.calls().at(-1),['update','new']);
+});
+test('partial, malformed, duplicate and padding-only replies never authorize a new password',async()=>{
+  for(const adjust of [
+    rows=>rows.slice(0,799),rows=>[...rows,'bad row'],rows=>[...rows,rows[0]],
+    rows=>rows.map(row=>row.replace(/:\d+$/,':0')),rows=>[...rows,'0'.repeat(35)+':-1']
+  ]){
+    const a=await open(invite);a.ctx.adjust=adjust;await a.submit();
+    assert.deepEqual(a.calls(),[['session',true]]);assert.match(a.e.setupError.textContent,/nicht verfügbar/);
+    assert(!a.e.savePw.disabled);a.ctx.adjust=undefined;await a.submit();assert.equal(a.calls().at(-1)[0],'update');
+  }
+});
+test('a partial HTTP response is rejected and lowercase matches are recognized',async()=>{
+  const a=await open(invite);a.ctx.status=206;await a.submit();
+  assert.match(a.e.setupError.textContent,/erreichbar/);a.ctx.status=200;a.ctx.known=true;
+  a.ctx.adjust=rows=>rows.map(row=>row.toLowerCase());await a.submit();
+  assert.match(a.e.setupError.textContent,/Datenleck/);assert.deepEqual(a.calls(),[['session',true]]);
 });

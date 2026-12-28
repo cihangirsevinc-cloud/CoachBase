@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.18
+# CoachBase · Geschlossene Beta B3.19
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -22,6 +22,13 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 - Betreff und Sprache im Postfach prüfen. In der Originalmail „Einladung öffnen“ wählen, vor „Einladung bestätigen“ abbrechen, erneut öffnen und bestätigen. Adresse kontrollieren, Passwort festlegen und beim Testkonto anmelden.
 - Den separaten Mannschaftslink erst nach erfolgreicher Anmeldung erstellen. „Einladungstext ansehen“ prüfen. „Einladungstext kopieren“ kopiert die gesamte Nachricht. „Link kopieren“ kopiert nur die Adresse. Nur privat an die vorgesehene Person weitergeben.
 - Bei freigegebenem Testkonto einen Passwortlink anfordern und die Zustellung separat prüfen. Bei ausbleibender E-Mail keine Serienanfragen starten. Im Testprotokoll nur Zeitpunkt, Plattform, Mailtyp und Ergebnis festhalten.
+
+## Sitzung und Kasse mit ausdrücklich freigegebenen Testkonten
+
+1. Im selben Browser zwei Tabs mit demselben Testkonto öffnen. Im ersten Tab einen fiktiven Entwurf im Chat anlegen. Beim normalen Wechsel zwischen beiden Tabs muss der Entwurf erhalten bleiben.
+2. Im zweiten Tab abmelden. Sobald die Abmeldung erkannt ist, müssen im ersten Tab der Chat, die Mannschaft und offene Dialoge verschwinden. Die Schaltfläche „CoachBase neu öffnen“ darf keine alten Einladungslinks übernehmen.
+3. Nach einem Kontowechsel darf die alte Ansicht weder Nachrichten senden noch eine Stornierung auslösen. Eine getrennt geöffnete Passwortvergabe darf das bestehende Konto nicht ersetzen.
+4. Die Stornierung nur mit isolierten Testdaten prüfen. Bei einer zwischenzeitlich geänderten Buchung die Kasse erneut öffnen und die Angaben vergleichen. Automatisierte Tests simulieren den Vorgang ohne eine echte Buchung.
 
 ## Gruppentest mit zwei Geräten vorbereiten
 
@@ -53,7 +60,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.25 · B3.18. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.26 · B3.19. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |

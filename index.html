@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.25 · B3.18';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.26 · B3.19';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -373,7 +373,7 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 #login .login-check,#noTeamGuide .secondary{background:var(--soft);color:var(--text)}
 #login .login-check{margin-bottom:0}
 .device-body .access-warning{color:#ffdb9c;background:#433521;border-radius:10px;padding:10px 12px}
-/* B3.18 – compact sign-in and recovery */
+/* B3.19 – compact sign-in and recovery */
 body:not(:has(#app:not([hidden]))){max-width:460px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 body:not(:has(#app:not([hidden]))) .cb-brand{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 body:not(:has(#app:not([hidden]))) .cb-brand h1{line-height:1.16;font-size:clamp(26px,7.5vw,33px)}
@@ -429,6 +429,8 @@ body:has(#login:not([hidden])) #status{margin:10px 0;color:var(--link);font-size
 .invite-note summary{font-size:15px;font-weight:650;color:var(--link);padding:12px 0;cursor:pointer}
 .invite-note textarea{font-size:16px;line-height:1.45;resize:vertical;width:100%;min-height:10rem;overflow-wrap:anywhere}
 .invite-note button{background:var(--soft);color:var(--text)}
+#sessionTitle{margin:0}
+body:has(#sessionNotice:not([hidden])) #installApp,body:has(#sessionNotice:not([hidden])) #status{display:none}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><dialog id="deviceDialog" aria-labelledby="deviceTitle"></dialog><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -497,6 +499,11 @@ body:has(#login:not([hidden])) #status{margin:10px 0;color:var(--link);font-size
     <p>Nur für eingeladene Tester. Nutze ausschließlich erfundene Mannschafts- und Spielerdaten. Keine Daten von Minderjährigen eingeben.</p>
     <a href="./rechtliches.html" target="_blank" rel="noopener noreferrer">Datenschutz &amp; Impressum (Entwurf)</a>
   </aside>
+</section>
+<section id="sessionNotice" hidden aria-labelledby="sessionTitle">
+  <h2 id="sessionTitle">Sitzung beendet</h2>
+  <p id="sessionText" role="status"></p>
+  <button id="sessionReload" type="button">CoachBase neu öffnen</button>
 </section>
 <main id="app" hidden>
 <section id="teamBar" hidden aria-label="Aktuelle Mannschaft">
@@ -588,8 +595,61 @@ const db=createClient(...connection,{auth:{detectSessionInUrl:false}});
 const $=id=>document.getElementById(id),msg=t=>$('status').textContent=t,el=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e};let user,team,mode='players';
 const configs={players:['Spielerkader',[['name','Name'],['shirt_number','Rückennummer','number'],['position','Position']]],events:['Kalender',[['title','Titel'],['kind','Art','select',['training','match','other']],['starts_at','Datum und Uhrzeit','datetime-local'],['location','Ort'],['notes','Notizen']]],training_plans:['Training',[['title','Titel'],['exercises','Übungen (eine pro Zeile)','textarea']]],lineups:['Aufstellung',[['title','Spiel'],['formation','Formation','select',['4-4-2','4-3-3','4-2-3-1','3-5-2']],['positions','Spieler und Positionen (eine pro Zeile)','textarea']]],messages:['Teamchat',[['body','Nachricht','textarea']]]};
 function act(fn){let running=false;return async()=>{if(running)return;running=true;try{await fn()}catch(e){const detail=e.message||String(e);msg(e.code==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(detail)?'Das E-Mail-Versandlimit wurde erreicht. Bitte versuche es später erneut.':detail)}finally{running=false}}}function check(r){if(r.error)throw r.error;return r.data}
-async function verifyNewPassword(password){if(password.length<12)throw Error('Bitte mindestens 12 Zeichen verwenden.');const digest=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(password));const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();let response;try{response=await fetch('https://api.pwnedpasswords.com/range/'+hash.slice(0,5),{headers:{'Add-Padding':'true'},cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error();}catch{throw Error('Passwort-Sicherheitsprüfung derzeit nicht erreichbar. Bitte später erneut versuchen.');}const body=await response.text();if(!/^[A-F0-9]{35}:\d+\r?$/m.test(body))throw Error('Passwort-Sicherheitsprüfung nicht verfügbar.');if(body.split(/\r?\n/).some(line=>{const [suffix,count]=line.split(':');return suffix===hash.slice(5)&&Number(count)>0;}))throw Error('Dieses Passwort ist aus einem Datenleck bekannt. Bitte ein anderes Passwort wählen.');}
-$('logout').onclick=async()=>{const b=$('logout');b.disabled=true;b.textContent='Abmelden …';try{await pushPrefsQueue.catch(()=>{});await detachDevicePush(user?.id);await db.auth.stopAutoRefresh();const result=await db.auth.signOut({scope:'local'});if(result.error&&result.error.name!=='AuthSessionMissingError'&&!/auth session missing/i.test(result.error.message||''))throw result.error;const key='sb-etwpjpshhfrbkxvcyzky-auth-token';for(const storage of [localStorage,sessionStorage])for(const k of [key,key+'-code-verifier',key+'-user'])storage.removeItem(k);user=null;team=null;signals=null;draftByTeam.clear();chatTarget=null;$('panel').replaceChildren();$('app').hidden=true;$('login').hidden=false;const url=new URL(location.href);url.hash='';url.search='';url.searchParams.set('refresh',Date.now());location.replace(url.href)}catch(e){msg('Abmeldung fehlgeschlagen: '+(e.message||e));await db.auth.startAutoRefresh()}finally{b.disabled=false;b.textContent='Abmelden'}};
+async function verifyNewPassword(password){
+  if(password.length<12)throw Error('Bitte mindestens 12 Zeichen verwenden.');
+  const digest=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(password));
+  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+  let body;
+  try{
+    const response=await fetch('https://api.pwnedpasswords.com/range/'+hash.slice(0,5),{
+      headers:{'Add-Padding':'true'},credentials:'omit',redirect:'error',cache:'no-store',
+      referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)
+    });
+    if(response.status!==200)throw Error();
+    body=await response.text();
+  }catch{
+    throw Error('Passwort-Sicherheitsprüfung derzeit nicht erreichbar. Bitte später erneut versuchen.');
+  }
+  // Reject incomplete padded responses and malformed rows, including partial downloads.
+  const seen=new Set(),invalid='Passwort-Sicherheitsprüfung nicht verfügbar. Bitte später erneut versuchen.';
+  let found=false,hasResults=false;
+  for(const line of body.replace(/\r?\n$/,'').split(/\r?\n/)){
+    const entry=/^([0-9A-F]{35}):([0-9]+)$/i.exec(line);
+    if(!entry)throw Error(invalid);
+    const suffix=entry[1].toUpperCase(),count=Number(entry[2]);
+    if(!Number.isSafeInteger(count)||seen.has(suffix))throw Error(invalid);
+    seen.add(suffix);
+    if(count>0){
+      hasResults=true;
+      if(suffix===hash.slice(5))found=true;
+    }
+  }
+  if(found)throw Error('Dieses Passwort ist aus einem Datenleck bekannt. Bitte ein anderes Passwort wählen.');
+  if(!hasResults||seen.size<800)throw Error(invalid);
+}
+$('logout').onclick=async()=>{
+  const b=$('logout'),uid=user?.id;
+  if(!uid||b.disabled)return;
+  b.disabled=true;b.textContent='Abmelden …';
+  try{
+    await pushPrefsQueue.catch(()=>{});
+    if(user?.id!==uid)return;
+    await detachDevicePush(uid);
+    if(user?.id!==uid)return;
+    await db.auth.stopAutoRefresh();
+    if(user?.id!==uid)return;
+    const result=await db.auth.signOut({scope:'local'});
+    if(result.error&&result.error.name!=='AuthSessionMissingError'&&!/auth session missing/i.test(result.error.message||''))throw result.error;
+    if(user&&user.id!==uid)return;
+    endAccountView(false);
+    restartApp();
+  }catch{
+    if(user?.id===uid){
+      msg('Abmeldung nicht bestätigt. Prüfe deine Verbindung und versuche es erneut.');
+      await db.auth.startAutoRefresh();
+    }
+  }finally{b.disabled=false;b.textContent='Abmelden'}
+};
 // Keep a team invitation in this tab only. Old query links remain valid.
 function readTeamCode(){
   const url=new URL(location.href),fragment=new URLSearchParams(url.hash.slice(1));
@@ -1976,11 +2036,20 @@ render=async function(){
        }
        if(!current())return;
        if(navigator.onLine===false){msg('Offline. Die Buchung bleibt unverändert.');return}
-       submitted=true;
        if(reverse){
+         const latest=check(await db.from('cash_entries').select('id,team_id,amount,title,kind,paid,reversal_of')
+           .eq('id',r.id).eq('team_id',id).maybeSingle());
+         if(!current())return;
+         if(!latest?.paid||latest.reversal_of||latest.amount!==r.amount||
+            latest.title!==r.title||latest.kind!==r.kind){
+           msg('Die Buchung hat sich geändert. Öffne die Kasse erneut und prüfe die Angaben.');return;
+         }
+         if(navigator.onLine===false){msg('Offline. Die Buchung bleibt unverändert.');return}
+         submitted=true;
          const reversal=check(await db.rpc('coachbase_reverse_cash',{target:r.id,reason}));
          if(!validUUID(reversal))throw Error();
        }else{
+         submitted=true;
          const changed=check(await db.from('cash_entries').update({paid:true})
            .eq('id',r.id).eq('team_id',id).eq('paid',false)
            .eq('amount',r.amount).eq('title',r.title).eq('kind',r.kind).select('id'));
@@ -2808,7 +2877,7 @@ async function showDeviceCheck(){
     permission==='granted'?'Erlaubnis erteilt':permission==='denied'?'Blockiert':'Nicht angefragt';
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    ['Version',version+' · B3.18'],['Aktualisierung',build],
+    ['Version',version+' · B3.19'],['Aktualisierung',build],
     ['Gerät',isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':'Anderes Gerät'],
     ['Geöffnet als',launch],['App-Seite',!online?'Offline':remote?'Erreichbar':'Nicht erreichbar'],
     ['Einladungsmodus',closed===true?'Aktiv':closed===false?'Nicht aktiv':'Nicht geprüft'],
@@ -3113,7 +3182,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.25';
+const version='0.9.26';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -3902,6 +3971,55 @@ render=async function(){
     retryView(title,async()=>{if(current())await render()});
   }finally{if(current())markNavigation()}
 };
+
+// Do not sign out a second account or overwrite shared storage when another tab changes session.
+function endAccountView(switched){
+  if(!user)return;
+  user=team=role=roleTeam=pendingTeam=lastPhoto=chatTarget=notificationEvent=null;
+  ++viewRequest;++teamRequest;++roleRequest;
+  resetSignals();draftByTeam.clear();readFallback.clear();
+  $('app').hidden=true;$('login').hidden=true;menu.hidden=true;
+  $('status').textContent='';
+  $('panel').replaceChildren();$('teams').replaceChildren();$('teams').onchange=null;
+  $('teamPhoto').replaceChildren();
+  for(const id of ['teamTitle','teamRole','joinEmail','joinNote','chatNotice'])$(id).textContent='';
+  for(const id of ['teamname','teamLinkText','email','pw'])$(id).value='';
+  for(const id of ['joinDialog','teamDialog','linkEntry','playerDialog','eventDialog','quickDialog','deviceDialog']){
+    const dialog=$(id);
+    if(dialog.open)dialog.close();
+    dialog.replaceChildren();
+  }
+  $('sessionTitle').textContent=switched?'Konto gewechselt':'Sitzung beendet';
+  $('sessionText').textContent=switched
+    ?'In einem anderen Fenster ist ein anderes Konto aktiv. Öffne CoachBase neu, um mit dem aktuellen Konto fortzufahren.'
+    :'Du bist nicht mehr angemeldet. Öffne CoachBase neu, um dich wieder anzumelden.';
+  $('sessionNotice').hidden=false;
+  $('sessionReload').focus();
+}
+function restartApp(){
+  const url=new URL('./',location.href);
+  url.searchParams.set('refresh',Date.now());
+  location.replace(url.href);
+}
+$('sessionReload').onclick=restartApp;
+db.auth.onAuthStateChange((event,session)=>{
+  if(!user||event==='INITIAL_SESSION')return;
+  if(event==='SIGNED_OUT')endAccountView(false);
+  else if(session?.user?.id&&session.user.id!==user.id)endAccountView(true);
+});
+// A restored tab may have missed the broadcast while the browser had it suspended.
+async function reconcileAccount(){
+  const previous=user;
+  if(!previous)return;
+  try{
+    const {session}=check(await db.auth.getSession());
+    if(user===previous&&session?.user?.id!==previous.id)endAccountView(!!session?.user?.id);
+  }catch{/* A temporary failure alone is not a confirmed account change. */}
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)reconcileAccount()});
+window.addEventListener('storage',event=>{
+  if(event.key===null||event.key==='sb-etwpjpshhfrbkxvcyzky-auth-token')reconcileAccount();
+});
 
 if(passwordLink){
   startPasswordSetup(passwordLink).catch(()=>msg('Der Link konnte nicht geöffnet werden. Bitte lade die Seite neu.'));

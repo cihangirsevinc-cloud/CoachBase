@@ -97,7 +97,7 @@ async function app(rows=fixtures()){
   const localStorage={getItem:k=>storage.get(k)??null,setItem(k,v){if(rows.blockStorage)throw Error();storage.set(k,v)}};
   const ctx=vm.createContext({document,localStorage,window:{listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)},scrollTo(){},matchMedia:()=>({matches:false})},
     navigator:{},URL,URLSearchParams,AbortController,setTimeout,clearTimeout,setInterval(){},location:new URL('https://test.invalid/'),
-    fetch:async()=>({ok:false}),createClient:()=>({auth:{getUser:async()=>({data:{user:{id:rows.account||'u'}}}),getSession:async()=>({data:{session:{user:{id:'u'}}}})},from})});
+    fetch:async()=>({ok:false}),createClient:()=>({auth:{onAuthStateChange:fn=>{ctx.window.authChange=fn},getUser:async()=>({data:{user:{id:rows.account||'u'}}}),getSession:async()=>({data:{session:{user:{id:'u'}}}})},from})});
   const run=code=>vm.runInContext(code,ctx);
   run(source);
   await new Promise(resolve=>setImmediate(resolve));
@@ -1472,4 +1472,73 @@ test('expired invitation clears the text before copying',async()=>{
   s.run('Date.now=()=>Number.MAX_SAFE_INTEGER;navigator.clipboard={writeText:async value=>window.clip=value}');
   await textButton(note,'Einladungstext kopieren').onclick();assert.equal(preview.value,'');
   assert.equal(s.run('window.clip'),undefined);assert.equal(output.children.length,0);
+});
+
+test('logout elsewhere closes dialogs and clears team data and drafts without signing out another account',async()=>{
+  for(const event of ['SIGNED_OUT','SIGNED_IN']){
+    const s=await app(chatData());await chatOpen(s);const old=compose(s,'nur lokal');
+    s.run(`db.auth.signOut=()=>{throw Error('never sign out another user')};
+      location.replace=href=>window.dest=href;location.search='?invite=old';location.hash='private';
+      $('deviceDialog').showModal();$('teamLinkText').value='private';$('joinEmail').textContent='previous';
+      window.authChange('${event}',${event==='SIGNED_IN'?'{user:{id:"other"}}':'null'})`);
+    assert(s.e.app.hidden&&s.e.login.hidden&&!s.e.sessionNotice.hidden);
+    assert.equal(s.e.sessionTitle.textContent,event==='SIGNED_IN'?'Konto gewechselt':'Sitzung beendet');
+    assert.equal(s.e.teamTitle.textContent,'');assert.equal(s.e.joinEmail.textContent,'');
+    assert.equal(s.e.teams.children.length,0);assert.equal(s.e.panel.children.length,0);
+    assert.equal(s.e.teamLinkText.value,'');assert(!s.e.deviceDialog.open);
+    assert(s.run('!user&&!team&&!role&&!signals&&!draftByTeam.size&&menu.hidden'));
+    await old.submit();assert.deepEqual(s.saved,[]);
+    assert.equal(s.run('window.dest'),undefined);s.e.sessionReload.onclick();
+    assert.match(s.run('window.dest'),/^https:\/\/test.invalid\/\?refresh=\d+$/);
+  }
+});
+test('token refresh and repeated sign-in of the same account leave a draft untouched',async()=>{
+  const s=await app(chatData());await chatOpen(s);const old=compose(s,'Testentwurf');
+  for(const event of ['INITIAL_SESSION','TOKEN_REFRESHED','SIGNED_IN','USER_UPDATED']){
+    s.run("window.authChange('"+event+"',{user:{id:'u'}})");
+    assert(!s.e.app.hidden&&s.e.sessionNotice.hidden);
+    assert(s.e.panel.contains(old.input));assert.equal(old.input.value,'Testentwurf');
+    assert.equal(s.run('draftByTeam.size'),1);
+  }
+});
+test('a delayed team response cannot repopulate a signed-out view',async()=>{
+  const s=await app(),paused=pauseRead(s,'teams'),loading=s.run('loadTeams()');
+  const resume=await paused();s.run("window.authChange('SIGNED_OUT',null)");resume();await loading;
+  assert(s.e.app.hidden&&!s.e.sessionNotice.hidden);
+  assert.equal(s.e.teams.children.length,0);assert.equal(s.e.panel.children.length,0);
+});
+test('a suspended tab checks its account on restoration and a network error alone keeps its view',async()=>{
+  const s=await app();
+  s.run("db.auth.getSession=async()=>({error:Error('offline')})");await s.run('reconcileAccount()');
+  assert(!s.e.app.hidden);
+  s.run("db.auth.getSession=async()=>({data:{session:{user:{id:'elsewhere'}}}})");
+  fireDevice(s,'pageshow','{persisted:true}');await new Promise(resolve=>setImmediate(resolve));
+  assert(s.e.app.hidden&&!s.e.sessionNotice.hidden);assert.match(s.e.sessionTitle.textContent,/gewechselt/);
+});
+test('a storage notification rechecks the session and ignores unrelated keys',async()=>{
+  const s=await app();s.run('db.auth.getSession=async()=>({data:{session:null}})');
+  fireDevice(s,'storage',"{key:'irrelevant'}");await new Promise(resolve=>setImmediate(resolve));
+  assert(!s.e.app.hidden);
+  fireDevice(s,'storage',"{key:'sb-etwpjpshhfrbkxvcyzky-auth-token'}");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert(!s.e.sessionNotice.hidden);assert.equal(s.e.sessionTitle.textContent,'Sitzung beendet');
+});
+test('changing accounts during a cash check prevents the reversal call',async()=>{
+  const {s,btn,requests}=await cashReview();
+  s.run('db.auth.getUser=()=>new Promise(resolve=>window.resume=()=>resolve({data:{user:{id:"u"}}}))');
+  const pending=btn.onclick();s.run("window.authChange('SIGNED_IN',{user:{id:'other'}});window.resume()");await pending;
+  assert.deepEqual(requests(),[]);assert(s.e.app.hidden);
+});
+test('a changed or missing payment cannot be cancelled based on stale details',async()=>{
+  for(const patch of [{amount:12},{kind:'income'},{title:'Andere Buchung'},{paid:false},{reversal_of:'old'},{team_id:'b'},null]){
+    const {s,btn,rows,requests}=await cashReview();
+    if(patch)Object.assign(rows.cash_entries[0],patch);else rows.cash_entries.length=0;
+    await btn.onclick();assert.deepEqual(requests(),[]);assert.match(s.e.status.textContent,/geändert/);
+  }
+});
+test('an already switched account is not signed out by a queued logout',async()=>{
+  const s=await app();
+  s.run('pushPrefsQueue=new Promise(resolve=>window.release=resolve);db.auth.signOut=()=>window.signout=true');
+  const pending=s.e.logout.onclick();s.run("window.authChange('SIGNED_IN',{user:{id:'new'}});window.release()");await pending;
+  assert(!s.run('window.signout'));assert.equal(s.e.sessionTitle.textContent,'Konto gewechselt');
 });
