@@ -60,7 +60,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.27 · B3.19. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.28 · B3.19. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
@@ -70,7 +70,8 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 | Spielwerte | Bei einem Testspiel 0 zu 0 eintragen. Das Ergebnis zählt als Remis. Offene Ergebnisse zählen nicht. Über „Spielwerte“ einen Testspieler auswählen und seine Werte mit dem Profil vergleichen. |
 | Aufstellung | „Aufstellen“ am Spieltag öffnen. Den Spieler mit Nummer 0 und einen Spieler aus der zweiten Hälfte des Kaders auswählen. Positionen tauschen, Formation wechseln und per Finger verschieben. Als neue Testaufstellung speichern und erneut öffnen. |
 | Rollen | Spieler dürfen gespeicherte Aufstellungen und Statistiken lesen. Änderungen bleiben dem Trainerteam vorbehalten. |
-| Rückmeldung | Spieler und Co-Trainer können im Kalendertermin auf der Startseite zu- und absagen oder ihre Entscheidung wieder öffnen. Der Haupttrainer sieht die bestätigten Zahlen und kann verknüpfte Spieler prüfen. |
+| Rückmeldung | Vor Beginn eines Trainings oder Spiels als Spieler und Co-Trainer zu- und absagen oder „Offen“ auswählen. Beim Start auch im geöffneten Dialog nur noch Status und Frist-Hinweis sehen. Unter „Termine → Vergangen“, in „Rückmeldungen“ und über die Push-Mitteilung prüfen. Sonstige Termine bleiben unverändert. |
+| Korrektur | Als Haupttrainer unter „Rückmeldungen im Kader“ eine verknüpfte Person auswählen. Änderung erst abbrechen, dann bestätigen. Zahlen und Status auf beiden Geräten nach erneutem Öffnen prüfen. Anwesenheit und Trainingsstatistik bleiben getrennt. |
 | Kader | Einen erfundenen Testspieler mit Nummer 0 hinzufügen. Suche, Positionsfilter und Sortierung prüfen. Profil aufrufen und die erfassten Spielwerte mit „Mehr“ → „Spielwerte“ vergleichen. |
 | Profil bearbeiten | Als Trainer abbrechen, erneut öffnen und eine Position ändern. Für Spieler bleiben die Schaltflächen zum Hinzufügen und Bearbeiten sowie das Archiv ausgeblendet. |
 | Spielerarchiv | Nur das neu angelegte Testprofil archivieren und wieder aufnehmen. Anzahl auf der Startseite und vorherige Spielwerte prüfen. |

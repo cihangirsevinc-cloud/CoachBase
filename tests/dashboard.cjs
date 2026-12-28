@@ -1542,3 +1542,52 @@ test('an already switched account is not signed out by a queued logout',async()=
   const pending=s.e.logout.onclick();s.run("window.authChange('SIGNED_IN',{user:{id:'new'}});window.release()");await pending;
   assert(!s.run('window.signout'));assert.equal(s.e.sessionTitle.textContent,'Konto gewechselt');
 });
+
+for(const role of ['player','coach'])test(role+' sees read-only replies for past training and matches in both lists',async()=>{
+  const rows=member(role);
+  rows.events[0].starts_at=rows.events[1].starts_at;
+  rows.event_responses.push({event_id:'training-id',user_id:'u',status:'yes'});
+  const s=await app(rows),panel=s.e.panel;
+  await s.e.nav.children[2].onclick();await textButton(panel,'Vergangen').onclick();
+  const check=()=>{
+    assert.equal(findClass(panel,'reply-choice').length,0);
+    assert.match(panel.text,/Meine Rückmeldung: Zusage/);
+    assert.match(panel.text,/Meine Rückmeldung: Offen/);
+    assert.equal(panel.text.match(/Rückmeldefrist ist abgelaufen/g).length,2);
+  };
+  check();await s.run('rb.onclick()');
+  const history=panel.children.at(-1);history.open=true;await history.ontoggle();check();
+  assert.deepEqual(s.saved,[]);
+});
+test('a home dialog expires at kickoff even if a click was already queued',async()=>{
+  const s=await app(member());
+  s.run('setTimeout=fn=>{window.expireTest=fn}');
+  await s.e.panel.children[1].onclick();
+  const block=replyBlock(s.e.eventDialog),yes=block.children[1].children[0];
+  s.run('Date.now=()=>Date.parse("'+tomorrow+'");window.expireTest()');
+  await yes.onclick();
+  assert.equal(findClass(block,'reply-choice').length,0);
+  assert.match(block.text,/Rückmeldefrist/);assert.deepEqual(s.saved,[]);
+});
+test('other calendar events keep the previous reply options',async()=>{
+  const rows=member();rows.events[1].kind='other';
+  const s=await app(rows);await s.e.nav.children[2].onclick();
+  await textButton(s.e.panel,'Vergangen').onclick();
+  await textButton(s.e.panel,'Zusage').onclick();assert.equal(s.saved[0][1].status,'yes');
+});
+test('head coach can correct linked replies after kickoff without touching attendance',async()=>{
+  const rows=fixtures();rows.players=[{name:'Max',team_id:'a',archived:false,account_id:'p'}];
+  const s=await app(rows);await s.e.nav.children[2].onclick();
+  await textButton(s.e.panel,'Vergangen').onclick();
+  const block=replyBlock(eventCards(s.e.panel)[0]),details=block.children[1];
+  details.open=true;await details.ontoggle();
+  const select=findClass(block,'reply-correction')[0].children[1];
+  s.run('globalThis.confirm=()=>false');select.value='yes';await select.onchange();
+  assert.equal(select.value,'unknown');assert.deepEqual(s.saved,[]);
+  s.run('globalThis.confirm=()=>true');select.value='yes';await select.onchange();
+  assert.match(block.text,/1 Zusage.*Max · Zusage/);
+  rows.reject=true;select.value='no';await select.onchange();
+  assert.equal(select.value,'yes');assert.match(block.text,/nicht bestätigt/);
+  rows.reject=false;rows.teams[0].owner_id='someone';select.value='no';await select.onchange();
+  assert.deepEqual(s.saved,[['event_responses',{event_id:'past-id',user_id:'p',status:'yes'}]]);
+});
