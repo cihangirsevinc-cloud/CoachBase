@@ -15,7 +15,7 @@ export function createClient() {
     matches:[{team_id:'a',id:'m',opponent:'SV West',starts_at:'2021-01-03T12:00:00.000Z',goals_for:null,goals_against:null}],
     cash_entries:[{id:'fine',team_id:'a',title:'Testbeitrag',paid:false,amount:15,kind:'fine',reversal_of:null}],
     team_transfer_requests:[],push_subscriptions:[],team_invites:[],fine_catalog:[],
-    match_player_stats:[],lineups:[],attendance:[],messages:[],training_plans:[],exercise_library:[]
+    match_player_stats:[],lineups:[],attendance:[],messages:window.testMessages||[],training_plans:[],exercise_library:[]
   };
   db.events.push(...(window.testEvents||[]));
   window.testWrites=[];

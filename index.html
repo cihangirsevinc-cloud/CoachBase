@@ -1040,7 +1040,7 @@ function plannerContext(panel,head,table){
 }
 function planSelect(label,options){
   const select=el('select','');select.setAttribute('aria-label',label);
-  for(const [key,text] of options){const option=el('option',text);option.value=key;select.append(option)}
+  for(const [key,text,suffix] of options){const option=suffix?teamText('option',text,'',suffix):el('option',text);option.value=key;select.append(option)}
   select.value=options[0][0];return select;
 }
 function planningHeader(panel,table){
@@ -1317,7 +1317,7 @@ function planEditor(ctx,row=null,copy=false){
       if(!rows.length){
         library.replaceChildren(el('p',tr('Noch keine Übungen. Unter „Mehr“ und „Übungen“ kannst du welche anlegen.')));return;
       }
-      const select=planSelect(tr('Übung auswählen'),rows.map((r,i)=>[String(i),r.title+' · '+r.duration+tr(' Min.')]));
+      const select=planSelect(tr('Übung auswählen'),rows.map((r,i)=>[String(i),r.title,' · '+r.duration+tr(' Min.')]));
       const note=el('p','');
       select.onchange=()=>{note.replaceChildren(teamText('span',rows[Number(select.value)].description||''))};select.onchange();
       const pick=squadButton(tr('Übung übernehmen'),'',()=>{
@@ -2145,9 +2145,9 @@ async function attendanceScreen(panel,tid,current){
   events.sort((a,b)=>future(a)!==future(b)?(future(a)?-1:1):
     (future(a)?1:-1)*(Date.parse(a.starts_at)-Date.parse(b.starts_at)));
   const key=attendanceKey(tid),last=lastAttendanceEvent(key);
-  const eventLabel=event=>new Date(event.starts_at).toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'})+tr(' Uhr · ')+eventTitle(event);
+  const eventLabel=(tag,event)=>eventText(tag,event,new Date(event.starts_at).toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'})+tr(' Uhr · '));
   for(const event of events){
-    const o=el('option',eventLabel(event));
+    const o=eventLabel('option',event);
     o.value=event.id;selector.append(o);
   }
   selector.value=events.some(event=>event.id===last)?last:events[0].id;
@@ -2211,7 +2211,7 @@ async function attendanceScreen(panel,tid,current){
           confirmed=data.status;
           const statusLabel=attendanceOptions.find(([value])=>value===confirmed)[1];
           feedback.className='attendance-saved';feedback.textContent='';
-          feedback.replaceChildren(el('strong',tr('✓ Gespeichert · ')+statusLabel),el('span',eventLabel(event)));
+          feedback.replaceChildren(el('strong',tr('✓ Gespeichert · ')+statusLabel),eventLabel('span',event));
         }catch{
           if(valid()){
             choice.value=confirmed;
@@ -2811,7 +2811,7 @@ function lineupList(ctx,saved,roster){
 function boardEditor(ctx,saved,roster){
   const {panel,head,note,tid,uid,target,edit}=ctx;
   const available=saved.map(row=>({row,layout:lineupData(row,roster)})).filter(item=>item.layout.complete);
-  const options=planSelect(tr('Aufstellung laden'),[['',tr('Neue Aufstellung')],...available.map(({row})=>[row.id,row.title+' · '+row.formation])]);
+  const options=planSelect(tr('Aufstellung laden'),[['',tr('Neue Aufstellung')],...available.map(({row})=>[row.id,row.title,' · '+row.formation])]);
   const formation=planSelect(tr('Formation'),systems.map(f=>[f,f]));
   const name=el('input','');name.placeholder=tr('Name der Aufstellung');name.setAttribute('aria-label',name.placeholder);
   name.value=target.title||'';
@@ -2972,10 +2972,10 @@ if(team.owner_id!==user.id){p.append(el('p',tr('Nur Haupttrainer.')));return}
 const get=async t=>check(await db.from(t).select('*').eq('team_id',id));
 const valid=activeView();
 const players=(await get('players')).filter(a=>!a.archived);if(!valid())return;
-const select=(rows,label)=>{const l=el('label',label),s=document.createElement('select');for(const r of rows){const o=el('option',r.name||r.title||r.user_id);o.value=r.id||r.user_id;s.append(o)}l.append(s);p.append(l);return s};
+const select=(rows,label)=>{const l=el('label',label),s=document.createElement('select');for(const r of rows){const o=r.starts_at?eventText('option',r):r.title?teamText('option',r.title):el('option',r.name||r.user_id);o.value=r.id||r.user_id;s.append(o)}l.append(s);p.append(l);return s};
 if(m==='teamsettings'){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=act(async()=>{if(!valid()||!i.files[0])return;if(i.files[0].size>15000000)throw Error(tr('Bild zu groß (max. 15 MB)'));const bmp=await createImageBitmap(i.files[0]);const c=document.createElement('canvas');c.width=c.height=192;const scale=Math.min(192/bmp.width,192/bmp.height);c.getContext('2d').drawImage(bmp,(192-bmp.width*scale)/2,(192-bmp.height*scale)/2,bmp.width*scale,bmp.height*scale);const crest=c.toDataURL('image/png');if(!valid())return;const changed=check(await db.from('teams').update({crest}).eq('id',id).select('id'));if(!valid())return;if(changed?.[0]?.id!==id)throw Error(tr('Wappen nicht bestätigt.'));team.crest=crest;msg(tr('Wappen gespeichert'));await render()});p.append(i);if(team.crest){const img=document.createElement('img');img.src=team.crest;img.width=96;p.append(img)}const members=await get('team_members');if(!valid())return;const a=select(players,tr('Kaderspieler')),b=select(members.filter(x=>x.role==='player').map(x=>({user_id:x.user_id})),tr('Spielerkonto (Benutzer-ID)'));const save=el('button',tr('Konto verknüpfen'));save.onclick=act(async()=>{if(!valid())return;if(!a.value||!b.value)throw Error(tr('Spieler und Konto auswählen'));const pid=a.value;const changed=check(await db.from('players').update({account_id:b.value}).eq('team_id',id).eq('id',pid).select('id'));if(!valid())return;if(changed?.[0]?.id!==pid)throw Error(tr('Verknüpfung nicht bestätigt.'));msg(tr('Verknüpft'))});p.append(save);return}
 const events=await get('events');if(!valid())return;
-const e=select(events.map(row=>({...row,title:eventTitle(row)})),tr('Termin'));
+const e=select(events,tr('Termin'));
 if(m==='syncattendance'){
   const b=squadButton(tr('Rückmeldungen übernehmen'),'',act(async()=>{
     const eid=e.value;if(!valid()||!eid)return;
@@ -3915,7 +3915,7 @@ const v93render=render;render=async function(){const stillHere=activeView();awai
 
 
 const calendarButton=el('button',tr('📅 Kalender-Erinnerungen'));calendarButton.onclick=act(async()=>{mode='calendarExport';await render()});
-const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const valid=activeView(),p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2',tr('Kalender-Erinnerungen')),el('p',tr('Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener CoachBase-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.')));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(!valid())return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');a.append(eventText('strong',e),el('p',new Date(e.starts_at).toLocaleString(cbLocale())),el('p',prefs[e.kind]?tr('Erinnerung: ')+minutes+tr(' Minuten vorher'):tr('Erinnerung ausgeschaltet')));const b=el('button',tr('Kalenderdatei öffnen / speichern'));b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoachBase//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@coachbase','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(eventTitle(e)),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY',tr('DESCRIPTION:CoachBase Erinnerung'),'END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'CoachBase-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg(tr('Kalenderdatei erstellt. Bitte in Kalender importieren.'))});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p',tr('Keine anstehenden Trainings oder Spiele.')));};
+const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const valid=activeView(),p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2',tr('Kalender-Erinnerungen')),el('p',tr('Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener CoachBase-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.')));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(!valid())return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');const displayTitle=eventText('strong',e);a.append(displayTitle,el('p',new Date(e.starts_at).toLocaleString(cbLocale())),el('p',prefs[e.kind]?tr('Erinnerung: ')+minutes+tr(' Minuten vorher'):tr('Erinnerung ausgeschaltet')));const b=el('button',tr('Kalenderdatei öffnen / speichern'));b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoachBase//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@coachbase','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(displayTitle.textContent),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY',tr('DESCRIPTION:CoachBase Erinnerung'),'END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'CoachBase-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg(tr('Kalenderdatei erstellt. Bitte in Kalender importieren.'))});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p',tr('Keine anstehenden Trainings oder Spiele.')));};
 
 const v95render=render;render=async function(){const stillHere=activeView();await v95render();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const p=$('panel');const b=el('button',tr('Sicherheitsstatus prüfen'));b.onclick=act(async()=>{const u=check(await db.auth.getUser()).user;if(!u||u.id!==user?.id)throw Error(tr('Bitte erneut anmelden.'));msg(tr('Deine Anmeldung wurde serverseitig bestätigt.'));});p.append(b);};
 const v96render=render;render=async function(){const stillHere=activeView();await v96render();if(!stillHere())return;if(user&&!team&&mode!=='accountprivacy'){const b=el('button',tr('🔐 Konto & Daten'));b.onclick=act(async()=>{mode='accountprivacy';await render()});$('panel').append(b)}};
@@ -4381,7 +4381,7 @@ if(window.CoachLocale){
       });
       refreshTeamMenu=buildTeamMenu();
       refreshTeamMenu();
-      if(signals){paintSignals(signals);reminders()}
+      if(signals){$('dueNotice').hidden=true;paintSignals(signals);reminders()}
       if(manual&&user){
         lastMode=null;
         render().catch(()=>msg(tr('Ansicht konnte nicht geladen werden')));

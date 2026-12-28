@@ -5,7 +5,7 @@
   if(!locale)return;
   const codes=['de','en','tr'];
   const phrases=[
-    ['Hallo','Hello','Merhaba'],['Hallo zusammen','Hello everyone','Herkese merhaba'],
+    ['Hallo','Hello','Merhaba'],['Alle da','Is everyone here','Herkes burada mı'],['Hallo zusammen','Hello everyone','Herkese merhaba'],
     ['Hallo Mannschaft','Hello team','Merhaba takım'],['Hallo Team','Hi team','Selam takım'],
     ['Guten Morgen','Good morning','Günaydın'],['Guten Abend','Good evening','İyi akşamlar'],
     ['Gute Nacht','Good night','İyi geceler'],['Bis morgen','See you tomorrow','Yarın görüşürüz'],
@@ -36,12 +36,14 @@
       const value=entry[codes.indexOf(target)];
       return lower(value)===lower(match[2])?text:match[1]+value+match[3];
     }
-    const time=match[2].match(/^(?:Training (?:um|at) |Saat )(\d{1,2}[:.]\d{2})(?: Uhr|’de antrenman)?$/i);
+    const youth=match[2].match(/^(.+?)(\s+U[- ]?\d{1,2})$/i);
+    if(youth&&exact.has(lower(youth[1])))return match[1]+exact.get(lower(youth[1]))[codes.indexOf(target)]+youth[2]+match[3];
+    const time=match[2].match(/^(?:Training (?:um|at) |Antrenman saati: )(\d{1,2}[:.]\d{2})(?: Uhr)?$/i);
     if(time)return match[1]+['Training um '+time[1]+' Uhr','Training at '+time[1],'Antrenman saati: '+time[1]][codes.indexOf(target)]+match[3];
   }
   // Short football messages need vocabulary beyond generic UI text.
   const hints=[
-    'hallo servus moin guten morgen heute übermorgen gestern bitte pünktlich kommt kommen komme später kann krank nicht schon alle euer eure wir unser unsere möchte mitbringen mitbringt vergessen treffen treffen uns müsst findet statt fällt aus wegen wetter regen fußball platz rasen sportplatz mannschaft spieler spiel training trikot trikots schuhe wasser ball flaschen getränke mitbringen uhr kabine danke bis grüße liebe schön herzlich willkommen testnachricht nachricht hallo zusammen warmmachen übung übungen üben laufen minuten machen bescheid gebt meldet dabei',
+    'hallo servus moin guten morgen heute übermorgen gestern bitte pünktlich kommt kommen komme später kann krank nicht schon alle euer eure wir unser unsere möchte mitbringen mitbringt vergessen treffen uns müsst findet statt fällt aus wegen wetter regen fußball platz rasen sportplatz mannschaft spieler spiel training trikot trikots schuhe wasser ball flaschen getränke mitbringen uhr kabine danke bis grüße liebe schön herzlich willkommen testnachricht nachricht hallo zusammen warmmachen übung übungen üben laufen minuten machen bescheid gebt meldet dabei',
     'hello hi hey everyone today tomorrow please bring time your are will come coming later late unable cannot sick meet match football shirts shoes water bottle bottles ball field pitch tonight practice cancelled remember team thanks welcome test message see you good morning evening players training starts minutes let know rain weather game team meeting warm up exercises',
     'merhaba selam günaydın arkadaşlar takım takımım yarın bugün akşam lütfen saat gelin geliyorum gelemem gelemeyeceğim geç kaldım saha sahada toplanıyoruz buluşuyoruz su şişelerinizi getirin unutmayın antrenman maç iptal edildi mesajı deneme hoş geldiniz herkese görüşürüz oyuncular futbol forma malzemelerinizi yanınızda önce yağmur teşekkürler'
   ];
@@ -50,7 +52,7 @@
   function detect(text){
     if(!profiles)profiles=locale.samples().map((sample,i)=>{
       const counts=new Map();
-      for(const word of words(sample+' '+hints[i].repeat(1))){
+      for(const word of words(sample+' '+hints[i])){
         counts.set(word,(counts.get(word)||0)+1);
         const framed=' '+word+' ';
         for(let j=0;j<=framed.length-3;j++){
@@ -86,7 +88,8 @@
   function request(from,to,texts){
     if(!worker){
       worker=new Worker('./translation-worker.js?v=0.9.33');
-      worker.onerror=()=>reset();
+      const active=worker;
+      worker.onerror=()=>{if(worker===active)reset()};
       worker.onmessage=({data:{id,error,translations}})=>{
         const job=pending.get(id);if(!job)return;
         pending.delete(id);clearTimeout(job.timer);
@@ -128,8 +131,8 @@
     const target=locale.code,original=prefix+source+suffix;
     const plain=source.replace(/https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w.-]+|[@#][\p{L}\d_]+/gu,'');
     const fixed=known(source,target);
-    const from=detect(plain);
     if(!words(plain).length||fixed===source)return;
+    const from=detect(plain);
     const current=()=>node.isConnected&&locale.code===target;
     let control;
     function show(value){
@@ -165,7 +168,7 @@
         if(!current()||!control)return;
         control.disabled=false;
         control.textContent=locale.text('Übersetzung erneut versuchen');
-        control.onclick=run;
+        control.onclick=()=>{if(!pending.size)reset();run()};
       }
     }
     queueMicrotask(run);

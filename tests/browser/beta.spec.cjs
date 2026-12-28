@@ -100,7 +100,7 @@ for(const mobile of [true,false]){
       await p.locator('#cbLanguage').selectOption(code);
       await expect(p.locator('#cbCode')).toHaveText(code.toUpperCase());
       await expect(p.locator('#cbFlag g:visible')).toHaveAttribute('lang',code);
-      await expect(p.locator('.cb-event-info strong')).toHaveText([training,match,passing,'Mannschaftstraining U19']);
+      await expect(p.locator('.cb-event-info strong')).toHaveText([training,match,passing,training+' U19']);
       await p.locator('.cb-event').first().click();
       await expect(p.locator('#eventDialog h2')).toHaveText(training);
       await p.keyboard.press('Escape');

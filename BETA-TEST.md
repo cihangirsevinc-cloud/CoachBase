@@ -9,7 +9,7 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 ## Sprachauswahl in B3.21
 
 - In der Kopfzeile vor und nach der Anmeldung die Flagge neben DE, EN und TR prüfen, auch auf kleinen Displays.
-- Für „Mannschaftstraining“, „Spiel gegen FC Musterstadt“ und „Passspiel und Torabschluss“ die Anzeige in Start, Details und Kalender vergleichen. Ein eigener Titel wie „Mannschaftstraining U19“ und der Gegnername bleiben in allen drei Sprachen gleich. Der Editor zeigt den gespeicherten Originaltitel.
+- Für „Mannschaftstraining“, „Spiel gegen FC Musterstadt“ und „Passspiel und Torabschluss“ die Anzeige in Start, Details und Kalender vergleichen. Bei „Mannschaftstraining U19“ bleibt die Altersklasse erhalten. Gegnernamen bleiben gleich. Der Editor zeigt den gespeicherten Originaltitel.
 - Nach der Anmeldung die Sprache wechseln. Das gleiche Testkonto auf einem zweiten Gerät ohne vorherige Sprachauswahl öffnen. Die Sprache muss übernommen werden. Die [E-Mail-Vorlagen](supabase/templates/README.md) werden separat aktiviert und geprüft.
 
 ## Einstieg auf dem Handy
@@ -66,7 +66,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.30 · B3.21. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.33 · B3.21. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
@@ -111,6 +111,6 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 - Auf der Anmeldeseite „Beta-Check öffnen“ wählen. Nur „Einladungsmodus · Aktiv“ bestätigt eine gesperrte Selbstregistrierung. Bei „Nicht aktiv“ oder „Nicht geprüft“ vor weiteren Einladungen die Einstellungen kontrollieren. Zugelassene Rücksprungadressen separat prüfen.
 - Mit getrennten Konten für Haupttrainer, Co-Trainer und Spieler sowie zwei Testmannschaften die Zugriffstrennung im Betrieb bestätigen.
-- Deutsche E-Mail-Vorlagen sind vorbereitet. Der Versand bleibt unverändert, bis ein freigegebener Mailversand verfügbar ist.
+- Die vier mehrsprachigen Vorlagen sind in Supabase hinterlegt. Die Zustellung an ein freigegebenes Testkonto bleibt separat zu prüfen.
 - Anbieter, Datenschutzkontakt und die noch offenen Angaben im Entwurf von Datenschutz und Impressum klären. Die interne Testversion ist keine Freigabe für den öffentlichen Betrieb.
 - Bei Fehlern Version, Gerät, Rolle und Schritte festhalten. Keine Passwörter, Codes, vollständigen Einladungslinks oder personenbezogenen Screenshots weitergeben.

@@ -94,6 +94,6 @@ self.addEventListener('message',event=>{
   const {id,from,to,texts}=event.data;
   queue=queue.then(async()=>{
     try{self.postMessage({id,translations:await translate({from,to,texts})})}
-    catch(error){self.postMessage({id,error:error.message?.slice(0,70)||'translation'})}
+    catch{self.postMessage({id,error:'translation unavailable'})}
   });
 });
