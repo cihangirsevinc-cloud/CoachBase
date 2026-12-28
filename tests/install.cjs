@@ -137,3 +137,22 @@ test('Leere und unlesbare Push-Nachrichten öffnen nur die Startadresse',async()
     assert.deepEqual(f.calls,['close',scope]);
   }
 });
+for(const [language,label,offline] of [['tr','Maçın yakında başlıyor.','Bağlantı yok'],['en','Your match starts soon.','No connection']]){
+  test('Push und Offline-Hilfe · '+language,async()=>{
+    let work,shown,reply;
+    const handlers={},self={registration:{scope,showNotification:async(_,opts)=>shown=opts},
+      addEventListener:(name,fn)=>handlers[name]=fn};
+    vm.runInNewContext(read('sw.js').toString(),{URL,Response,self,fetch:async()=>{throw Error('offline')}});
+    const waitUntil=value=>work=value;
+    handlers.message({data:{type:'coachbase-language',language},waitUntil});
+    await work;
+    handlers.message({data:{type:'coachbase-language',language:'__proto__'},waitUntil});
+    handlers.push({data:{json:()=>({kind:'match',tag:'match-'+targetId,body:'private'})},waitUntil});
+    await work;
+    assert.equal(shown.body,label);
+    assert.equal(shown.data.id,targetId);
+    handlers.fetch({request:{mode:'navigate',method:'GET'},respondWith:p=>reply=p});
+    const body=await (await reply).text();
+    assert(body.includes(offline)&&body.includes('lang="'+language+'"'));
+  });
+}

@@ -22,6 +22,7 @@ test.beforeEach(async({page,context})=>{
   await context.route('**/*',route=>{
     const u=route.request().url();
     if(u===url)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+    if(u.startsWith(url+'languages.js?'))return route.fulfill({path:resolve(root,'languages.js'),contentType:'text/javascript; charset=utf-8'});
     if(u===moduleURL)return route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:simulation});
     if(u.startsWith(url+'version.json'))return route.fulfill({path:resolve(root,'version.json'),contentType:'application/json'});
     if(route.request().resourceType()==='fetch'||route.request().resourceType()==='xhr')problems.push('Unexpected API request');
@@ -40,6 +41,78 @@ async function open(p,role='owner'){
 for(const mobile of [true,false]){
  test.describe(mobile?'Handyformat':'Desktop',()=>{
   test.use({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile,isMobile:mobile&&engine!=='firefox'});
+  test('Sprachen vor Anmeldung, Eingaben und Neuladen',async({page:p})=>{
+    await p.goto(url);
+    const picker=p.locator('#cbLanguage');
+    await expect(picker).toHaveValue('de');
+    await expect(picker.locator('option')).toHaveText(['Deutsch','English','Türkçe']);
+    await p.locator('#email').fill('test@example.invalid');
+    for(const [lang,sign,forgot,show] of [['en','Sign in','Forgot password?','Show password'],['tr','Giriş yap','Şifreni mi unuttun?','Şifreyi göster']]){
+      await picker.selectOption(lang);
+      await expect(p.locator('html')).toHaveAttribute('lang',lang);
+      await expect(p.locator('#email')).toHaveValue('test@example.invalid');
+      await expect(p.locator('#signin')).toHaveText(sign);
+      await expect(p.locator('#showPw')).toHaveAccessibleName(show);
+      await expect(p.locator('#forgotPw')).toHaveText(forgot);
+      const box=await picker.boundingBox();
+      expect(box.x+box.width).toBeLessThanOrEqual(p.viewportSize().width+1);
+      expect(box.y).toBeLessThan(95);
+    }
+    await p.locator('#forgotPw').click();
+    await picker.selectOption('en');
+    await expect(p.locator('#signin')).toHaveText('Request link');
+    await p.reload();
+    await expect(picker).toHaveValue('en');
+    await expect(p.locator('#loginTitle')).toHaveText('Sign in');
+    await picker.selectOption('de');
+    await expect(p.locator('#signin')).toHaveText('Anmelden');
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Sprache pro Konto, Kalendertexte und Rollen ohne Schreibzugriff',async({page:p})=>{
+    await p.addInitScript(()=>{window.testEvents=[{title:'Anmelden',location:'Kader',kind:'training',id:'example',team_id:'a',starts_at:'2038-04-21T16:00:00Z'}]});
+    await open(p);
+    const picker=p.locator('#cbLanguage');
+    await picker.selectOption('en');
+    await expect(p.locator('#teamRole')).toHaveText('Head coach');
+    await expect(p.locator('#panel')).toContainText('Upcoming events');
+    await expect(p.locator('#panel')).toContainText('Anmelden');
+    await expect(p.locator('#panel')).toContainText('Kader');
+    await expect(p.locator('#panel')).not.toContainText(' Uhr');
+    await more(p,'Attendance');
+    await p.locator('.attendance-event').selectOption('training');
+    await expect(p.locator('.attendance-card').first()).toContainText('Not going');
+    await picker.selectOption('tr');
+    await expect(p.locator('.attendance-card').first()).toContainText('Katılmayacağım');
+    await expect(p.locator('.attendance-card').first()).toContainText('Henüz kaydedilmedi');
+    await expect(p.locator('#teamRole')).toHaveText('Başantrenör');
+    await expect(p.locator('#logout')).toHaveText('Çıkış yap');
+    expect(await writes(p)).toEqual([]);
+    await p.evaluate(()=>localStorage.setItem('coachbase-language','en'));
+    await p.reload();
+    await expect(p.locator('#teamRole')).toHaveText('Başantrenör');
+    await expect(picker).toHaveValue('tr');
+    await expect(p.locator('#panel')).toContainText('Yaklaşan etkinlikler');
+    await expect(p.locator('#panel')).toContainText('Nis');
+    await more(p,'Rolüm');
+    await expect(p.locator('#panel')).toContainText('Takımı yönetir');
+    await picker.selectOption('de');
+    await expect(p.locator('#teamRole')).toHaveText('Haupttrainer');
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Spielerkonto behält Chatentwurf und erhält keine Trainerrechte',async({page:p})=>{
+    await open(p,'player');
+    await more(p,'Teamchat');
+    const input=p.locator('.chat-compose textarea');
+    await input.fill('Spieler');
+    await p.locator('#cbLanguage').selectOption('tr');
+    await expect(p.locator('#panel')).toContainText('Takım sohbeti');
+    await expect(input).toHaveValue('Spieler');
+    await p.locator('#nav [aria-controls=navdetails]').click();
+    await expect(button(p.locator('#navdetails'),'Yoklama')).toBeHidden();
+    await expect(button(p.locator('#navdetails'),'Kasa')).toBeHidden();
+    await expect(button(p.locator('#navdetails'),'Takım sohbeti')).toBeVisible();
+    expect(await writes(p)).toEqual([]);
+  });
   test('Spieltag mit 0 zu 0 zählt als Remis',async({page:p})=>{
     await open(p);await more(p,'Spieltage');
     await expect(p.locator('.fixture-score')).toContainText('Offen');
