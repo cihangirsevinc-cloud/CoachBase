@@ -69,6 +69,11 @@ export function createClient() {
   }
   return {from,auth:{
       onAuthStateChange(){},
+      async signInWithPassword({email}){
+        if(email!=='beta@example.invalid')throw Error('Unknown fixture');
+        active={id:'player',email};
+        return ok({session:{user:active}});
+      },
       async updateUser({data}){
         if(!active||window.rejectLanguage||Object.keys(data).join()!=='coachbase_language')return {error:Error('Not saved')};
         window.mailLanguages.push([active.id,data.coachbase_language]);

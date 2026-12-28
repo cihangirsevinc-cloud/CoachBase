@@ -1,6 +1,6 @@
 # CoachBase · Stand der geschlossenen Beta
 
-V0.9.34 · B3.22 · 28.12.2026
+V0.9.35 · B3.23 · 28.12.2026
 
 Die Web-App ist für den internen Test mit erfundenen Mannschaften vorgesehen. Die Veröffentlichung einer neuen Web-Version erweitert den Testkreis nicht.
 
@@ -13,6 +13,24 @@ Die Web-App ist für den internen Test mit erfundenen Mannschaften vorgesehen. D
 | Betrieb | Testfälle zu Netzverlust, veralteten Ansichten, doppelten Eingaben und Abbruch | Wechsel zwischen Browser, installierter App und Hintergrund auf echten Geräten |
 | Benachrichtigungen | Statusanzeige, Einwilligungsablauf und Zielansichten mit simulierten Eingaben | Zustellung, Zeitpunkt und doppelte Zustellungen auf freigegebenen Geräten |
 | Kontoverwaltung | Export, Übertragung und Löschvorschau sind in der App vorhanden | Mit isolierten Testdaten prüfen. Keine bestehenden Konten oder Mannschaften löschen |
+
+## Datenschutz vor externen Einladungen
+
+Die Hinweisseite ist in Deutsch, Englisch und Türkisch als Entwurf veröffentlicht. Vor dem externen Test Betreiber, Anschrift, Kontakt, Rechtsform, Registerangaben soweit zutreffend, zuständige Aufsicht und Datenschutzkontakt ergänzen. Die Testleitung klärt den Betreiberstandort, die Herkunft der E-Mail-Adressen, Rollenverteilung, Vertragsgrundlagen, Rechtsgrundlagen einschließlich Interessenabwägung und die Behandlung von Gerätezugriffen. Rechtliche Prüfung auf die tatsächlichen Länder und Zielgruppen abstimmen. Die Sprachauswahl allein legt kein Land fest.
+
+Geprüft wurden die Supabase-Projektregion EU West (Irland) und der konfigurierte Versand über Google (Gmail SMTP). Anbieterbedingungen, Auftragsverarbeitung, Unterauftragnehmer, Drittlandtransfers und Garantien für das konkrete Konto sind noch zu prüfen. Die Region der Datenbank ist kein Nachweis für den Verarbeitungsort aller Dienste. Keine private Absenderadresse oder Zugangsdaten in die Website übernehmen.
+
+Grundlagen zur Prüfung sind [Art. 5, 6, 12 bis 22, 28 und 44 ff. DSGVO](https://eur-lex.europa.eu/eli/reg/2016/679/oj), gegebenenfalls [§ 5 DDG](https://www.gesetze-im-internet.de/ddg/__5.html) und [§ 25 TDDDG](https://www.gesetze-im-internet.de/tdddg/__25.html). Technische Hinweise finden sich bei [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) und [Supabase](https://supabase.com/docs/guides/platform/regions).
+
+## Löschplan für die Beta
+
+Ziel ist die Löschung der Beta-Testdaten spätestens 30 Kalendertage nach dem festgelegten Ende. Zuständig ist die Testleitung. Das Datum ist offen. In `rechtliches.html` das Feld `data-beta-end` am body erst bei festgelegtem Ende als JJJJ-MM-TT eintragen. Die Seite berechnet das Fristende in allen drei Sprachen. Sie führt keine Löschungen aus.
+
+1. Vor Beginn die Testkonten, Testmannschaften und Dateien getrennt von Altdaten inventarisieren. Kennungen nur in einem geschützten internen Verzeichnis aufbewahren. Speicherfristen für Mail, Protokolle und Backups mit den Anbietern klären. Bei unklarer Herkunft keine automatisierte Zuordnung vornehmen.
+2. Zum Ende neue Einladungen einstellen, Teilnehmer über Export und Löschung informieren, Testzugänge und aktive Geräte prüfen. Die Frist in der Terminplanung der Testleitung erfassen.
+3. Vor Ablauf anhand des Verzeichnisses jede Zuordnung prüfen. Freigegebene Testdateien, Einladungen und Testmannschaften mit zugehörigen Chats, Spielerprofilen, Terminen, Plänen und Kassenbuchungen über die vorgesehenen Verwaltungswege entfernen. Kontolöschung allein lässt möglicherweise identifizierbare Inhalte zurück. Keine regulären Mannschaften oder bestehenden Konten mitlöschen.
+4. Zugehörige Testkonten, Sitzungen, Push-Zuordnungen und Feedback prüfen. Die Kontolöschung entfernt Feedback per Fremdschlüssel. Verbleibende Geräte- und Exportkopien bei den Testern gesondert ansprechen. Für gesicherte Kopien Ablauf und Vorgehen bei Wiederherstellung dokumentieren.
+5. Bis zum Fristende das Ergebnis anhand der Bestandsliste kontrollieren. Nur Datum, Umfang, Ergebnis und offene Ausnahmen dokumentieren. Eine bloße Deaktivierung oder Aufhebung der Verknüpfung ist kein Löschbeleg.
 
 ## Prüfung B3.22
 

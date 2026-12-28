@@ -308,6 +308,16 @@ for(const mobile of [true,false]){
     await expect(p.locator('#imprint')).toBeInViewport();
     expect(await p.evaluate(()=>localStorage.getItem('coachbase-language'))).toBe('tr');
   });
+  test('Bestätigte Anmeldung lädt direkt die Mannschaft',async({page:p})=>{
+    await p.goto(url);
+    await p.locator('#email').fill('beta@example.invalid');
+    await p.locator('#pw').fill('fixture');
+    await p.locator('#loginBeta').check();
+    await p.locator('#signin').click();
+    await expect(p.locator('#panel')).toContainText('Nächste Termine');
+    await expect(p.locator('#betaReview')).toBeHidden();
+    expect(await writes(p)).toEqual([]);
+  });
   test('Bestehende Sitzung verlangt Bestätigung je Tab und Konto',async({page:p})=>{
     await p.addInitScript(()=>{window.reviewBeta=true;window.testRole='player'});
     await p.goto(url);

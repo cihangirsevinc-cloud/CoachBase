@@ -1750,3 +1750,23 @@ test('a delayed attendance write cannot paint statistics over a new team',async(
   await switchTeam(s,'b');const before=s.e.panel.text;resume();await write;await next;
   assert.equal(s.e.panel.text,before);assert.doesNotMatch(before,/Lina Weiß/);
 });
+test('beta review never detaches push on a restored session and does not double-prompt',async()=>{
+  const s=await app({...fixtures(),reviewBeta:true});
+  assert(!s.e.betaReview.hidden&&s.e.app.hidden);
+  s.run("navigator.serviceWorker={getRegistration:async()=>{window.unexpected=true}}");
+  await s.run('init()');
+  assert(!s.run('window.unexpected'));
+  assert(!s.e.betaReview.hidden&&s.e.app.hidden);
+  s.e.resumeBeta.checked=true;
+  await s.e.resumeGo.onclick();
+  assert(s.e.betaReview.hidden&&!s.e.app.hidden);
+  assert.match(s.e.panel.text,/Nächste Termine/);
+  assert.deepEqual(s.writes,[]);
+});
+test('declining beta sign-in closes the current session without opening a team',async()=>{
+  const s=await app({...fixtures(),reviewBeta:true});
+  s.run("db.auth.stopAutoRefresh=async()=>{};db.auth.signOut=async()=>{window.didSignOut=true;return {}};location.replace=()=>{}");
+  await s.e.resumeExit.onclick();
+  assert(s.run('window.didSignOut'));assert(s.e.app.hidden);
+  assert.deepEqual(s.writes,[]);
+});

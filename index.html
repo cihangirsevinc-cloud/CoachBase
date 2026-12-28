@@ -898,6 +898,7 @@ async function init(session,confirmed=false){
   if(account?.id&&!confirmed&&!betaRemembered(account.id)){
     reviewBeta(account.id);return;
   }
+  $('betaReview').hidden=true;
   rememberBeta(account?.id);
   user=account;
   window.CoachLocale?.account(user);
@@ -3461,9 +3462,9 @@ function setupLogin(){
   }
   forgot.onclick=switchMode;
   $('loginBeta').onchange=()=>{if(!busy){clearFeedback();$('loginBeta').removeAttribute('aria-invalid')}};
-  email.onchange=()=>{$('loginBeta').checked=false};
+  email.oninput=()=>{if(!busy){clearFeedback();$('loginBeta').checked=false}};
   toggle.onclick=()=>{if(!busy&&!reset)mask(pw.type==='password')};
-  email.oninput=pw.oninput=()=>{if(!busy)clearFeedback()};
+  pw.oninput=()=>{if(!busy)clearFeedback()};
   window.addEventListener('pagehide',()=>mask());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)mask()});
   form.onsubmit=async event=>{
@@ -4209,7 +4210,12 @@ const card=el('article','');card.append(el('h2',tr('Termin aus Benachrichtigung'
 await fillReplyViews([{event:item,block}],panel,item.team_id,uid,'events');
 }}
 function queuePushTarget(){pushNavigationQueue=pushNavigationQueue.catch(()=>{}).then(openPushTarget).catch(e=>msg(e.message));}
-const pushTargetInit=init;init=async function(session){await pushTargetInit(session);if(!user&&'serviceWorker' in navigator){try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub){await sub.unsubscribe();if(await reg.pushManager.getSubscription())throw Error(tr('Push weiterhin aktiv'));}if(reg?.getNotifications)for(const n of await reg.getNotifications())n.close();}catch(e){msg(tr('Push-Abmeldung konnte nicht bestätigt werden: ')+e.message);}}queuePushTarget();};
+const pushTargetInit=init;
+init=async function(session,confirmed=false){
+  await pushTargetInit(session,confirmed);
+  // A restored session awaiting review is not a logout. Keep push registrations intact.
+  if(!$('betaReview').hidden)return;
+  if(!user&&'serviceWorker' in navigator){try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub){await sub.unsubscribe();if(await reg.pushManager.getSubscription())throw Error(tr('Push weiterhin aktiv'));}if(reg?.getNotifications)for(const n of await reg.getNotifications())n.close();}catch(e){msg(tr('Push-Abmeldung konnte nicht bestätigt werden: ')+e.message);}}queuePushTarget();};
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type!=='coachbase-push-open')return;const u=new URL(location.href);u.searchParams.set('push',e.data.kind);u.searchParams.set('target',e.data.id);history.replaceState(null,'',u);queuePushTarget();});
 
 const transferRender=render;

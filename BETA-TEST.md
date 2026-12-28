@@ -1,10 +1,18 @@
-# CoachBase · Geschlossene Beta B3.22
+# CoachBase · Geschlossene Beta B3.23
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
 ## Automatisierte Prüfung
 
 Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starten. Alle Tests laufen lokal mit simulierten Daten. Sie verschicken weder Nachrichten noch E-Mails. Die Programme prüfen unter anderem die getrennte Passwortvergabe, den Mannschaftswechsel, die Sichtbarkeit der Schnellzugriffe, die Zuordnung zu Kalender oder Spieltag und das Verhalten bei Verbindungsverlust.
+
+## Zugang und Datenschutz in B3.23
+
+- Nur eingeladene volljährige Personen ab 18 Jahren aufnehmen. Vor der Einladung die Regeln und den [Entwurf für Datenschutz und Impressum](rechtliches.html) bereitstellen. Vor externen Einladungen alle offenen Angaben prüfen und vervollständigen. Keine Daten realer Spieler, Minderjähriger, Gesundheitsdaten, privaten Bilder oder echten Zahlungsdaten verwenden.
+- Die Bestätigung ist eine Selbstauskunft und keine amtliche Altersprüfung. Beim Anmelden ohne Häkchen darf keine Anmeldung angefordert werden. Im Passwort-Reset muss die Abfrage ausgeblendet sein. Bei einer neuen Einladung darf der Einmalcode erst nach dem Häkchen und einer ausdrücklichen Bestätigung eingelöst werden. Bei alten Sitzungslinks ist die Bestätigung vor dem Speichern des Passworts erforderlich.
+- Eine bereits angemeldete Person sieht die Regeln, wenn die aktuelle Bestätigung für dieses Konto im Tab fehlt. Vor der Bestätigung bleiben Mannschaftsdaten verborgen. Abmelden muss möglich bleiben. Bei gesperrtem Sitzungsspeicher erneut bestätigen. Ein wiederkehrender Tab darf nicht die Bestätigung für ein anderes Konto übernehmen.
+- Die Hinweisseite in allen drei Sprachen öffnen. Impressum, Widerspruchsrecht, Kontaktfelder und Frist prüfen. Die Sprachauswahl dort verändert keine Kontoeinstellungen. Die App bittet nur auf ausdrückliche Anforderung um Push-Berechtigung.
+- [Ablauf nach Beta-Ende](STORE-READINESS.md#löschplan-für-die-beta) mit dem tatsächlichen Enddatum und der Testleitung abstimmen.
 
 ## Feedback in B3.22
 
@@ -76,7 +84,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.34 · B3.22. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.35 · B3.23. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
