@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.14
+# CoachBase · Geschlossene Beta B3.15
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -20,7 +20,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.21 · B3.14. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.22 · B3.15. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
@@ -42,6 +42,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 | Meine Rolle | Unter „Mehr“ → „Meine Rolle“ Mannschaft und Rolle prüfen. Zur zweiten Testmannschaft wechseln, dann „Rolle erneut prüfen“ antippen. Haupttrainer sehen die Einladungsfunktion. Spieler und Co-Trainer sehen weder diese Funktion noch die Kasse. |
 | Einmaliger Link | Nur für ein ausdrücklich freigegebenes Testszenario einen neuen Mannschaftslink anlegen. Rolle und Ablauf prüfen. Den angezeigten Link vor dem Verlassen deaktivieren. Den Dialog zuerst abbrechen, danach bestätigen. Bei einem erneuten Aufruf darf der Link keinen Beitritt ermöglichen. |
 | Bestehende Mitglieder | Ein weiterer Mannschaftslink ändert keine bestehende Rolle. Auch bei einem bestehenden Mitglied wird der Link durch Bestätigen verbraucht. Für einen Rollenwechsel keinen Einladungslink verwenden. |
+| Mannschaftslink einfügen | In der installierten App „Mehr“ → „Mannschaft beitreten“ oder bei leerer Liste „Mannschaftslink einfügen“ wählen. Einen freigegebenen Link einfügen, die angezeigte Adresse prüfen und abbrechen. Der Link bleibt unbenutzt. |
 | Einladungen | Unter einer bisher unbenutzten, zugelassenen Testadresse eine Kontoeinladung öffnen, Passwort setzen und anmelden. Den Mannschaftslink separat öffnen, zuerst abbrechen und erneut öffnen. Prüfen, ob die richtige E-Mail-Adresse erscheint. Erst nach ausdrücklicher Bestätigung darf die Mannschaft ausgewählt werden. Anschließend den abgelaufenen Link prüfen. |
 | Passwort zurücksetzen | Nur am dafür vorgesehenen Testkonto den Rücksetzlink öffnen. Die angezeigte Adresse muss zu diesem Konto gehören, auch wenn ein anderes Konto angemeldet war. |
 | Anleitung wechseln | Unter „App installieren“ auf dem iPhone „Android“ wählen. Die Chrome-Schritte erscheinen. Auf Android „iPhone & iPad“ wählen und die Safari-Schritte prüfen. Der Wechsel selbst startet keine Installation. In der installierten App unter „Mehr“ → „Installationshilfe“ wiederholen. |
@@ -55,7 +56,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 ## Vor Erweiterung des Testkreises
 
-- In Supabase die Einstellung für öffentliche Registrierung und zugelassene Rücksprungadressen prüfen. Eine ausgeblendete Schaltfläche allein bestätigt keine serverseitige Sperre.
+- Auf der Anmeldeseite „Beta-Check öffnen“ wählen. Nur „Einladungsmodus · Aktiv“ bestätigt eine gesperrte Selbstregistrierung. Bei „Nicht aktiv“ oder „Nicht geprüft“ vor weiteren Einladungen die Einstellungen kontrollieren. Zugelassene Rücksprungadressen separat prüfen.
 - Mit getrennten Konten für Haupttrainer, Co-Trainer und Spieler sowie zwei Testmannschaften die Zugriffstrennung im Betrieb bestätigen.
 - Deutsche E-Mail-Vorlagen sind vorbereitet. Der Versand bleibt unverändert, bis ein freigegebener Mailversand verfügbar ist.
 - Anbieter, Datenschutzkontakt und die noch offenen Angaben im Entwurf von Datenschutz und Impressum klären. Die interne Testversion ist keine Freigabe für den öffentlichen Betrieb.

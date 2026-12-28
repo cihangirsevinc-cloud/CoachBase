@@ -1261,7 +1261,7 @@ test('device check remains readable offline with manual report selection when cl
 });
 test('slow check cannot overwrite the new dialog or treat wrong scope as ready',async()=>{
   const s=await app();
-  s.run("fetch=()=>new Promise(resolve=>window.releaseVersion=()=>resolve({ok:true,json:async()=>({version})}))");
+  s.run("fetch=url=>url.endsWith('/auth/v1/settings')?Promise.resolve({ok:false}):new Promise(resolve=>window.releaseVersion=()=>resolve({ok:true,json:async()=>({version})}))");
   const pending=s.run('deviceCheck.onclick()');s.run('showInstallation();window.releaseVersion()');await pending;
   assert.match(s.e.deviceDialog.text,/App installieren/);assert.doesNotMatch(s.e.deviceDialog.text,/Prüfbericht/);
   s.run("fetch=async()=>({ok:false});navigator.serviceWorker={getRegistration:async()=>({active:{},scope:'https://test.invalid/other/'})}");
@@ -1334,4 +1334,45 @@ test('desktop keeps browser steps and both mobile choices with one button select
     textButton(d,label).onclick();assert.match(d.text,match);
     assert.deepEqual(descendants(d).filter(n=>n.attributes['aria-pressed']==='true').map(n=>n.textContent),[label]);
   }
+});
+
+test('installed app offers manual team entry with and without a selected team',async()=>{
+  for(const rows of [fixtures(),{teams:[]}]){
+    rows.storage=new Map();const s=await app(rows);
+    s.run("navigator.standalone=true;location=new URL('https://test.invalid/CoachBase/?refresh=8');user.email='test@example.org'");
+    const link='https://test.invalid/CoachBase/#team_invite=00000000-0000-4000-8000-000000000123';
+    if(!rows.teams.length)textButton(s.e.panel,'Mannschaftslink einfügen').onclick();
+    else s.run('joinTeam.onclick()');
+    assert(s.e.linkEntry.open);s.e.teamLinkText.value=link;
+    s.e.teamLinkForm.onsubmit({preventDefault(){}});
+    assert(s.e.joinDialog.open);assert.equal(s.e.joinEmail.textContent,'test@example.org');
+    s.e.joinNo.onclick();assert.equal(s.run('pendingTeam'),null);
+    assert.deepEqual(s.saved,[]);assert(!JSON.stringify([...rows.storage]).includes(link.split('=')[1]));
+  }
+});
+test('signup status uses only a read-only public settings request and never attempts signup',async()=>{
+  const s=await app();
+  s.run(`window.reads=[];fetch=async(url,opts)=>{
+    if(url.includes('version.json'))return {ok:true,json:async()=>({version})};
+    window.reads.push([url,opts.method,opts.credentials,opts.redirect,opts.referrerPolicy,Object.keys(opts.headers).join(','),opts.body===undefined]);
+    return {ok:true,json:async()=>({disable_signup:true})};
+  }`);
+  await textButton(s.e.login,'Beta-Check öffnen').onclick();
+  assert.match(s.e.deviceDialog.text,/Einladungsmodus Aktiv/);
+  assert.equal(s.run('window.reads.length'),1);
+  assert(s.run("window.reads[0][0]===connection[0]+'/auth/v1/settings'"));
+  assert.deepEqual(Array.from(s.run('window.reads[0].slice(1)')),['GET','omit','error','no-referrer','apikey',true]);
+  assert.deepEqual(s.saved,[]);
+});
+test('open signup differs from missing or failed settings, report carries no keys',async()=>{
+  const s=await app();s.run("navigator.clipboard={writeText:async t=>window.clip=t}");
+  for(const [body,expected] of [["({disable_signup:false})","Nicht aktiv"],["({disable_signup:'true'})","Nicht geprüft"],['({})','Nicht geprüft']]){
+    s.run("fetch=async()=>({ok:true,json:async()=>"+body+"})");
+    await s.run('deviceCheck.onclick()');const d=s.e.deviceDialog;
+    assert(d.text.includes('Einladungsmodus '+expected));
+    assert.equal(d.text.includes('offene Registrierung'),expected==='Nicht aktiv');
+    await textButton(d,'Prüfbericht kopieren').onclick();assert(s.run("!window.clip.includes(connection[1])&&!window.clip.includes(connection[0])"));
+  }
+  s.run("fetch=async()=>{throw Error('unavailable')}");await s.run('deviceCheck.onclick()');
+  assert.match(s.e.deviceDialog.text,/Einladungsmodus Nicht geprüft/);assert.deepEqual(s.saved,[]);
 });

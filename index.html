@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.21 · B3.14';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.22 · B3.15';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -363,6 +363,14 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 #noTeamGuide button{margin:8px 0 0}
 #panel .create-first{color:var(--text);background:var(--soft)}
 @media(max-width:365px){.device-top h2{font-size:18px}.device-status{font-size:14px}.device-body{padding:14px}}
+#linkEntry label{font-size:16px;font-weight:650}
+#teamLinkText{font-size:16px;width:100%;box-sizing:border-box;margin:8px 0}
+#teamLinkHint{margin:4px 0 14px;color:var(--muted);font-size:14px}
+#teamLinkError{color:#ffc0b7;font-size:15px}
+#teamLinkError:empty{display:none}
+#login .login-check,#noTeamGuide .secondary{background:var(--soft);color:var(--text)}
+#login .login-check{margin-bottom:0}
+.device-body .access-warning{color:#ffdb9c;background:#433521;border-radius:10px;padding:10px 12px}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest'><meta name='theme-color' content='#101c30'><dialog id="deviceDialog" aria-labelledby="deviceTitle"></dialog><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button></header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
@@ -389,6 +397,18 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 </section>
 <button id="teamReload" type="button" hidden>Mannschaften neu laden</button>
 <div id="dueNotice" hidden role="status"></div><button id="chatNotice" type="button" hidden></button>
+<dialog id="linkEntry" aria-labelledby="linkEntryTitle">
+  <form id="teamLinkForm" method="dialog" autocomplete="off">
+    <h2 id="linkEntryTitle">Mannschaft beitreten</h2>
+    <p>Kopiere den Mannschaftslink deines Trainerteams. Halte das Feld gedrückt und wähle „Einsetzen“ oder „Einfügen“.</p>
+    <label for="teamLinkText">Mannschaftslink</label>
+    <input id="teamLinkText" type="text" inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://…" aria-describedby="teamLinkHint teamLinkError">
+    <p id="teamLinkHint">Im nächsten Schritt prüfst du dein Konto. Erst mit deiner Bestätigung trittst du bei.</p>
+    <p id="teamLinkError" role="alert"></p>
+    <button type="submit">Weiter zur Bestätigung</button>
+    <button type="button" class="secondary" id="teamLinkCancel">Abbrechen</button>
+  </form>
+</dialog>
 <dialog id="joinDialog" aria-labelledby="joinTitle">
   <h2 id="joinTitle">Mannschaft beitreten?</h2>
   <p>Du bist mit diesem Konto angemeldet.</p>
@@ -458,6 +478,45 @@ function readTeamCode(){
 }
 const validTeamCode=code=>typeof code==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(code);
 let pendingTeam=readTeamCode();
+// Extract only the invitation code. Never open a pasted URL or read the clipboard.
+function pastedTeamCode(value){
+  const text=value.trim();
+  if(!text||text.length>2048||/[\s\\\\]/.test(text)||!/^https:\/\//i.test(text))return null;
+  try{
+    const url=new URL(text),base=new URL('./',location.href);
+    if(url.origin!==base.origin||url.username||url.password||
+        ![base.pathname,base.pathname+'index.html'].includes(url.pathname))return null;
+    const hash=new URLSearchParams(url.hash.slice(1)),query=url.searchParams;
+    if([...hash.keys()].some(k=>k!=='team_invite')||[...query.keys()].some(k=>k!=='invite'&&k!=='refresh'))return null;
+    if(query.has('refresh')&&(query.getAll('refresh').length!==1||!/^\d+(?:\.\d+){0,2}$/.test(query.get('refresh'))))return null;
+    const codes=[...hash.getAll('team_invite'),...query.getAll('invite')];
+    return codes.length===1&&validTeamCode(codes[0])?codes[0]:null;
+  }catch{return null}
+}
+function openLinkEntry(){
+  const dialog=$('linkEntry'),field=$('teamLinkText'),error=$('teamLinkError');
+  const uid=user?.id;
+  if(!uid||dialog.open||$('joinDialog').open||$('passwordSetup')?.hidden===false)return;
+  if(validTeamCode(pendingTeam)){confirmTeamJoin();return}
+  const clear=()=>{field.value='';error.textContent=''};
+  clear();dialog.oncancel=clear;
+  $('teamLinkCancel').onclick=()=>{clear();dialog.close()};
+  $('teamLinkForm').onsubmit=event=>{
+    event.preventDefault();
+    if(!dialog.open)return;
+    if(user?.id!==uid||validTeamCode(pendingTeam)||$('joinDialog').open){
+      clear();dialog.close();msg('Bitte prüfe dein Konto und öffne den Mannschaftslink erneut.');return;
+    }
+    const code=pastedTeamCode(field.value);
+    field.value='';
+    if(!code){
+      error.textContent='Dieser Link passt nicht. Kopiere den vollständigen Mannschaftslink deines Trainerteams. Ein Passwortlink ist hier nicht gültig.';
+      field.focus();return;
+    }
+    clear();dialog.close();pendingTeam=code;confirmTeamJoin();
+  };
+  dialog.showModal();field.focus();
+}
 function confirmTeamJoin(){
   const dialog=$('joinDialog'),yes=$('joinYes'),no=$('joinNo'),note=$('joinNote');
   const uid=user.id,email=user.email,code=pendingTeam;
@@ -528,7 +587,7 @@ async function init(session){
 window.addEventListener('hashchange',()=>{
   const code=readTeamCode();
   if(code===null)return;
-  if($('joinDialog').open||$('passwordSetup')?.hidden===false){
+  if($('linkEntry').open||$('joinDialog').open||$('passwordSetup')?.hidden===false){
     msg('Bitte schließe zuerst den aktuellen Vorgang ab und öffne den Link erneut.');
     return;
   }
@@ -631,7 +690,7 @@ $('createTeamForm').onsubmit=async e=>{
 for(const [k,c] of Object.entries(configs)){const b=el('button',c[0]);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 function showFirstSteps(panel){
   const uid=user?.id;
-  const join=el('article',''),retry=squadButton('Mannschaften neu laden','',async()=>{
+  const join=el('article',''),retry=squadButton('Mannschaften neu laden','secondary',async()=>{
     if(retry.disabled||team||user?.id!==uid||!panel.contains(join))return;
     if(navigator.onLine===false){msg('Du bist offline. Versuche es erneut, sobald du online bist.');return}
     retry.disabled=true;
@@ -644,7 +703,8 @@ function showFirstSteps(panel){
   });
   join.id='noTeamGuide';
   join.append(el('h3','Du wurdest eingeladen?'),
-    el('p','Dein Testkonto ist eingerichtet. Öffne jetzt den separaten Mannschaftslink deines Trainerteams. Prüfe die angezeigte E-Mail-Adresse und bestätige den Beitritt.'),
+    el('p','Öffne den separaten Mannschaftslink deines Trainerteams oder füge ihn hier ein.'),
+    squadButton('Mannschaftslink einfügen','',openLinkEntry),
     el('p','Schon im Browser beigetreten? Lade hier deine Mannschaften neu.'),retry);
   const first=squadButton('Mannschaft erstellen','create-first',openTeamDialog);
   panel.replaceChildren(el('h2','Meine Mannschaft'),join,el('h3','Du bist Haupttrainer?'),
@@ -2511,6 +2571,20 @@ window.addEventListener('appinstalled',()=>{
   installedHere=true;installPrompt=null;updateInstall();
 });
 deviceCheck.onclick=()=>{setMenu(false);return showDeviceCheck()};
+// Public configuration only. Never attempt a signup or attach a user's session.
+async function registrationStatus(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+  try{
+    const res=await fetch(new URL('/auth/v1/settings',connection[0]).href,{
+      method:'GET',headers:{apikey:connection[1]},credentials:'omit',redirect:'error',
+      referrerPolicy:'no-referrer',cache:'no-store',signal:controller.signal
+    });
+    if(!res.ok)return null;
+    const settings=await res.json();
+    return typeof settings?.disable_signup==='boolean'?settings.disable_signup:null;
+  }catch{return null}
+  finally{clearTimeout(timer)}
+}
 async function showDeviceCheck(){
   const {content,current}=deviceSheet('Beta-Check');
   const status=el('p','Gerät wird geprüft …');status.setAttribute('role','status');content.append(status);
@@ -2525,7 +2599,9 @@ async function showDeviceCheck(){
       return navigator.serviceWorker.controller?.scriptURL===new URL('sw.js',expected).href?'Aktiv':'Nach Neustart prüfen';
     }catch{return 'Nicht prüfbar'}
   };
-  const [worker,remote]=await Promise.all([readWorker(),online?publishedVersion():null]);
+  const [worker,closed,remote]=await Promise.all([
+    readWorker(),online?registrationStatus():null,online?publishedVersion():null
+  ]);
   if(!current())return;
   const launch=appWindow()?'App-Fenster':installedHere?'Installiert · noch im Browser':'Browser';
   const build=!remote?'Nicht geprüft':newerVersion(remote)?'Update auf '+remote+' verfügbar':
@@ -2535,9 +2611,10 @@ async function showDeviceCheck(){
     permission==='granted'?'Erlaubnis erteilt':permission==='denied'?'Blockiert':'Nicht angefragt';
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    ['Version',version+' · B3.14'],['Aktualisierung',build],
+    ['Version',version+' · B3.15'],['Aktualisierung',build],
     ['Gerät',isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':'Anderes Gerät'],
     ['Geöffnet als',launch],['App-Seite',!online?'Offline':remote?'Erreichbar':'Nicht erreichbar'],
+    ['Einladungsmodus',closed===true?'Aktiv':closed===false?'Nicht aktiv':'Nicht geprüft'],
     ['Service Worker',worker],['Push',push]
   ];
   const list=el('dl','');list.className='device-status';
@@ -2557,9 +2634,14 @@ async function showDeviceCheck(){
       feedback.replaceChildren(el('span','Wähle „Kopieren“ im Auswahlmenü.'),manual);manual.focus();manual.select();
     }finally{copy.disabled=false}
   });
-  const tip=el('p','Der Check prüft die App-Seite und dieses Gerät. Für einen Empfangstest öffne „Mehr“ → „Push & Erinnerungen“. Es wird keine Nachricht gesendet.');
+  const tip=el('p','Der Einladungsmodus zeigt, ob der Anmeldedienst die Selbstregistrierung sperrt. Der Check legt kein Konto an und sendet keine Nachricht.');
   tip.className='device-tip';
-  content.replaceChildren(list,tip);
+  content.replaceChildren(list);
+  if(closed===false){
+    const warning=el('p','Der Anmeldedienst meldet eine offene Registrierung. Bitte keine neuen Einladungen verteilen, bis die Einstellung geprüft ist.');
+    warning.className='access-warning';content.append(warning);
+  }
+  content.append(tip);
   if(remote&&newerVersion(remote))content.append(squadButton('App aktualisieren','',()=>{guide.close();refreshApp()}));
   else if(!appWindow()&&!installedHere)content.append(squadButton('App installieren','',showInstallation));
   content.append(squadButton('Erneut prüfen','secondary',showDeviceCheck),copy,feedback);
@@ -2596,6 +2678,7 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
   if(!menu.hidden&&event.key==='Escape'){setMenu(false);more.focus()}
 });
+const joinTeam=squadButton('Mannschaft beitreten','',()=>{setMenu(false);more.focus();openLinkEntry()});
 const addTeam=el('button','Mannschaft erstellen');
 addTeam.id='newTeamButton';
 addTeam.onclick=()=>{setMenu(false);more.focus();openTeamDialog()};
@@ -2612,7 +2695,7 @@ help.onclick=()=>{
   title.id='eventTitle';
   const close=el('button','Schließen');close.onclick=()=>d.close();
   d.replaceChildren(title,el('p','Verwende ausschließlich erfundene Mannschafts- und Spielerdaten.'),
-    el('h3','Mannschaft beitreten'),el('p','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink. Prüfe dein angemeldetes Konto und bestätige den Beitritt.'),
+    el('h3','Mannschaft beitreten'),el('p','Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink oder füge ihn unter „Mehr“ → „Mannschaft beitreten“ ein. Prüfe dein angemeldetes Konto und bestätige den Beitritt.'),
     el('h3','Meine Rolle'),el('p','Unter „Mehr“ → „Meine Rolle“ siehst du deine Aufgaben für die gewählte Mannschaft und kannst deine Rolle neu prüfen. Nur der Haupttrainer erstellt Mannschaftslinks. Jeder Link gilt für eine Person mit Testkonto. Teile ihn nur privat.'),
     el('h3','Spieltag und Aufstellung'),el('p','Unter „Mehr“ → „Spieltage“ kannst du das Ergebnis und die Spielwerte erfassen. „Aufstellen“ öffnet die Taktiktafel. Tippe auf eine Position, um einen Spieler auszuwählen. Ziehe ihn an seinen Platz. Gespeicherte Aufstellungen sind für die Mannschaft sichtbar.'),
     el('h3','Teamchat'),el('p','Der Lesestand gilt ab dem ersten Laden pro Konto und Mannschaft auf diesem Gerät. Mit „Alle als gelesen markieren“ bestätigst du den bisherigen Verlauf. Ungesendete Texte bleiben beim Ansichtswechsel in diesem Tab erhalten. Beim Abmelden oder Neuladen verschwinden sie.'),
@@ -2700,14 +2783,16 @@ async function startPasswordSetup(link){
 }
 
 
-const inbox=el('button','🔔 Benachrichtigungen');inbox.onclick=act(async()=>{mode='inbox';await render()});
+const inbox=el('button','🔔 Benachrichtigungen');
+$('login').append(squadButton('Beta-Check öffnen','login-check',showDeviceCheck));
+inbox.onclick=act(async()=>{mode='inbox';await render()});
 const v8render=render;
 render=async function(){
   if(team&&mode==='inbox')return showInbox($('panel'));
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.21';
+const version='0.9.22';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -3376,7 +3461,7 @@ function buildTeamMenu(){
   const teamGroup=section('Mannschaft',[[inbox,'Benachrichtigungen'],['messages','Teamchat'],['responses','Rückmeldungen'],['members','Einladen'],[myRole,'Meine Rolle'],['teamsettings','Team verwalten'],[calendarButton,'Kalender-Export']]);
   const sports=section('Spielbetrieb',[['matches','Spieltage'],['matchstats','Spielwerte'],['lineups','Aufstellungen'],['exercise_library','Übungen'],['pitch','Taktiktafel']]);
   const manage=section('Verwaltung',[['attendance','Anwesenheit'],['syncattendance','Abgleich'],['stats','Trainingsstatistik'],['cash_entries','Kasse'],['fine_catalog','Strafenkatalog'],['autofines','Strafen zuordnen']]);
-  section('Konto und App',[[prefsButton,'Push & Erinnerungen'],[privacyButton,'Konto & Daten'],[addTeam,'Mannschaft erstellen'],[installInMenu,'App installieren'],[installHelp,'Installationshilfe'],[deviceCheck,'Beta-Check'],[refresh,'App aktualisieren'],[help,'Hilfe zur Testphase'],[legal,'Datenschutz & Impressum']]);
+  section('Konto und App',[[prefsButton,'Push & Erinnerungen'],[privacyButton,'Konto & Daten'],[joinTeam,'Mannschaft beitreten'],[addTeam,'Mannschaft erstellen'],[installInMenu,'App installieren'],[installHelp,'Installationshilfe'],[deviceCheck,'Beta-Check'],[refresh,'App aktualisieren'],[help,'Hilfe zur Testphase'],[legal,'Datenschutz & Impressum']]);
   return ()=>{
     teamGroup.hidden=sports.hidden=!team;
     manage.hidden=!team||role!=='owner';

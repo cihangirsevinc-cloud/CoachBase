@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.14')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.15')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -176,4 +176,44 @@ test('offline join is not submitted and a retry shows the confirmed role after t
   assert.match(a.e.joinNote.textContent,/Offline/);assert.deepEqual(a.calls(),[['stored'],['teams']]);
   a.ctx.navigator.onLine=true;await a.e.joinYes.onclick();
   assert.match(a.e.status.textContent,/Testelf · Spieler/);assert.equal(a.calls().filter(c=>c[0]==='accept_team_invite').length,1);
+});
+
+function enterLink(a,value){
+  vm.runInContext('openLinkEntry()',a.ctx);assert(a.e.linkEntry.open);
+  a.e.teamLinkText.value=value;
+  a.e.teamLinkForm.onsubmit({preventDefault(){}});
+}
+test('manual paste of a team link never opens the URL and requires separate confirmation',async()=>{
+  for(const url of ['https://coachbase.test/#team_invite='+code,'https://coachbase.test/index.html?invite='+code]){
+    const a=await open('?old=1'),original=a.ctx.location.href;
+    enterLink(a,'  '+url+'  ');
+    assert(!a.e.linkEntry.open);assert.equal(a.e.teamLinkText.value,'');
+    assert(a.e.joinDialog.open);assert.equal(a.e.joinEmail.textContent,'other@example.org');
+    assert.deepEqual(a.calls(),[['stored'],['teams']]);assert.equal(a.ctx.location.href,original);
+    await Promise.all([a.e.joinYes.onclick(),a.e.joinYes.onclick()]);
+    assert.deepEqual(a.calls().slice(2),[['accept_team_invite',code],['teams']]);
+  }
+});
+test('paste rejects password, off-site, mixed, duplicated and malformed links without leaking their contents',async()=>{
+  const a=await open('?old=1');
+  for(const value of ['https://other.invalid/#team_invite='+code,'https://coachbase.test/wrong/#team_invite='+code,
+    'https://coachbase.test/'+invite,'https://coachbase.test/?invite='+code+'#team_invite='+code,
+    'https://coachbase.test/#team_invite='+code+'&access_token=private','http://coachbase.test/?invite='+code,
+    'https://name@coachbase.test/#team_invite='+code,'https://coachbase.test/#team_invite=invalid',code,'']){
+    enterLink(a,value);
+    assert.match(a.e.teamLinkError.textContent,/passt nicht/);assert.equal(a.e.teamLinkText.value,'');
+    assert(!a.e.joinDialog.open);assert(!a.e.teamLinkError.textContent.includes(code));a.e.teamLinkCancel.onclick();
+  }
+  assert.deepEqual(a.calls(),[['stored'],['teams']]);
+});
+test('cancel, account change and a second link cannot replace the invitation being reviewed',async()=>{
+  const a=await open('?old=1'),link='https://coachbase.test/#team_invite='+code;
+  vm.runInContext('openLinkEntry()',a.ctx);a.e.teamLinkText.value=link;
+  a.ctx.location.hash='team_invite='+code.slice(0,-1)+'4';a.ctx.window.hashchange();
+  assert(!a.e.joinDialog.open);assert.equal(a.ctx.location.hash,'');
+  a.e.teamLinkCancel.onclick();assert.equal(a.e.teamLinkText.value,'');
+  enterLink(a,link);a.e.joinNo.onclick();await a.e.joinYes.onclick();assert(!a.e.joinDialog.open);
+  vm.runInContext("openLinkEntry();user={id:'different'}",a.ctx);a.e.teamLinkText.value=link;
+  a.e.teamLinkForm.onsubmit({preventDefault(){}});assert(!a.e.joinDialog.open);
+  assert.equal(a.e.teamLinkText.value,'');assert.deepEqual(a.calls(),[['stored'],['teams']]);
 });
