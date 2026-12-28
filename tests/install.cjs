@@ -83,3 +83,57 @@ test('installed app launches at the project root without query strings, invite o
     }
   }
 });
+
+const scope='https://test.invalid/CoachBase/';
+const targetId='00000000-0000-4000-8000-000000000123';
+function notificationFixture(){
+  const events={},windows=[],calls=[];
+  let shown;
+  const self={
+    registration:{scope,showNotification:async(title,opts)=>{shown={title,...opts}}},
+    clients:{matchAll:async()=>windows,openWindow:async url=>calls.push(url)},
+    addEventListener:(name,fn)=>events[name]=fn
+  };
+  vm.runInNewContext(read('sw.js').toString(),{URL,self});
+  async function dispatch(name,event){
+    let result;
+    events[name]({...event,waitUntil:p=>{result=p}});
+    assert(result);await result;
+  }
+  return {windows,calls,
+    async push(data){await dispatch('push',{data});return shown},
+    click(){return dispatch('notificationclick',{notification:{data:shown.data,close(){calls.push('close')}}})}
+  };
+}
+for(const [kind,body] of Object.entries({
+  message:'Du hast eine neue Mannschaftsnachricht.',
+  training:'Dein Training beginnt bald.',
+  match:'Dein Fußballspiel beginnt bald.'
+})){
+  test('Push '+kind+' zeigt neutralen Text und öffnet bei Kaltstart genau das Ziel',async()=>{
+    const f=notificationFixture();
+    const tag=kind+'-'+targetId;
+    const shown=await f.push({json:()=>({kind,tag,title:'Testverein',body:'Privater Inhalt'})});
+    assert.equal(shown.title,'CoachBase');assert.equal(shown.body,body);
+    assert.equal(shown.tag,tag);assert.equal(shown.data.id,targetId);assert.equal(shown.data.kind,kind);
+    f.windows.push({url:scope+'rechtliches.html'},{url:'https://other.invalid/CoachBase/'});
+    await f.click();
+    assert.deepEqual(f.calls,['close',scope+'?push='+kind+'&target='+targetId]);
+  });
+  test('Push '+kind+' gibt das Ziel an das offene App-Fenster weiter',async()=>{
+    const f=notificationFixture();
+    await f.push({json:()=>({kind,tag:kind+'-'+targetId})});
+    f.windows.push({url:scope+'index.html?refresh=1',postMessage:msg=>f.calls.push([msg.type,msg.kind,msg.id]),focus:()=>f.calls.push('focus')});
+    await f.click();
+    assert.deepEqual(f.calls,['close',['coachbase-push-open',kind,targetId],'focus']);
+  });
+}
+test('Leere und unlesbare Push-Nachrichten öffnen nur die Startadresse',async()=>{
+  for(const data of [null,{json(){throw new Error('invalid')}},{json:()=>({kind:'unknown',tag:'event-'+targetId})}]){
+    const f=notificationFixture();
+    const shown=await f.push(data);
+    assert.equal(shown.body,'Du hast eine neue CoachBase-Benachrichtigung.');
+    await f.click();
+    assert.deepEqual(f.calls,['close',scope]);
+  }
+});
