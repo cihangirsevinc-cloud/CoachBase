@@ -139,7 +139,11 @@ for(const mobile of [true,false]){
       const bounds=await p.locator('#cbPicker').boundingBox(),heading=await p.locator('h1').boundingBox();
       expect(bounds.y).toBeLessThan(heading.y+heading.height);
       expect(bounds.x).toBeGreaterThan(heading.x+heading.width);
-      expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(p.viewportSize().width+1);
+      const layout=await p.evaluate(()=>({
+        width:document.documentElement.scrollWidth,
+        overflow:[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1||el.scrollWidth>el.clientWidth+1&&el.clientWidth>0).map(el=>[el.id||el.className||el.nodeName,el.getBoundingClientRect().right,el.scrollWidth]).slice(0,20)
+      }));
+      expect(layout.width,code+' '+JSON.stringify(layout.overflow)).toBeLessThanOrEqual(p.viewportSize().width+1);
     }
     await p.locator('#nav [aria-label=Etkinlikler]').click();
     await button(p,'Katılacağım').click();
