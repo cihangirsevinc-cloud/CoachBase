@@ -1,10 +1,19 @@
-# CoachBase · Geschlossene Beta B3.21
+# CoachBase · Geschlossene Beta B3.22
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
 ## Automatisierte Prüfung
 
 Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starten. Alle Tests laufen lokal mit simulierten Daten. Sie verschicken weder Nachrichten noch E-Mails. Die Programme prüfen unter anderem die getrennte Passwortvergabe, den Mannschaftswechsel, die Sichtbarkeit der Schnellzugriffe, die Zuordnung zu Kalender oder Spieltag und das Verhalten bei Verbindungsverlust.
+
+## Feedback in B3.22
+
+- Nach der Anmeldung unter „Mehr“ → „Feedback geben“ eine Kategorie auswählen. Die Testleitung sieht eingegangene Meldungen im Supabase Table Editor unter `public.beta_feedback`. Nach `created_at` absteigend sortieren. Nur Personen mit Projektzugriff können dort Meldungen anderer Konten lesen. Die Trainerrolle allein gibt keinen Zugriff. Es gibt keine automatische Weiterleitung per E-Mail oder in den Teamchat.
+- Die Kategorien sind Fehler (`bug`), Idee (`idea`) und Sonstiges (`other`). Die App erfasst Kategorie, Text, App-Version, Sprache, Konto-ID und eine zufällige Meldungs-ID. Die Datenbank setzt die Uhrzeit. Keine Namen, Kontaktdaten, Codes oder Einladungslinks in den Text schreiben. Die Erkennung typischer Link- und Adressmuster ist unvollständig.
+- Zwischen 5 Zeichen ohne Leerraum und 1500 Zeichen insgesamt eingeben. Eine Meldung pro Konto und UTC-Kalenderminute ist möglich. Bei fehlender Bestätigung im selben Formular erneut versuchen. Das Schließen verwirft den Entwurf. Bereits gestartete Übermittlungen können trotzdem ankommen.
+- Die eigene Meldung erscheint im Datenexport unter „Mehr“ → „Konto & Daten“. Beim Löschen des Kontos werden die zugehörigen Meldungen entfernt. Keine realen Konten zum Prüfen löschen.
+- Die automatischen Browserprüfungen verwenden fiktive Nachrichten. Der PostgreSQL-Test verwendet die echte Feedback-Migration, ein vereinfachtes Abbild der Mannschaftsregeln und simulierte Sitzungen in einer kurzlebigen, lokalen Datenbank. Er wird in der CI in beiden Zeitzonen ausgeführt. Niemals die Testdatei `tests/roles.sql` im Produktivprojekt ausführen.
+- Vor dem Gruppentest mit freigegebenem Testkonto eine fiktive Meldung senden, Eingang in Supabase und eigenen Export prüfen. Mit zweitem Testkonto sicherstellen, dass sie in dessen Export fehlt.
 
 ## Sprachauswahl in B3.21
 
@@ -67,7 +76,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.33 · B3.21. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.34 · B3.22. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |

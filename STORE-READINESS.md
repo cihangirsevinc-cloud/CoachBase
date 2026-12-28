@@ -1,6 +1,6 @@
 # CoachBase · Stand der geschlossenen Beta
 
-V0.9.33 · B3.21 · 28.12.2026
+V0.9.34 · B3.22 · 28.12.2026
 
 Die Web-App ist für den internen Test mit erfundenen Mannschaften vorgesehen. Die Veröffentlichung einer neuen Web-Version erweitert den Testkreis nicht.
 
@@ -13,6 +13,12 @@ Die Web-App ist für den internen Test mit erfundenen Mannschaften vorgesehen. D
 | Betrieb | Testfälle zu Netzverlust, veralteten Ansichten, doppelten Eingaben und Abbruch | Wechsel zwischen Browser, installierter App und Hintergrund auf echten Geräten |
 | Benachrichtigungen | Statusanzeige, Einwilligungsablauf und Zielansichten mit simulierten Eingaben | Zustellung, Zeitpunkt und doppelte Zustellungen auf freigegebenen Geräten |
 | Kontoverwaltung | Export, Übertragung und Löschvorschau sind in der App vorhanden | Mit isolierten Testdaten prüfen. Keine bestehenden Konten oder Mannschaften löschen |
+
+## Prüfung B3.22
+
+Am 28.12.2026 waren im Dashboard die öffentliche Registrierung und anonyme Anmeldung gesperrt. Der eigene SMTP-Versand war eingeschaltet und die GitHub-Pages-Adresse als Site URL eingetragen. Vor externen Einladungen den Eingang der Nachrichten und die Rückkehr in die App prüfen. Die Freigabe der weiteren Workers-Adresse bei der nächsten Überprüfung der verwendeten Domains abgleichen.
+
+Die Feedbacktabelle ist in Supabase angelegt. Die Regeln erlauben angemeldeten Konten mit aktiver Sitzung nur das Einfügen und Lesen ihrer eigenen Meldungen. Die App übermittelt keine Mannschaft, keine Chatdaten und keine Gerätekennung als Zusatzfelder. Die Konto-ID macht die Rückmeldung zuordenbar. Aufbewahrungsfrist und Zugriff der Testleitung vor externen Einladungen festlegen. [Prüfablauf](BETA-TEST.md)
 
 ## Versandfreigabe
 
@@ -27,7 +33,7 @@ Die Anmeldeprüfung in der App bestätigt weder SMTP-Konfiguration noch Zustellu
 
 ## E-Mail-Vorlagen für die Testleitung
 
-Die HTML-Dateien sind vorbereitet. Die Veröffentlichung der App aktiviert sie nicht beim Anmeldedienst. Vor einer Umstellung den bisherigen Betreff und Inhalt gesichert aufbewahren und Absender, Versandfreigabe und erlaubte Rücksprungadressen kontrollieren.
+Die vier mehrsprachigen Vorlagen sind im Anmeldedienst hinterlegt. Spätere Änderungen im Repository aktualisieren sie dort nicht automatisch. Vor einer Umstellung den bisherigen Betreff und Inhalt gesichert aufbewahren und Absender, Versandfreigabe und erlaubte Rücksprungadressen kontrollieren.
 
 [Vorlagen und Einrichtungsanleitung](supabase/templates/README.md) für Kontoeinladungen, Passwortlinks, Registrierungsbestätigungen und Sicherheitsmeldungen nach einer Passwortänderung. Die App verwendet für das Zurücksetzen weiterhin `?recovery=1` und unterstützt bestehende Links mit Sitzung im URL-Fragment.
 
@@ -35,11 +41,11 @@ Nach Freigabe mit getrennten Testkonten den Ablauf in BETA-TEST.md prüfen. Fall
 
 ## Serverprüfung vom 28.12.2026
 
-Der Anmeldedienst meldete eine gesperrte Selbstregistrierung. Die drei folgenden Hinweise bleiben offen. Die Prüfung hat keine Servereinstellung geändert.
+Die erneute Prüfung nach Einbau der Feedbacktabelle bestätigt aktive Zeilenrechte auf allen 21 Tabellen im Schema `public`. Die Rolle `anon` hat dort keine Tabellenrechte. Die Feedbacktabelle ist in keiner Realtime-Publikation. Die drei öffentlichen Funktionen mit erhöhten Rechten sind für die Rollen `anon` und `authenticated` nicht ausführbar. Bei der zusätzlichen Kontrolle wurden die Regeln für Mannschaften, Rollen, Kasse, Einladungen, Nachrichten und Feedback geprüft. Das ersetzt keine vollständige Prüfung aller Anwendungswege.
 
-- [Passwortschutz](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) – Die App prüft neue Passwörter vor dem Speichern und verwirft fehlerhafte Antworten. Diese Prüfung gilt für das Formular in CoachBase. Der zusätzliche Dienst auf dem Server ist deaktiviert. Keine Tarifänderung vornehmen.
-- [Berechtigungen der Stornofunktion](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) – Die Stornierung ist für angemeldete Nutzer aufrufbar. Die Serverfunktion prüft zusätzlich Sitzung und Mannschaftsrechte. Die App prüft die Inhaberrolle direkt vor dem Absenden einer Zahlung oder Stornierung erneut. Vor einer Stornierung vergleicht sie zusätzlich die Buchungsangaben. Den Rollenwechsel mit isolierten Testkonten prüfen, bevor die Beta erweitert wird.
-- [Datenbankerweiterung](https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public) – Die installierte Erweiterung unterstützt kein direktes Verschieben. Abhängigkeiten und Benachrichtigungen vor einer möglichen Umstellung in einer getrennten Testumgebung prüfen.
+- [Passwortschutz](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) – Ein Sicherheitshinweis bleibt offen. Die App prüft neue Passwörter vor dem Speichern. Der zusätzliche serverseitige Schutz gegen bekannte kompromittierte Passwörter ist im aktuellen Free-Tarif nicht aktiv. Der Tarif blieb unverändert.
+- Der Supabase-Bericht zeigt keine kritischen Meldungen. Zwei Gruppen von Leistungshinweisen betreffen wiederholte Sitzungsabfragen (5 Befunde) und überlappende Zugriffsregeln (8 Befunde). Vor einer Optimierung die Wirkung für jede Rolle in einer isolierten Umgebung prüfen. Die bestehende Rechtevergabe der Mannschaftstabellen wurde nicht geändert.
+- Auf echten Geräten bleiben Installation, Anmeldung, Einladungs- und Passwortlinks, Push-Empfang, Kontowechsel und der Durchlauf mit getrennten Testkonten offen. Der Testlauf hat keine realen Meldungen oder E-Mails versendet.
 
 ## Sitzungswechsel
 

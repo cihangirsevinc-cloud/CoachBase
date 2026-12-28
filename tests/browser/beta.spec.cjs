@@ -461,11 +461,14 @@ for(const mobile of [true,false]){
     expect(await p.evaluate(()=>[window.testReports.length,window.feedbackRequests])).toEqual([1,3]);
   });
   test('Spielerexport enthält nur eigene Antworten und Mitgliedschaften',async({page:p})=>{
+    await p.addInitScript(()=>{window.testReports=Array.from({length:251},(_,i)=>({user_id:'player',body:'Text '+i}))});
     await open(p,'player');await more(p,'Konto & Daten');
     await expect(button(p,'Mannschaft endgültig löschen')).toHaveCount(0);
     const file=await download(p,'Meine Daten exportieren','CoachBase-meine-Daten.json');
     const data=JSON.parse(file);
     expect(data.account.id).toBe('player');
+    expect(data.feedback).toHaveLength(251);
+    expect(data.feedback.at(-1).body).toBe('Text 250');
     expect(data.memberships.map(m=>m.user_id)).toEqual(['player','player']);
     expect(data.responses.map(r=>[r.user_id,r.status])).toEqual([['player','no'],['player','yes']]);
     expect(data.owned_teams).toEqual([]);
