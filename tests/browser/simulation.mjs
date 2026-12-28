@@ -14,7 +14,7 @@ export function createClient() {
     event_responses:[{event_id:'training',user_id:'player',status:'no'},{event_id:'match',user_id:'player',status:'yes'}],
     matches:[{team_id:'a',id:'m',opponent:'SV West',starts_at:'2021-01-03T12:00:00.000Z',goals_for:null,goals_against:null}],
     cash_entries:[{id:'fine',team_id:'a',title:'Testbeitrag',paid:false,amount:15,kind:'fine',reversal_of:null}],
-    team_transfer_requests:[],push_subscriptions:[],team_invites:[],fine_catalog:[],
+    beta_feedback:(window.testReports??=[]),team_transfer_requests:[],push_subscriptions:[],team_invites:[],fine_catalog:[],
     match_player_stats:[],lineups:[],attendance:[],messages:window.testMessages||[],training_plans:[],exercise_library:[]
   };
   db.events.push(...(window.testEvents||[]));
@@ -38,7 +38,7 @@ export function createClient() {
           const prev=all.find(r=>options.onConflict.split(',').every(k=>r[k]===row[k]));
           if(prev)return options.ignoreDuplicates?prev:Object.assign(prev,row);
         }
-        const next={id:'added-'+all.length,...row};all.push(next);return next;
+        const next=table==='beta_feedback'?{...row}:{id:'added-'+all.length,...row};all.push(next);return next;
       });
     }
     return {
@@ -52,7 +52,18 @@ export function createClient() {
       upsert(value,options){write={kind:'upsert',value,options};return this},
       single(){const rows=query();if(rows.length!==1)throw Error('Expected one row');return ok(rows[0])},
       maybeSingle(){const rows=query();if(rows.length>1)throw Error('Ambiguous result');return ok(rows[0]??null)},
-      then(resolve,reject){return Promise.resolve().then(()=>countOnly?{...ok(null),count:query().length}:ok(query())).then(resolve,reject)}
+      then(resolve,reject){
+        if(table==='beta_feedback'&&write){
+          window.feedbackRequests=(window.feedbackRequests||0)+1;
+          const {value}=write;
+          if(value.user_id!==active?.id)return resolve({error:{code:'42501'}});
+          if(window.feedbackFailure==='limit'||db.beta_feedback.some(r=>r.request_id===value.request_id))
+            return resolve({error:{code:'23505'}});
+          query();
+          if(window.feedbackFailure==='lost')return resolve({error:{message:'private diagnostic'}});
+          return resolve(ok(null));
+        }
+        return Promise.resolve().then(()=>countOnly?{...ok(null),count:query().length}:ok(query())).then(resolve,reject)}
     };
   }
   return {from,auth:{

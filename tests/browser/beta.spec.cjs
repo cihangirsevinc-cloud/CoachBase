@@ -392,6 +392,74 @@ for(const mobile of [true,false]){
     await expect(p.locator('#startGuide ol')).toBeVisible();
     expect(await writes(p)).toEqual([]);
   });
+  test('Privates Feedback in allen Sprachen und Rollen mit eigenem Export',async({page:p})=>{
+    test.setTimeout(40000);
+    for(const [role,lang,title,send,done] of [
+      ['owner','de','Feedback geben','Feedback senden','Danke!'],
+      ['coach','tr','Geri bildirim ver','Geri bildirim gönder','Teşekkürler!'],
+      ['player','en','Give feedback','Send feedback','Thank you!']
+    ]){
+      await p.addInitScript(role=>{window.testRole=role;window.testLanguage='de';
+        window.testReports=[{user_id:'someone',body:'Other private report'}]},role);
+      await p.goto(url);
+      await expect(p.locator('#teamRole')).toHaveText({owner:'Haupttrainer',coach:'Co-Trainer',player:'Spieler'}[role]);
+      await p.locator('#cbLanguage').selectOption(lang);
+      if(mobile)await p.setViewportSize({width:320,height:640});
+      await more(p,title);
+      const d=p.locator('#deviceDialog');
+      await expect(d.locator('h2')).toHaveText(title);
+      await expect(d.locator('select option')).toHaveCount(3);
+      expect(await d.evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBe(true);
+      await d.locator('select').selectOption('idea');
+      await d.locator('textarea').fill('  Kalender bitte in Wochenansicht  ');
+      await button(d,send).click();
+      await expect(d).toContainText(done);
+      await expect(d.locator('textarea')).toHaveCount(0);
+      const rows=await p.evaluate(()=>window.testReports);
+      expect(rows).toHaveLength(2);
+      expect(rows[1]).toEqual({user_id:role,category:'idea',language:lang,request_id:expect.stringMatching(/^[0-9a-f-]{36}$/),
+        app_version:JSON.parse(readFileSync(resolve(root,'version.json'))).version,body:'Kalender bitte in Wochenansicht'});
+      expect(await writes(p)).toEqual([['beta_feedback','insert']]);
+      await p.keyboard.press('Escape');
+      if(role==='owner'){
+        await more(p,'Konto & Daten');
+        const data=JSON.parse(await download(p,'Meine Daten exportieren','CoachBase-meine-Daten.json'));
+        expect(data.feedback.map(row=>row.body)).toEqual(['Kalender bitte in Wochenansicht']);
+      }
+    }
+  });
+  test('Feedback blockiert sensible Eingaben, kurze Texte, Offline-Versand und Kontowechsel',async({page:p,context})=>{
+    await open(p,'player');await more(p,'Feedback geben');
+    const d=p.locator('#deviceDialog'),box=d.locator('textarea'),submit=button(d,'Feedback senden');
+    await expect(box).toHaveAttribute('maxlength','1500');
+    for(const text of ['     a b','test@example.invalid','https://example.invalid','Passwort: test','team_invite=example']){
+      await box.fill(text);await submit.click();await expect(d.locator('#reportStatus')).not.toBeEmpty();
+    }
+    await box.fill('Fiktive Beschreibung');
+    await context.setOffline(true);
+    await submit.click();await expect(d).toContainText('offline');
+    await context.setOffline(false);
+    await p.evaluate(()=>window.testSession('other'));
+    await submit.click();
+    await expect(p.locator('#sessionNotice')).toBeVisible();
+    await expect(d.locator('textarea')).toHaveCount(0);
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Feedback nach Antwortverlust bleibt einmalig, Rate-Limit und Fehler sind verständlich',async({page:p})=>{
+    await open(p,'coach');await more(p,'Feedback geben');
+    const d=p.locator('#deviceDialog'),box=d.locator('textarea'),submit=button(d,'Feedback senden');
+    await d.locator('select').selectOption('other');
+    await box.fill('Fiktives Feedback');
+    await p.evaluate(()=>window.feedbackFailure='limit');
+    await submit.click();await expect(d).toContainText('Pro Minute');
+    await p.evaluate(()=>window.feedbackFailure='lost');
+    await p.evaluate(()=>{const form=document.querySelector('.cb-feedback');form.requestSubmit();form.requestSubmit()});
+    await expect(d).toContainText('Übermittlung nicht bestätigt');
+    await expect(d).not.toContainText('private diagnostic');
+    await expect(box).toHaveValue('Fiktives Feedback');
+    await submit.click();await expect(d).toContainText('Danke!');
+    expect(await p.evaluate(()=>[window.testReports.length,window.feedbackRequests])).toEqual([1,3]);
+  });
   test('Spielerexport enthält nur eigene Antworten und Mitgliedschaften',async({page:p})=>{
     await open(p,'player');await more(p,'Konto & Daten');
     await expect(button(p,'Mannschaft endgültig löschen')).toHaveCount(0);
