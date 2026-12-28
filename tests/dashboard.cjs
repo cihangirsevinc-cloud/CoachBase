@@ -47,8 +47,18 @@ async function app(rows=fixtures()){
       upsert(row,options){
         if(table==='attendance'){
           assert.equal(options.onConflict,'event_id,player_id');
-          if(rows.reject)return {error:Error('rejected')};
-          saved.push([table,JSON.parse(JSON.stringify(row))]);return {data:null};
+          if(Array.isArray(row)){
+            if(rows.reject)return {error:Error('rejected')};
+            saved.push([table,JSON.parse(JSON.stringify(row))]);return {data:null};
+          }
+          return {select:()=>({single:async()=>{
+            if(rows.beforeAttendanceSave)await rows.beforeAttendanceSave(row);
+            if(rows.reject)return {error:Error('rejected')};
+            saved.push([table,JSON.parse(JSON.stringify(row))]);
+            const old=rows.attendance.find(r=>r.player_id===row.player_id&&r.event_id===row.event_id);
+            if(old)Object.assign(old,row);else rows.attendance.push({...row});
+            return {data:rows.attendanceResult||row};
+          }})};
         }
         assert.equal(table,'event_responses');assert.equal(options.onConflict,'event_id,user_id');
         return {select:()=>({single:()=>{
@@ -1663,4 +1673,80 @@ test('recorded attendance remains private to the head coach',async()=>{
       assert.deepEqual(s.saved,[]);
     }
   }
+});
+
+function attendanceScenario(){
+  const rows=rosterData();
+  Object.assign(rows.events[1],{kind:'training',title:'Testtraining Statistik'});
+  rows.storage=new Map();
+  rows.attendance=[{team_id:'a',event_id:'past-id',player_id:'p1',status:'injured'}];
+  return rows;
+}
+async function selectPast(s){
+  await visit(s,'attendance');
+  const pick=findClass(s.e.panel,'attendance-event')[0];
+  pick.value='past-id';await pick.onchange();
+  return findClass(s.e.panel,'attendance-answer');
+}
+test('attendance remembers the selected event on navigation and reload, ignoring deleted events',async()=>{
+  const rows=attendanceScenario(),s=await app(rows);
+  await selectPast(s);await visit(s,'stats');await visit(s,'attendance');
+  assert.equal(findClass(s.e.panel,'attendance-event')[0].value,'past-id');
+  const second=await app(rows);await visit(second,'attendance');
+  assert.equal(findClass(second.e.panel,'attendance-event')[0].value,'past-id');
+  assert.equal(findClass(second.e.panel,'attendance-answer')[0].value,'injured');
+  assert.equal(rows.storage.get(s.run("attendanceKey('a')")),'past-id');
+  rows.events=rows.events.filter(r=>r.id!=='past-id');await visit(second,'attendance');
+  assert.equal(findClass(second.e.panel,'attendance-event')[0].value,'training-id');
+  assert.deepEqual(s.saved,[]);assert.deepEqual(second.saved,[]);
+});
+test('attendance choice is scoped to the account and team and works without persistent storage',async()=>{
+  const rows=attendanceScenario();rows.blockStorage=true;
+  const s=await app(rows);await selectPast(s);await visit(s,'attendance');
+  assert.equal(findClass(s.e.panel,'attendance-event')[0].value,'past-id');
+  assert.equal(rows.storage.size,0);
+  assert.equal(s.run("lastAttendanceEvent(attendanceKey('b'))"),null);
+  assert.equal(s.run("(()=>{const old=user;user={id:'other'};const v=lastAttendanceEvent(attendanceKey('a'));user=old;return v})()"),null);
+});
+test('confirmation identifies the saved event and mark and disappears on an unsuccessful change',async()=>{
+  const rows=attendanceScenario(),s=await app(rows),[pick]=await selectPast(s);
+  pick.value='no';await pick.onchange();
+  assert.match(findClass(s.e.panel,'attendance-saved')[0].text,/✓ Gespeichert · Abwesend.*Uhr · Testtraining Statistik/);
+  rows.attendanceResult={team_id:'a',event_id:'training-id',player_id:'p1',status:'yes'};
+  pick.value='yes';await pick.onchange();
+  assert.equal(pick.value,'no');assert.equal(findClass(s.e.panel,'attendance-saved').length,0);
+  assert.match(s.e.panel.text,/nicht bestätigt/);
+});
+test('statistics waits for every in-flight attendance save and shows the newly committed marks',async()=>{
+  const rows=attendanceScenario(),s=await app(rows),[a,b]=await selectPast(s);
+  const resume={};rows.beforeAttendanceSave=row=>new Promise(done=>{resume[row.player_id]=done});
+  a.value='no';b.value='late';const writeA=a.onchange(),writeB=b.onchange();
+  const next=visit(s,'stats');await new Promise(done=>setImmediate(done));
+  assert.match(s.e.panel.text,/Anwesenheit wird gespeichert/);
+  resume.p2();await writeB;assert.equal(findClass(s.e.panel,'attendance-stats').length,0);
+  resume.p1();await writeA;await next;
+  assert.doesNotMatch(s.e.panel.text,/wird gespeichert|werden geladen/);
+  const cards=findClass(s.e.panel,'attendance-stats');
+  assert.match(cards[0].text,/Abwesend 1.*Verletzt 0/);
+  assert.match(cards[1].text,/100 % Teilnahme.*Verspätet 1/);
+  assert.equal(s.run('attendanceWrites.size'),0);
+  await visit(s,'attendance');assert.equal(findClass(s.e.panel,'attendance-answer')[0].value,'no');
+});
+test('failed save during a switch leaves confirmed stats visible with a warning',async()=>{
+  const rows=attendanceScenario(),s=await app(rows),[a]=await selectPast(s);
+  let resume;rows.beforeAttendanceSave=()=>new Promise(done=>{resume=done});
+  rows.reject=true;a.value='no';const write=a.onchange();
+  const next=visit(s,'stats');await new Promise(done=>setImmediate(done));
+  resume();await write;await next;
+  assert.match(s.e.status.text,/Speichern nicht bestätigt/);
+  assert.match(findClass(s.e.panel,'attendance-stats')[0].text,/Abwesend 0.*Verletzt 1/);
+  assert.equal(s.run('attendanceWrites.size'),0);
+});
+test('a delayed attendance write cannot paint statistics over a new team',async()=>{
+  const rows=attendanceScenario(),s=await app(rows),[a]=await selectPast(s);
+  let resume;rows.beforeAttendanceSave=()=>new Promise(done=>{resume=done});
+  a.value='no';const write=a.onchange(),next=visit(s,'stats');
+  await new Promise(done=>setImmediate(done));
+  await switchTeam(s,'b');const before=s.e.panel.text;resume();await write;await next;
+  assert.equal(s.e.panel.text,before);assert.doesNotMatch(before,/Lina Weiß/);
 });

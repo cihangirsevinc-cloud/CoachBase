@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.29 · B3.19';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.30 · B3.19';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -321,6 +321,11 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 #panel .attendance-answer,#panel .attendance-event{min-height:46px;font-size:16px}
 .attendance-card h3,.attendance-stats h3{margin:0 0 8px;font-size:18px}
 .attendance-reply,.attendance-hint,.attendance-card label,.attendance-card [role=status]{font-size:14px;color:var(--muted);margin:6px 0}
+.attendance-card .attendance-saved,.attendance-card .attendance-error{padding:9px 11px;border-radius:10px;margin:10px 0 0;line-height:1.4}
+.attendance-card .attendance-saved[role=status]{color:#99eed1;background:#16433e}
+.attendance-card .attendance-error[role=status]{color:#ffc8c2;background:#542d39}
+.attendance-saved strong,.attendance-saved span{display:block}
+.attendance-saved span{font-size:13px;margin-top:3px}
 .attendance-card label{display:block;margin:12px 0 0;font-weight:600}
 .attendance-reply strong{color:var(--text)}
 .attendance-reply .yes{color:#91edcf}
@@ -2023,14 +2028,49 @@ const attendanceOptions=[
   ['unknown','Noch nicht erfasst','⚪'],['yes','Anwesend','🟢'],['no','Abwesend','🔴'],
   ['excused','Entschuldigt','🟡'],['injured','Verletzt','🟠'],['late','Verspätet','🟣']
 ];
-function attendanceRows(tid,current){
-  return Promise.all(['players','events','attendance'].map(table=>
+// Persist only a selected event ID. Keep in-flight writes scoped to this login and team.
+const attendanceSelectionFallback=new Map(),attendanceWrites=new Map();
+const attendanceKey=tid=>'coachbase-attendance-event:'+user.id+':'+tid;
+function rememberAttendanceEvent(key,eid){
+  try{localStorage.setItem(key,eid);attendanceSelectionFallback.delete(key)}
+  catch{attendanceSelectionFallback.set(key,eid)}
+}
+function lastAttendanceEvent(key){
+  if(attendanceSelectionFallback.has(key))return attendanceSelectionFallback.get(key);
+  try{return localStorage.getItem(key)}catch{return null}
+}
+async function trackAttendanceWrite(key,save){
+  const pending=attendanceWrites.get(key)||new Set();
+  attendanceWrites.set(key,pending);
+  const work=save();
+  pending.add(work);
+  try{return await work}
+  finally{
+    pending.delete(work);
+    if(!pending.size)attendanceWrites.delete(key);
+  }
+}
+async function attendanceRows(panel,tid,current){
+  const pending=attendanceWrites.get(attendanceKey(tid));
+  let note;
+  if(pending?.size){
+    note=el('p','Anwesenheit wird gespeichert …');
+    note.setAttribute('role','status');
+    panel.replaceChildren(panel.children[0],note);
+    const results=await Promise.allSettled([...pending]);
+    if(!current())return [];
+    note.textContent='Aktuelle Daten werden geladen …';
+    if(results.some(result=>result.status==='rejected'))msg('Speichern nicht bestätigt. Bitte prüfe die Anwesenheit.');
+  }
+  const rows=await Promise.all(['players','events','attendance'].map(table=>
     squadPages(db.from(table).select('*').eq('team_id',tid).order('id'),current)));
+  if(note&&current())panel.replaceChildren(panel.children[0]);
+  return rows;
 }
 async function attendanceScreen(panel,tid,current){
   const title=el('h2','Anwesenheit');
   panel.replaceChildren(title,el('p','Termine und Kader werden geladen …'));
-  const [players,events,records]=await attendanceRows(tid,current);
+  const [players,events,records]=await attendanceRows(panel,tid,current);
   if(!current())return;
   const active=players.filter(p=>!p.archived);
   if(!events.length||!active.length){
@@ -2042,16 +2082,21 @@ async function attendanceScreen(panel,tid,current){
   const now=Date.now(),future=e=>Date.parse(e.starts_at)>=now;
   events.sort((a,b)=>future(a)!==future(b)?(future(a)?-1:1):
     (future(a)?1:-1)*(Date.parse(a.starts_at)-Date.parse(b.starts_at)));
+  const key=attendanceKey(tid),last=lastAttendanceEvent(key);
+  const eventLabel=event=>new Date(event.starts_at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+' Uhr · '+event.title;
   for(const event of events){
-    const o=el('option',event.title+' · '+new Date(event.starts_at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+' Uhr');
+    const o=el('option',eventLabel(event));
     o.value=event.id;selector.append(o);
   }
-  selector.value=events[0].id;selector.className='attendance-event';label.append(selector);
+  selector.value=events.some(event=>event.id===last)?last:events[0].id;
+  selector.className='attendance-event';label.append(selector);
   panel.replaceChildren(title,label,list);
   let saving=0,revision=0;
   const draw=async()=>{
     if(!current())return;
-    const eid=selector.value,request=++revision;
+    const eid=selector.value,event=events.find(item=>item.id===eid);
+    if(!event)return;
+    const request=++revision;
     const isSelected=()=>current()&&selector.value===eid&&revision===request;
     list.replaceChildren(el('p','Rückmeldungen werden geladen …'));
     let replies=[];
@@ -2085,20 +2130,33 @@ async function attendanceScreen(panel,tid,current){
       choice.onchange=async()=>{
         if(!valid()||choice.disabled||choice.value===confirmed)return;
         const data={team_id:tid,event_id:eid,player_id:player.id,status:choice.value};
+        rememberAttendanceEvent(key,eid);
+        feedback.replaceChildren();feedback.className='';
         if(navigator.onLine===false){
+          feedback.className='attendance-error';
           choice.value=confirmed;feedback.textContent='Offline. Die Änderung wurde nicht gesendet.';return;
         }
         saving++;selector.disabled=choice.disabled=true;feedback.textContent='Wird gespeichert …';
         try{
-          check(await db.from('attendance').upsert(data,{onConflict:'event_id,player_id'}));
+          await trackAttendanceWrite(key,async()=>{
+            const result=check(await db.from('attendance').upsert(data,{onConflict:'event_id,player_id'})
+              .select('team_id,event_id,player_id,status').single());
+            if(!result||Object.keys(data).some(field=>result[field]!==data[field]))throw Error('Anwesenheit nicht bestätigt');
+          });
           if(!valid())return;
           const old=records.find(r=>r.event_id===eid&&r.player_id===player.id);
           if(old)old.status=data.status;else records.push(data);
-          confirmed=data.status;feedback.textContent='Gespeichert';
+          confirmed=data.status;
+          const statusLabel=attendanceOptions.find(([value])=>value===confirmed)[1];
+          feedback.className='attendance-saved';feedback.textContent='';
+          feedback.replaceChildren(el('strong','✓ Gespeichert · '+statusLabel),el('span',eventLabel(event)));
         }catch{
           if(valid()){
             choice.value=confirmed;
+            feedback.className='attendance-error';
             feedback.textContent='Speichern nicht bestätigt. Bitte lade die Anwesenheit erneut.';
+          }else if(user&&team?.id===tid&&attendanceKey(tid)===key&&role==='owner'){
+            msg('Speichern nicht bestätigt. Bitte prüfe die Anwesenheit.');
           }
         }finally{
           if(valid()){
@@ -2110,12 +2168,17 @@ async function attendanceScreen(panel,tid,current){
       label.append(choice);card.append(el('h3',player.name),info,label,feedback);list.append(card);
     }
   };
-  selector.onchange=draw;await draw();
+  selector.onchange=()=>{
+    if(!current()||selector.disabled||!events.some(event=>event.id===selector.value))return;
+    rememberAttendanceEvent(key,selector.value);
+    return draw();
+  };
+  await draw();
 }
 
 async function trainingParticipation(panel,tid,current){
   panel.replaceChildren(el('h2','Trainingsbeteiligung'));
-  const [players,events,records]=await attendanceRows(tid,current);
+  const [players,events,records]=await attendanceRows(panel,tid,current);
   if(!current())return;
   const active=players.filter(player=>!player.archived);
   if(!active.length){panel.append(el('p','Der aktive Kader ist leer.'));return}
@@ -2873,14 +2936,17 @@ if(m==='syncattendance'){
         (data.length===1?' Rückmeldung':' Rückmeldungen')+' übernehmen? Eine Zusage zählt als anwesend, eine Absage als abwesend.')){
         msg('Abgebrochen. Die Anwesenheit bleibt unverändert.');return;
       }
-      // Ignore concurrent inserts and only update records still unmarked at write time.
-      const missing=data.filter(row=>!previous.has(row.player_id));
-      if(missing.length)check(await db.from('attendance').upsert(missing,{onConflict:'event_id,player_id',ignoreDuplicates:true}));
-      for(const status of ['yes','no']){
-        const ids=data.filter(row=>row.status===status&&previous.has(row.player_id)).map(row=>row.player_id);
-        if(!valid()||e.value!==eid)return;
-        if(ids.length)check(await db.from('attendance').update({status}).eq('team_id',id).eq('event_id',eid).eq('status','unknown').in('player_id',ids));
-      }
+      const key=attendanceKey(id);
+      await trackAttendanceWrite(key,async()=>{
+        // Ignore concurrent inserts and only update records still unmarked at write time.
+        const missing=data.filter(row=>!previous.has(row.player_id));
+        if(missing.length)check(await db.from('attendance').upsert(missing,{onConflict:'event_id,player_id',ignoreDuplicates:true}));
+        for(const status of ['yes','no']){
+          const ids=data.filter(row=>row.status===status&&previous.has(row.player_id)).map(row=>row.player_id);
+          if(!user||team?.id!==id||attendanceKey(id)!==key||team.owner_id!==user.id)return;
+          if(ids.length)check(await db.from('attendance').update({status}).eq('team_id',id).eq('event_id',eid).eq('status','unknown').in('player_id',ids));
+        }
+      });
       if(valid())msg('Abgleich abgeschlossen. Bitte prüfe die Anwesenheit.');
     }finally{e.disabled=b.disabled=false}
   }));
@@ -3347,7 +3413,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.29';
+const version='0.9.30';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -4142,7 +4208,7 @@ function endAccountView(switched){
   if(!user)return;
   user=team=role=roleTeam=pendingTeam=lastPhoto=chatTarget=notificationEvent=null;
   ++viewRequest;++teamRequest;++roleRequest;
-  resetSignals();draftByTeam.clear();readFallback.clear();
+  resetSignals();draftByTeam.clear();readFallback.clear();attendanceSelectionFallback.clear();
   $('app').hidden=true;$('login').hidden=true;menu.hidden=true;
   $('status').textContent='';
   $('panel').replaceChildren();$('teams').replaceChildren();$('teams').onchange=null;
