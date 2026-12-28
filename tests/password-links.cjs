@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.15')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.16')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -13,13 +13,18 @@ function createClient(url,key,opts){
   let reads=0;
   return {
     auth:{
+      async verifyOtp({type,token_hash}){
+        calls.push(['verify',type,isolated]);
+        if(!isolated||token_hash!=='example_hash_only_for_offline_tests_12345'||window.expired)return {error:{code:'otp_expired'}};
+        return ok({session:window.missing?null:{user,access_token:'one-use'}});
+      },
       async setSession({access_token,refresh_token}){
         calls.push(['session',isolated]);
         if(!isolated||access_token!=='fresh'||refresh_token!=='test')return {error:{status:401}};
         return ok({session:{user,access_token}});
       },
       async getSession(){calls.push(['stored']);return ok({session:window.signed?{user:old}:null})},
-      async getUser(){return ok({user:isolated?(++reads>1&&window.changed?old:user):(window.signed!==!!window.changed?old:user)})},
+      async getUser(){if(isolated&&reads&&window.changedEmail)return ok({user:{...user,email:'changed@example.org'}});return ok({user:isolated?(++reads>1&&window.changed?old:user):(window.signed!==!!window.changed?old:user)})},
       async updateUser(){
         calls.push(['update',isolated?'new':'old']);
         if(window.denied)return {error:{status:403}};
@@ -145,11 +150,13 @@ test('invalid and expired links do not select a team or allow repeated submissio
   assert.deepEqual(b.calls(),[['stored'],['teams'],['accept_team_invite',code]]);
   const signed=await open('?old=1');assert(!signed.e.app.hidden&&!signed.e.joinDialog.open);
 });
-test('German templates use a single Supabase confirmation link',()=>{
+test('German templates use a single CoachBase confirmation link',()=>{
   for(const name of ['invite','recovery']){
     const body=readFileSync(join(__dirname,'../supabase/templates',name+'.html'),'utf8');
     assert.match(body,/<html lang="de">/);
-    assert.deepEqual(body.match(/href="[^"]*"/g),['href="{{ .ConfirmationURL }}"']);
+    assert.equal(body.match(/href="/g).length,1);
+    assert.equal(body.match(/{{[^}]+}}/g).length,1);
+    assert(body.includes('{{ .TokenHash }}'));
     assert(!/<script|<form|<img/i.test(body));
   }
 });
@@ -216,4 +223,70 @@ test('cancel, account change and a second link cannot replace the invitation bei
   vm.runInContext("openLinkEntry();user={id:'different'}",a.ctx);a.e.teamLinkText.value=link;
   a.e.teamLinkForm.onsubmit({preventDefault(){}});assert(!a.e.joinDialog.open);
   assert.equal(a.e.teamLinkText.value,'');assert.deepEqual(a.calls(),[['stored'],['teams']]);
+});
+
+const exampleHash='example_hash_only_for_offline_tests_12345';
+function mailUrl(kind){
+  const body=readFileSync(join(__dirname,'../supabase/templates',kind+'.html'),'utf8');
+  const url=new URL(body.match(/href="([^"]+)"/)[1].replace('{{ .TokenHash }}',exampleHash));
+  assert.equal(url.origin+url.pathname,'https://cihangirsevinc-cloud.github.io/CoachBase/');
+  assert.equal(url.search,'?mail='+kind);assert.equal(url.hash,'#token_hash='+exampleHash);
+  return url.search+url.hash;
+}
+test('a preview of either German template never verifies, logs in or uses an existing account',async()=>{
+  for(const kind of ['invite','recovery']){
+    const a=await open(mailUrl(kind).replace('?','?old=1&'));
+    assert.equal(a.ctx.location.href,'https://coachbase.test/');
+    assert(a.e.login.hidden&&a.e.app.hidden&&!a.e.passwordSetup.hidden&&!a.e.openMail.hidden&&a.e.setupForm.hidden);
+    assert.deepEqual(a.calls(),[]);
+    const stale=a.e.openMail.onclick;
+    a.e.cancelPw.onclick();await stale();
+    assert(!a.e.login.hidden);assert.deepEqual(a.calls(),[]);
+  }
+});
+test('a tap verifies only once, in isolation, then allows the verified user to save',async()=>{
+  for(const kind of ['invite','recovery']){
+    const a=await open(mailUrl(kind).replace('?','?old=1&'));
+    const tap=a.e.openMail.onclick;
+    await Promise.all([tap(),tap()]);await tap();
+    assert.deepEqual(a.calls(),[['verify',kind,true]]);
+    assert(a.e.openMail.hidden&&!a.e.setupForm.hidden);
+    assert.match(a.e.setupAccount.textContent,/test@example.org/);
+    await a.submit();
+    assert.deepEqual(a.calls(),[['verify',kind,true],['update','new']]);
+    assert(!a.e.login.hidden&&a.e.passwordSetup.hidden);
+    if(kind==='invite')assert.match(a.e.status.textContent,/Mannschaftslink/);
+  }
+});
+test('offline verification waits for a second tap and an expired code never falls back to saved credentials',async()=>{
+  const a=await open(mailUrl('invite'));a.ctx.navigator.onLine=false;
+  await a.e.openMail.onclick();assert.deepEqual(a.calls(),[]);assert.match(a.e.status.textContent,/offline/);
+  a.ctx.navigator.onLine=true;a.ctx.window.expired=true;await a.e.openMail.onclick();
+  assert.match(a.e.status.textContent,/abgelaufen/);assert(!a.e.login.hidden&&a.e.setupForm.hidden);
+  assert(!a.e.status.textContent.includes(exampleHash));assert.deepEqual(a.calls(),[['verify','invite',true]]);
+});
+test('duplicated or mixed password and team links are discarded without authentication',async()=>{
+  const mail=mailUrl('invite');
+  for(const link of [mail+'&team_invite='+code,mail+'&token_hash='+exampleHash,mail.replace('?','?invite='+code+'&'),
+    mail.replace('?','?mail=recovery&'),mail.replace('#','&'),mail.replace('invite','signup'),'?mail=invite',
+    mail+'&access_token=x',invite+'&team_invite='+code,invite+'&type=recovery',invite+'&refresh_token=test',
+    '?recovery=1'+invite,'?invite='+code+invite,'#access_token=partial','#token_hash='+exampleHash]){
+    const a=await open(link);
+    assert.deepEqual(a.calls(),[]);assert.equal(a.ctx.location.href,'https://coachbase.test/');
+    assert.match(a.e.status.textContent,/ungültig/);assert(a.e.passwordSetup.hidden&&!a.e.joinDialog.open);
+  }
+});
+test('a second callback in the same tab cannot replace a pending password link',async()=>{
+  const a=await open(mailUrl('invite'));a.ctx.location.hash=invite.replace('invite','recovery');
+  a.ctx.window.hashchange();assert.equal(a.ctx.location.hash,'');assert.deepEqual(a.calls(),[]);
+  await a.e.openMail.onclick();assert.deepEqual(a.calls(),[['verify','invite',true]]);
+});
+test('a changed email or missing session prevents password updates',async()=>{
+  for(const flag of ['missing','changedEmail']){
+    const a=await open(mailUrl('recovery'));a.ctx.window[flag]=true;
+    await a.e.openMail.onclick();
+    if(flag==='changedEmail')await a.submit();
+    assert.deepEqual(a.calls(),[['verify','recovery',true]]);
+    assert(!a.e.login.hidden&&a.e.passwordSetup.hidden);assert.match(a.e.status.textContent,/ungültig/);
+  }
 });

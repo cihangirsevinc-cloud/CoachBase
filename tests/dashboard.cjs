@@ -1376,3 +1376,46 @@ test('open signup differs from missing or failed settings, report carries no key
   s.run("fetch=async()=>{throw Error('unavailable')}");await s.run('deviceCheck.onclick()');
   assert.match(s.e.deviceDialog.text,/Einladungsmodus Nicht geprüft/);assert.deepEqual(s.saved,[]);
 });
+
+async function cashReview(paid=true){
+  const rows=fixtures();rows.cash_entries=[{id:'item',team_id:'a',title:'Trikots',paid,amount:27,kind:'expense'}];
+  const s=await app(rows);await visit(s,'cash_entries');
+  s.run(`window.requests=[];prompt=()=>'  Korrektur  ';confirm=()=>true;
+    db.rpc=async(name,body)=>{window.requests.push([name,body]);return {data:'00000000-0000-4000-8000-000000000007'}}`);
+  const btn=textButton(s.e.panel,paid?'Trikots – stornieren':'Trikots – als bezahlt markieren');
+  return {s,rows,btn,requests:()=>JSON.parse(s.run('JSON.stringify(window.requests)'))};
+}
+test('cash payment and reversal recheck account and ownership after opening the page',async()=>{
+  for(const paid of [true,false])for(const change of ['owner','account','offline']){
+    const {s,rows,btn,requests}=await cashReview(paid);
+    if(change==='owner')rows.teams[0].owner_id='someone';
+    if(change==='account')rows.account='other';
+    if(change==='offline')s.run('navigator.onLine=false');
+    await btn.onclick();assert.deepEqual(requests(),[]);assert.deepEqual(s.saved,[]);
+    assert.match(s.e.status.textContent,/Berechtigung|Offline/);
+  }
+});
+test('cash payment does not approve a changed entry',async()=>{
+  for(const data of [{amount:33},{title:'Anderer Beitrag'},{kind:'income'},{paid:true}]){
+    const {s,rows,btn}=await cashReview(false);Object.assign(rows.cash_entries[0],data);
+    await btn.onclick();assert.deepEqual(s.saved,[]);assert.match(s.e.status.textContent,/nicht bestätigt/);
+  }
+});
+test('reversal requires a reason, confirmation and a valid response, duplicate taps execute once',async()=>{
+  const {s,btn,requests}=await cashReview();
+  s.run('prompt=()=>null');await btn.onclick();s.run("prompt=()=>'  '");await btn.onclick();
+  s.run("prompt=()=>' Korrektur ';confirm=()=>false");await btn.onclick();assert.deepEqual(requests(),[]);
+  s.run('confirm=()=>true');await Promise.all([btn.onclick(),btn.onclick()]);
+  assert.deepEqual(requests(),[['coachbase_reverse_cash',{target:'item',reason:'Korrektur'}]]);
+  assert.match(s.e.status.textContent,/storniert/);
+  const b=await cashReview();b.s.run('db.rpc=async()=>({data:null})');await b.btn.onclick();
+  assert.match(b.s.e.status.textContent,/nicht bestätigt/);
+});
+test('leaving during cash authorization cancels the pending write',async()=>{
+  for(const paid of [true,false]){
+    const {s,btn,requests}=await cashReview(paid);
+    s.run('db.auth.getUser=()=>new Promise(resolve=>window.resume=()=>resolve({data:{user:{id:"u"}}}))');
+    const pending=btn.onclick();await visit(s,'dashboard');s.run('window.resume()');await pending;
+    assert.deepEqual(requests(),[]);assert.deepEqual(s.saved,[]);
+  }
+});

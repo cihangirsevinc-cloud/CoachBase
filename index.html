@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.22 · B3.15';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.23 · B3.16';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -71,6 +71,8 @@ dialog .secondary{background:var(--soft);color:var(--text)}
 #createError:empty{display:none}
 @media(max-width:380px){#teamBar{gap:8px;padding:8px}#teamPhoto{flex-basis:37%}#teamTitle{font-size:18px}.team-label{font-size:13px}.cb-event{padding:12px;gap:10px}.cb-event-info strong{font-size:17px}#nav{padding-inline:5px;gap:2px}}
 #passwordSetup h2{margin-top:0}
+#setupAccount{overflow-wrap:anywhere}
+#passwordSetup input{font-size:16px}
 #passwordSetup label{display:block;font-weight:600}
 #pwHint{margin:0 0 16px;color:var(--muted);font-size:14px}
 #setupError{color:#ffb5b5}#setupError:empty{margin:6px 0}
@@ -375,6 +377,7 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
 <p id="setupBeta" hidden>CoachBase ist in der geschlossenen Testphase. Bitte verwende nur fiktive Mannschafts- und Spielerdaten. <a href="./rechtliches.html" target="_blank" rel="noopener noreferrer">Datenschutz &amp; Impressum</a></p>
+<button type="button" id="openMail" hidden>Link bestätigen</button>
 <form id="setupForm" hidden>
 <input id="setupEmail" type="email" autocomplete="username" readonly hidden>
 <label for="newPw">Neues Passwort</label>
@@ -446,19 +449,33 @@ import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 // Read email callbacks before the SDK can consume the fragment or replace a signed-in account.
 // The separate team-invitation flow handles team links after password callbacks.
 function readPasswordLink(){
-  const url=new URL(location.href), hash=new URLSearchParams(url.hash.slice(1));
+  const url=new URL(location.href), query=url.searchParams, hash=new URLSearchParams(url.hash.slice(1));
+  const errors=['error','error_code','error_description'];
+  const credentials=['token_hash','access_token','refresh_token','code','type'];
+  const has=(params,keys)=>keys.some(k=>params.has(k));
+  if(!has(query,[...errors,...credentials,'mail','recovery'])&&!has(hash,[...errors,...credentials]))return null;
+
+  // Never leave credentials in the address bar or forward them to the normal sign-in client.
+  history.replaceState(null,'',url.pathname);
+  const invalid={invalid:true};
+  if(has(query,[...errors,...credentials,'invite','team_invite'])||has(hash,[...errors,'team_invite','invite','code']))return invalid;
+  const modes=['invite','recovery'];
+  if(query.has('mail')){
+    const type=query.get('mail'), token_hash=hash.get('token_hash');
+    if(query.getAll('mail').length!==1||query.has('recovery')||!modes.includes(type)||
+        [...hash.keys()].length!==1||!token_hash||!/^[a-zA-Z0-9_-]{20,256}$/.test(token_hash))return invalid;
+    return {type,token_hash};
+  }
+  // Existing Supabase confirmation URLs still return an isolated session in the fragment.
   const type=hash.get('type');
-  const failed=['error','error_code','error_description'].some(k=>hash.has(k)||url.searchParams.has(k));
-  if(!failed && !url.searchParams.has('recovery') && !['invite','recovery'].includes(type)) return null;
-  url.hash='';
-  for(const k of ['error','error_code','error_description','recovery','access_token','refresh_token','code'])url.searchParams.delete(k);
-  history.replaceState(null,'',url.pathname+url.search);
-  if(failed || !['invite','recovery'].includes(type) || !hash.get('access_token') || !hash.get('refresh_token'))return {invalid:true};
+  if(!modes.includes(type)||hash.has('token_hash')||
+     (query.has('recovery')&&(type!=='recovery'||query.getAll('recovery').length!==1||query.get('recovery')!=='1'))||
+     ['type','access_token','refresh_token'].some(k=>hash.getAll(k).length!==1||!hash.get(k)))return invalid;
   return {type,access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token')};
 }
 let passwordLink=readPasswordLink();
 const connection=['https://etwpjpshhfrbkxvcyzky.supabase.co','sb_publishable_egbvVUVYqBJ_bqRZlY3P7g_5f3U1HZa'];
-const db=createClient(...connection);
+const db=createClient(...connection,{auth:{detectSessionInUrl:false}});
 const $=id=>document.getElementById(id),msg=t=>$('status').textContent=t,el=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e};let user,team,mode='players';
 const configs={players:['Spielerkader',[['name','Name'],['shirt_number','Rückennummer','number'],['position','Position']]],events:['Kalender',[['title','Titel'],['kind','Art','select',['training','match','other']],['starts_at','Datum und Uhrzeit','datetime-local'],['location','Ort'],['notes','Notizen']]],training_plans:['Training',[['title','Titel'],['exercises','Übungen (eine pro Zeile)','textarea']]],lineups:['Aufstellung',[['title','Spiel'],['formation','Formation','select',['4-4-2','4-3-3','4-2-3-1','3-5-2']],['positions','Spieler und Positionen (eine pro Zeile)','textarea']]],messages:['Teamchat',[['body','Nachricht','textarea']]]};
 function act(fn){let running=false;return async()=>{if(running)return;running=true;try{await fn()}catch(e){const detail=e.message||String(e);msg(e.code==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(detail)?'Das E-Mail-Versandlimit wurde erreicht. Bitte versuche es später erneut.':detail)}finally{running=false}}}function check(r){if(r.error)throw r.error;return r.data}
@@ -476,7 +493,8 @@ function readTeamCode(){
   history.replaceState(null,'',url.pathname+url.search+url.hash);
   return code;
 }
-const validTeamCode=code=>typeof code==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(code);
+const validUUID=code=>typeof code==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(code);
+const validTeamCode=validUUID;
 let pendingTeam=readTeamCode();
 // Extract only the invitation code. Never open a pasted URL or read the clipboard.
 function pastedTeamCode(value){
@@ -585,6 +603,9 @@ async function init(session){
 }
 // Opening a second link in an existing tab may only change the URL fragment.
 window.addEventListener('hashchange',()=>{
+  if(readPasswordLink()){
+    msg('Bitte öffne den E-Mail-Link in einem neuen Tab. Der aktuelle Vorgang bleibt erhalten.');return;
+  }
   const code=readTeamCode();
   if(code===null)return;
   if($('linkEntry').open||$('joinDialog').open||$('passwordSetup')?.hidden===false){
@@ -1822,13 +1843,54 @@ render=async function(){
  if(m==='attendance')return attendanceScreen(p,get,id,valid);
  await originalRender();if(!valid())return;
  const rows=await get('cash_entries');if(!valid())return;
- const sum=rows.reduce((a,r)=>a+(r.paid?(r.kind==='expense'?-1:1)*Number(r.amount):0),0);p.prepend(el('article','Kontostand: '+sum.toFixed(2)+' € · Offen: '+rows.filter(r=>!r.paid&&r.kind==='fine').reduce((a,r)=>a+Number(r.amount),0).toFixed(2)+' €'));for(const r of rows.filter(r=>!r.paid)){const b=el('button',r.title+' – als bezahlt markieren');b.onclick=act(async()=>{if(!valid()||!p.contains(b))return;
- if(navigator.onLine===false){msg('Offline. Die Buchung bleibt unverändert.');return}
- if(!confirm('„'+r.title+'“ als bezahlt markieren?'))return;
- const changed=check(await db.from('cash_entries').update({paid:true}).eq('id',r.id).eq('team_id',id).eq('paid',false).select('id'));
- if(!valid())return;
- if(changed?.[0]?.id!==r.id){msg('Buchung nicht bestätigt. Bitte aktualisiere die Kasse.');return}
- await render()});p.append(b)}if(team?.id!==id||mode!=='cash_entries')return;const uid=user.id;for(const r of rows.filter(r=>r.paid&&!r.reversal_of)){if(rows.some(x=>x.reversal_of===r.id)){p.append(el('p',r.title+' – storniert'));continue}const b=el('button',r.title+' – stornieren');b.className='cb-content-delete';b.onclick=act(async()=>{if(!valid()||!p.contains(b)||b.disabled)return;const reason=prompt('Grund für die Stornierung (max. 300 Zeichen):');if(reason===null)return;if(!reason.trim()||reason.trim().length>300)throw Error('Bitte einen gültigen Stornogrund eingeben.');if(!confirm('Buchung „'+r.title+'“ über '+Number(r.amount).toFixed(2)+' € stornieren? Das Original bleibt erhalten.'))return;b.disabled=true;try{check(await db.rpc('coachbase_reverse_cash',{target:r.id,reason:reason.trim()}));if(user?.id===uid&&team?.id===id&&mode==='cash_entries'){await render();msg('Buchung storniert.')}}finally{b.disabled=false}});p.append(b)}
+ const sum=rows.reduce((a,r)=>a+(r.paid?(r.kind==='expense'?-1:1)*Number(r.amount):0),0);p.prepend(el('article','Kontostand: '+sum.toFixed(2)+' € · Offen: '+rows.filter(r=>!r.paid&&r.kind==='fine').reduce((a,r)=>a+Number(r.amount),0).toFixed(2)+' €'));
+ const uid=user.id;
+ function cashAction(r,reverse){
+   const b=el('button',r.title+(reverse?' – stornieren':' – als bezahlt markieren'));
+   if(reverse)b.className='cb-content-delete';
+   const current=()=>valid()&&role==='owner'&&p.contains(b);
+   b.onclick=act(async()=>{
+     if(!current()||b.disabled)return;
+     if(navigator.onLine===false){msg('Offline. Die Buchung bleibt unverändert.');return}
+     const reason=reverse?prompt('Grund für die Stornierung (max. 300 Zeichen):')?.trim():null;
+     if(reverse&&reason==null)return;
+     if(reverse&&(!reason||reason.length>300)){msg('Bitte einen gültigen Stornogrund eingeben.');return}
+     const amount=Number(r.amount).toFixed(2).replace('.',',')+' €';
+     const action=reverse?'stornieren? Das Original bleibt erhalten.':'als bezahlt markieren?';
+     if(!confirm(team.name+' · „'+r.title+'“ über '+amount+' '+action))return;
+     b.disabled=true;
+     let submitted=false;
+     try{
+       if(!await confirmedOwner(id,uid,current)){
+         if(current())msg('Deine Berechtigung konnte nicht bestätigt werden. Bitte öffne die Kasse erneut.');
+         return;
+       }
+       if(!current())return;
+       if(navigator.onLine===false){msg('Offline. Die Buchung bleibt unverändert.');return}
+       submitted=true;
+       if(reverse){
+         const reversal=check(await db.rpc('coachbase_reverse_cash',{target:r.id,reason}));
+         if(!validUUID(reversal))throw Error();
+       }else{
+         const changed=check(await db.from('cash_entries').update({paid:true})
+           .eq('id',r.id).eq('team_id',id).eq('paid',false)
+           .eq('amount',r.amount).eq('title',r.title).eq('kind',r.kind).select('id'));
+         if(changed?.length!==1||changed[0].id!==r.id)throw Error();
+       }
+       if(!current())return;
+       msg(reverse?'Buchung storniert.':'Buchung als bezahlt markiert.');
+       await render();
+     }catch{
+       if(current())msg(submitted?'Buchung nicht bestätigt. Bitte prüfe zuerst den aktuellen Stand der Kasse.':'Berechtigung konnte nicht geprüft werden. Bitte versuche es erneut.');
+     }finally{b.disabled=false}
+   });
+   p.append(b);
+ }
+ for(const r of rows.filter(r=>!r.paid))cashAction(r,false);
+ for(const r of rows.filter(r=>r.paid&&!r.reversal_of)){
+   if(rows.some(x=>x.reversal_of===r.id))p.append(el('p',r.title+' – storniert'));
+   else cashAction(r,true);
+ }
 };
 for(const [k,t] of [['dashboard','Übersicht'],['pitch','Taktiktafel'],['attendance','Anwesenheit'],['fine_catalog','Strafenkatalog'],['cash_entries','Kasse']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
 mode='dashboard';
@@ -2611,7 +2673,7 @@ async function showDeviceCheck(){
     permission==='granted'?'Erlaubnis erteilt':permission==='denied'?'Blockiert':'Nicht angefragt';
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    ['Version',version+' · B3.15'],['Aktualisierung',build],
+    ['Version',version+' · B3.16'],['Aktualisierung',build],
     ['Gerät',isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':'Anderes Gerät'],
     ['Geöffnet als',launch],['App-Seite',!online?'Offline':remote?'Erreichbar':'Nicht erreichbar'],
     ['Einladungsmodus',closed===true?'Aktiv':closed===false?'Nicht aktiv':'Nicht geprüft'],
@@ -2715,41 +2777,76 @@ async function startPasswordSetup(link){
   const first=$('newPw'), repeat=$('repeatPw'), error=$('setupError');
   const invite=link.type==='invite';
   const invalid='Dieser Link ist ungültig oder abgelaufen. Fordere über „Passwort vergessen?“ einen neuen Link an.';
-  let auth, account, busy=false;
+  const next=$('openMail');
+  let auth, account, busy=false, finished=false;
   function finish(message){
+    finished=true;
+    link=auth=null;
+    next.onclick=cancel.onclick=form.onsubmit=null;
     form.reset();
     panel.remove();
-    auth=null;
     $('login').hidden=false;
     if(account)$('email').value=account.email;
     msg(message);
   }
-  msg('E-Mail-Link wird geprüft …');
-  try{
-    if(link.invalid)throw Error();
-    // Never fall back to a stored session. A different account may be open in another tab.
-    auth=createClient(...connection,{auth:{
-      storageKey:'coachbase-password-link',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false
-    }}).auth;
-    const {session}=check(await auth.setSession({access_token:link.access_token,refresh_token:link.refresh_token}));
-    if(!session?.user?.id || session.access_token!==link.access_token)throw Error();
-    const verified=check(await auth.getUser()).user;
-    if(!verified?.email || verified.id!==session.user.id)throw Error();
-    account=verified;
-  }catch(e){
-    finish(e?.name==='AuthRetryableFetchError'?'Verbindung fehlgeschlagen. Öffne den Link bei bestehender Verbindung erneut.':invalid);
-    return;
-  }finally{link=null}
-  msg(invite?'Deine Einladung wurde bestätigt.':'Dein Link wurde bestätigt.');
-  $('setupTitle').textContent=invite?'Willkommen bei CoachBase':'Passwort zurücksetzen';
-  $('setupAccount').textContent=(invite?'Lege dein Passwort fest für ':'Wähle ein neues Passwort für ')+account.email+'.';
-  $('setupEmail').value=account.email;
+  if(link.invalid){finish(invalid);return}
+  panel.hidden=false;
   $('setupBeta').hidden=!invite;
-  panel.hidden=form.hidden=false;
-  cancel.onclick=()=>{if(!busy)finish('Kein Passwort gespeichert. Bei Bedarf kannst du „Passwort vergessen?“ nutzen.')};
-  form.onsubmit=async event=>{
+  if(link.token_hash){
+    // Only an explicit tap exchanges the one-use token. Email previews can load this page safely.
+    msg('E-Mail-Link erhalten.');
+    $('setupTitle').textContent=invite?'Einladung zu CoachBase':'Passwort zurücksetzen';
+    $('setupAccount').textContent=invite
+      ?'Erwartest du diese Einladung? Bestätige sie hier. Danach legst du dein Passwort fest. Für deine Mannschaft bekommst du einen eigenen Link.'
+      :'Hast du ein neues Passwort angefordert? Bestätige den Link, um ein neues Passwort zu wählen.';
+    next.hidden=false;
+    next.textContent=invite?'Einladung bestätigen':'Weiter zum neuen Passwort';
+    cancel.onclick=()=>{if(!busy)finish('Der Link wurde nicht verwendet. Du kannst ihn später in deiner E-Mail erneut öffnen.')};
+    next.onclick=verifyLink;
+    return;
+  }
+  await verifyLink();
+
+  async function verifyLink(){
+    if(busy||finished||!link)return;
+    if(link.token_hash&&navigator.onLine===false){
+      msg('Du bist offline. Stelle eine Verbindung her und bestätige den Link erneut.');return;
+    }
+    busy=next.disabled=cancel.disabled=true;
+    msg('E-Mail-Link wird geprüft …');
+    try{
+      auth=createClient(...connection,{auth:{
+        storageKey:'coachbase-password-link',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false
+      }}).auth;
+      const byToken=!!link.token_hash;
+      const {session}=check(byToken
+        ?await auth.verifyOtp({type:link.type,token_hash:link.token_hash})
+        :await auth.setSession({access_token:link.access_token,refresh_token:link.refresh_token}));
+      if(!session?.user?.id||!session.access_token||(!byToken&&session.access_token!==link.access_token))throw Error();
+      const verified=check(await auth.getUser()).user;
+      if(!verified?.email||verified.id!==session.user.id)throw Error();
+      account=verified;
+    }catch(e){
+      finish(e?.name==='AuthRetryableFetchError'
+        ?'Verbindung fehlgeschlagen. Öffne den Link bei bestehender Verbindung erneut.'
+        :invite?'Diese Einladung ist ungültig oder abgelaufen. Bitte die Testleitung um eine neue Einladung.':invalid);
+      return;
+    }finally{
+      link=null;
+      busy=next.disabled=cancel.disabled=false;
+    }
+    next.hidden=true;next.onclick=null;
+    msg(invite?'Deine Einladung wurde bestätigt.':'Dein Link wurde bestätigt.');
+    $('setupTitle').textContent=invite?'Willkommen bei CoachBase':'Passwort zurücksetzen';
+    $('setupAccount').textContent=(invite?'Lege dein Passwort fest für ':'Wähle ein neues Passwort für ')+account.email+'.';
+    $('setupEmail').value=account.email;
+    form.hidden=false;
+    cancel.onclick=()=>{if(!busy)finish('Kein Passwort gespeichert. Bei Bedarf kannst du „Passwort vergessen?“ nutzen.')};
+    form.onsubmit=savePassword;
+  }
+  async function savePassword(event){
     event.preventDefault();
-    if(busy)return;
+    if(busy||finished)return;
     error.textContent='';
     const password=first.value;
     if(password.length<12){error.textContent='Bitte mindestens 12 Zeichen verwenden.';first.focus();return}
@@ -2763,10 +2860,10 @@ async function startPasswordSetup(link){
       }
       save.textContent='Passwort wird gespeichert …';
       const {user:current}=check(await auth.getUser());
-      if(!current || current.id!==account.id){finish(invalid);return}
+      if(!current || current.id!==account.id || current.email!==account.email){finish(invalid);return}
       const updated=check(await auth.updateUser({password}));
       if(updated?.user?.id!==account.id)throw Error();
-      finish('Passwort gespeichert. Melde dich jetzt mit deinem neuen Passwort an.');
+      finish('Passwort gespeichert. Melde dich jetzt mit deinem neuen Passwort an.'+(invite?' Öffne danach den separaten Mannschaftslink oder füge ihn in der App ein.':''));
     }catch(e){
       if([401,403].includes(e.status)||['session_not_found','refresh_token_not_found','bad_jwt'].includes(e.code)){
         finish(invalid);
@@ -2792,7 +2889,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.22';
+const version='0.9.23';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);

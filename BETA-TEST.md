@@ -1,10 +1,26 @@
-# CoachBase · Geschlossene Beta B3.15
+# CoachBase · Geschlossene Beta B3.16
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
 ## Automatisierte Prüfung
 
 Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starten. Alle Tests laufen lokal mit simulierten Daten. Sie verschicken weder Nachrichten noch E-Mails. Die Programme prüfen unter anderem die getrennte Passwortvergabe, den Mannschaftswechsel, die Sichtbarkeit der Schnellzugriffe, die Zuordnung zu Kalender oder Spieltag und das Verhalten bei Verbindungsverlust.
+
+## Gruppentest mit zwei Geräten vorbereiten
+
+Für jede Zeile mit einer leeren Testumgebung oder ausdrücklich freigegebenen, fiktiven Testdaten arbeiten. Die Ergebnisse getrennt für Browser und installierte App festhalten. Derzeit ist kein Gerätetest für diese Version bestätigt.
+
+| Prüfung | iPhone mit Safari | Android mit Chrome |
+| --- | --- | --- |
+| Anmeldeseite, Beta-Check und Installation | offen | offen |
+| Einladung öffnen und vor Bestätigung abbrechen | offen | offen |
+| Dieselbe Einladung erneut öffnen und Passwort setzen | offen | offen |
+| Mit Spieler-Testkonto anmelden und Mannschaftslink in die App einfügen | offen | offen |
+| Zuordnung als Spieler prüfen, Kasse und Einladungen bleiben verborgen | offen | offen |
+| Gegenprobe mit eigenem Co-Trainer- und Haupttrainer-Testkonto | offen | offen |
+| Passwort zurücksetzen, ursprüngliches Konto im anderen Tab prüfen | offen | offen |
+
+Bei einer falschen Kontoadresse, fremden Mannschaftsdaten oder einer unerwarteten Berechtigung den jeweiligen Test abbrechen. Nur Gerät, Version, Rolle und den betroffenen Schritt dokumentieren.
 
 ## Erster Durchlauf auf freigegebenen Geräten
 
@@ -20,7 +36,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.22 · B3.15. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.23 · B3.16. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
@@ -37,12 +53,13 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 | Verbindungsabbruch | Bei einer fehlgeschlagenen Abfrage der Mannschaftsliste „Erneut versuchen“ antippen. Nach dem Wiederverbinden erscheint die Liste. Es wird keine Mannschaft angelegt. |
 | Schnelle Wechsel | Bei langsamer Verbindung von der Anwesenheit oder der Kasse in eine andere Testmannschaft wechseln. Auch nach dem Laden bleibt nur die gewählte Mannschaft sichtbar. |
 | Anwesenheit | Einen fiktiven Testspieler auswählen. Im Offline-Modus eine Rückmeldung ändern. Die App muss den letzten bestätigten Wert anzeigen. Nach dem Wiederverbinden darf sie die Änderung nicht selbstständig senden. |
-| Mannschaftskasse | Nur bei einer bestehenden fiktiven Testbuchung „als bezahlt markieren“ antippen und abbrechen. Der Eintrag muss offen bleiben. |
+| Mannschaftskasse | Nur bei einer bestehenden fiktiven Testbuchung „als bezahlt markieren“ antippen und abbrechen. Der Eintrag muss offen bleiben. Eine Stornierung ebenfalls vor der Bestätigung abbrechen. Nach einem Wechsel des Haupttrainers darf die alte Ansicht keine Zahlung oder Stornierung mehr auslösen. |
 | Chat | Im Schnellzugriff „Mannschaft informieren“ öffnen und abbrechen. Im Chat darf kein Entwurf erscheinen. Eine ausdrücklich freigegebene Testnachricht muss beim Empfänger genau einmal ankommen. |
 | Meine Rolle | Unter „Mehr“ → „Meine Rolle“ Mannschaft und Rolle prüfen. Zur zweiten Testmannschaft wechseln, dann „Rolle erneut prüfen“ antippen. Haupttrainer sehen die Einladungsfunktion. Spieler und Co-Trainer sehen weder diese Funktion noch die Kasse. |
 | Einmaliger Link | Nur für ein ausdrücklich freigegebenes Testszenario einen neuen Mannschaftslink anlegen. Rolle und Ablauf prüfen. Den angezeigten Link vor dem Verlassen deaktivieren. Den Dialog zuerst abbrechen, danach bestätigen. Bei einem erneuten Aufruf darf der Link keinen Beitritt ermöglichen. |
 | Bestehende Mitglieder | Ein weiterer Mannschaftslink ändert keine bestehende Rolle. Auch bei einem bestehenden Mitglied wird der Link durch Bestätigen verbraucht. Für einen Rollenwechsel keinen Einladungslink verwenden. |
 | Mannschaftslink einfügen | In der installierten App „Mehr“ → „Mannschaft beitreten“ oder bei leerer Liste „Mannschaftslink einfügen“ wählen. Einen freigegebenen Link einfügen, die angezeigte Adresse prüfen und abbrechen. Der Link bleibt unbenutzt. |
+| Neue deutsche Vorlagen | Erst nach Freigabe und Aktivierung testen. Eine Vorschau darf den Link nicht verbrauchen. Vor „Einladung bestätigen“ bzw. „Weiter zum neuen Passwort“ über „Zur Anmeldung“ abbrechen. Die E-Mail erneut öffnen und bestätigen. Erst jetzt erscheint die zum Link gehörende Adresse. |
 | Einladungen | Unter einer bisher unbenutzten, zugelassenen Testadresse eine Kontoeinladung öffnen, Passwort setzen und anmelden. Den Mannschaftslink separat öffnen, zuerst abbrechen und erneut öffnen. Prüfen, ob die richtige E-Mail-Adresse erscheint. Erst nach ausdrücklicher Bestätigung darf die Mannschaft ausgewählt werden. Anschließend den abgelaufenen Link prüfen. |
 | Passwort zurücksetzen | Nur am dafür vorgesehenen Testkonto den Rücksetzlink öffnen. Die angezeigte Adresse muss zu diesem Konto gehören, auch wenn ein anderes Konto angemeldet war. |
 | Anleitung wechseln | Unter „App installieren“ auf dem iPhone „Android“ wählen. Die Chrome-Schritte erscheinen. Auf Android „iPhone & iPad“ wählen und die Safari-Schritte prüfen. Der Wechsel selbst startet keine Installation. In der installierten App unter „Mehr“ → „Installationshilfe“ wiederholen. |
