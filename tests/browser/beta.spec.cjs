@@ -23,6 +23,7 @@ test.beforeEach(async({page,context})=>{
     const u=route.request().url();
     if(u===url)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
     if(u.startsWith(url+'languages.js?'))return route.fulfill({path:resolve(root,'languages.js'),contentType:'text/javascript; charset=utf-8'});
+    if(u===url+'rechtliches.html')return route.fulfill({path:resolve(root,'rechtliches.html'),contentType:'text/html; charset=utf-8'});
     if(u===moduleURL)return route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:simulation});
     if(u.startsWith(url+'version.json'))return route.fulfill({path:resolve(root,'version.json'),contentType:'application/json'});
     if(route.request().resourceType()==='fetch'||route.request().resourceType()==='xhr')problems.push('Unexpected API request');
@@ -112,6 +113,54 @@ for(const mobile of [true,false]){
     await expect(button(p.locator('#navdetails'),'Kasa')).toBeHidden();
     await expect(button(p.locator('#navdetails'),'Takım sohbeti')).toBeVisible();
     expect(await writes(p)).toEqual([]);
+  });
+  test('Spielbilanz bleibt nach Sprachwechsel korrekt',async({page:p})=>{
+    await open(p,'coach');
+    await p.locator('#cbLanguage').selectOption('en');
+    await more(p,'Matchdays');
+    await button(p,'Score & kick-off').click();
+    await p.locator('#quickDialog [name=goals_for]').fill('3');
+    await p.locator('#quickDialog [name=goals_against]').fill('1');
+    await button(p.locator('#quickDialog'),'Save').click();
+    await expect(p.locator('.fixture-score.Sieg')).toContainText('Win');
+    for(const [code,win] of [['tr','Galibiyet'],['de','Sieg'],['en','Win']]){
+      await p.locator('#cbLanguage').selectOption(code);
+      await expect(p.locator('.fixture-score.Sieg')).toContainText(win);
+      await expect(p.locator('.match-totals strong')).toHaveText(['1','0','0']);
+    }
+    expect(await writes(p)).toEqual([['matches','update']]);
+  });
+  test('Türkische Zusage bleibt nach Wechsel erhalten, schmaler Bildschirm',async({page:p})=>{
+    if(mobile)await p.setViewportSize({width:320,height:680});
+    await p.addInitScript(()=>{window.testEvents=[{id:'future',team_id:'a',title:'Spiel',kind:'match',starts_at:'2099-07-02T16:30:00Z'}]});
+    await open(p,'player');
+    for(const code of ['de','en','tr']){
+      await p.locator('#cbLanguage').selectOption(code);
+      const bounds=await p.locator('#cbPicker').boundingBox(),heading=await p.locator('h1').boundingBox();
+      expect(bounds.y).toBeLessThan(heading.y+heading.height);
+      expect(bounds.x).toBeGreaterThan(heading.x+heading.width);
+      expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(p.viewportSize().width+1);
+    }
+    await p.locator('#nav [aria-label=Etkinlikler]').click();
+    await button(p,'Katılacağım').click();
+    await expect(p.locator('.reply-choice .yes')).toHaveAttribute('aria-pressed','true');
+    await p.locator('#cbLanguage').selectOption('en');
+    await expect(button(p,'Going')).toHaveAttribute('aria-pressed','true');
+    await expect(p.locator('#panel')).toContainText('Spiel');
+    expect(await writes(p)).toEqual([['event_responses','upsert']]);
+  });
+  test('Wechsel im Login, Hilfeseite und ohne lokalen Speicher',async({page:p})=>{
+    await p.goto(url);
+    await p.locator('#cbLanguage').selectOption('tr');
+    await button(p,'Giriş yap').click();
+    await expect(p.locator('#loginError')).toContainText('E-posta adresini gir');
+    await p.goto(url+'rechtliches.html');
+    await expect(p.locator('h1')).toHaveText('Gizlilik ve yasal bilgiler');
+    await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('Storage blocked')}}));
+    await p.goto(url);
+    await p.locator('#cbLanguage').selectOption('en');
+    await expect(p.locator('#loginTitle')).toHaveText('Sign in');
+    await expect(p.locator('.login-check')).toHaveText('Open beta check');
   });
   test('Spieltag mit 0 zu 0 zählt als Remis',async({page:p})=>{
     await open(p);await more(p,'Spieltage');

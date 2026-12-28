@@ -465,7 +465,9 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
   .cb-brand #installApp{order:3;width:100%;margin:3px 0 0}
   #cbPicker:not([hidden]){padding-inline:8px;gap:4px}
   body:has(#app:not([hidden])) .cb-brand #logout{font-size:13px;padding-inline:8px}
-  html:not(:lang(de)) .reply-actions button{font-size:12px}
+  html:lang(tr) .reply-choice{grid-template-columns:1fr 1.2fr}
+  html:lang(tr) .reply-choice button{font-size:13px}
+  html:lang(tr) .reply-choice .unknown{grid-column:1/-1}
 }
 @media(max-width:374px){
   body:has(#app:not([hidden])) .cb-brand h1{font-size:21px}
@@ -973,7 +975,7 @@ function homeSchedule(events,matches,now){
   for(const match of fixtures){
     const time=Date.parse(match.starts_at), opponent=norm(match.opponent);
     const same=items.find(e=>e.source==='events'&&e.kind==='match'&&Date.parse(e.starts_at)===time&&!e.fixture&&
-      (['spiel','punktspiel','heimspiel','auswärtsspiel','testspiel','ligaspiel','freundschaftsspiel'].includes(norm(e.title))||
+      (['spiel','punktspiel','heimspiel','auswärtsspiel','testspiel','ligaspiel','freundschaftsspiel','match','maç','friendly','hazırlık maçı'].includes(norm(e.title))||
         (opponent&&(' '+norm(e.title)+' ').includes(' '+opponent+' '))));
     if(same){same.fixture=match;continue}
     items.push({...match,kind:'match',source:'matches',title:tr('Gegen ')+match.opponent});
@@ -1761,7 +1763,7 @@ async function changePlayer(player,patch,tid,uid,current){
   }
   if(rows?.length!==1||rows[0].id!==player.id)throw Error(tr('Profil geändert oder nicht mehr verfügbar. Bitte lade den Kader neu.'));
 }
-const squadText=value=>String(value??'').trim().toLocaleLowerCase('de-DE').normalize('NFD').replace(/\p{M}/gu,'').replace(/ß/g,'ss');
+const squadText=value=>String(value??'').trim().toLocaleLowerCase(cbLocale()).normalize('NFD').replace(/\p{M}/gu,'').replace(/ß/g,'ss');
 async function showSquad(panel,tid,uid){
   const root=el('div','');root.className='squad';
   const active=()=>mode==='players'&&team?.id===tid&&user?.id===uid&&panel.contains(root);
@@ -2226,7 +2228,7 @@ async function trainingParticipation(panel,tid,current){
     const card=el('article','');card.className='attendance-stats';card.append(el('h3',player.name));
     if(recorded){
       const percent=Math.round(100*present/recorded);
-      const rate=el('div',percent+tr(' % Teilnahme · ')+present+tr(' von ')+recorded);
+      const rate=el('div',cbLocale()==='tr-TR'?'%'+percent+' katılım · '+present+' / '+recorded:percent+tr(' % Teilnahme · ')+present+tr(' von ')+recorded);
       rate.className='attendance-rate';
       const bar=el('progress','');bar.max=recorded;bar.value=present;
       bar.setAttribute('aria-label',tr('Trainingsbeteiligung von ')+player.name);
@@ -2266,7 +2268,7 @@ render=async function(){
      const reason=reverse?prompt(tr('Grund für die Stornierung (max. 300 Zeichen):'))?.trim():null;
      if(reverse&&reason==null)return;
      if(reverse&&(!reason||reason.length>300)){msg(tr('Bitte einen gültigen Stornogrund eingeben.'));return}
-     const amount=Number(r.amount).toFixed(2).replace('.',',')+' €';
+     const amount=Number(r.amount).toFixed(2).replace('.',cbLocale()==='en-GB'?'.':',')+' €';
      const action=reverse?tr('stornieren? Das Original bleibt erhalten.'):tr('als bezahlt markieren?');
      if(!confirm(team.name+' · „'+r.title+tr('“ über ')+amount+' '+action))return;
      b.disabled=true;
@@ -2547,8 +2549,8 @@ function gameWhen(row){
   return new Date(row.starts_at).toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'})+tr(' Uhr');
 }
 function resultOf(row){
-  if(row.goals_for==null||row.goals_against==null)return tr('Offen');
-  return row.goals_for===row.goals_against?tr('Remis'):row.goals_for>row.goals_against?tr('Sieg'):tr('Niederlage');
+  if(row.goals_for==null||row.goals_against==null)return 'Offen';
+  return row.goals_for===row.goals_against?'Remis':row.goals_for>row.goals_against?'Sieg':'Niederlage';
 }
 function sportNumber(value,max=2147483647){
   const s=value.trim();
@@ -2585,8 +2587,8 @@ function matchList(ctx,games){
   for(const game of games)counts[resultOf(game)]++;
   note.textContent=tr('Bilanz der eingetragenen Ergebnisse');
   const totals=el('div','');totals.className='player-stats match-totals';
-  for(const [key,plural] of [[tr('Sieg'),tr('Siege')],[tr('Remis'),tr('Remis')],[tr('Niederlage'),tr('Niederlagen')]]){
-    const cell=el('span','');cell.append(el('strong',String(counts[key])),el('small',counts[key]===1?key:plural));totals.append(cell);
+  for(const [key,plural] of [['Sieg',tr('Siege')],['Remis',cbLocale()==='en-GB'?'Draws':tr('Remis')],['Niederlage',tr('Niederlagen')]]){
+    const cell=el('span','');cell.append(el('strong',String(counts[key])),el('small',counts[key]===1?tr(key):plural));totals.append(cell);
   }
   panel.append(totals);
   for(const [label,rows,direction] of [[tr('Kommend'),upcoming,1],[tr('Vergangen'),past,-1]]){
@@ -2597,8 +2599,8 @@ function matchList(ctx,games){
       card.className='fixture';top.className='fixture-head';
       text.append(el('small',gameWhen(row)),el('h3',tr('Gegen ')+row.opponent));
       const score=el('div','');score.className='fixture-score '+result;
-      if(result!==tr('Offen'))score.append(el('strong',row.goals_for+' : '+row.goals_against));
-      score.append(el('small',result));top.append(text,score);card.append(top);
+      if(result!=='Offen')score.append(el('strong',row.goals_for+' : '+row.goals_against));
+      score.append(el('small',tr(result)));top.append(text,score);card.append(top);
       const buttons=el('div','');buttons.className='planning-buttons';
       buttons.append(squadButton(tr('Spielwerte'),'',sportsJump(ctx,'matchstats',{game:row.id})));
       if(edit()){
@@ -3473,7 +3475,7 @@ async function checkUpdate(){
     const remote=await publishedVersion();
     if(!remote||!newerVersion(remote)||$('updateNotice'))return;
     const button=squadButton(tr('Neue Version ')+remote+tr(' verfügbar – aktualisieren'),'',refreshApp);
-    button.id='updateNotice';document.querySelector('.cb-brand').append(button);
+    button.id='updateNotice';button.dataset.version=remote;document.querySelector('.cb-brand').append(button);
   }finally{checkingUpdate=false}
 }
 document.addEventListener('visibilitychange',checkUpdate);
@@ -4293,11 +4295,17 @@ if(window.CoachLocale){
   [configs,eventKinds,replyLabels,quickActions,attendanceOptions,sportTitles,roleInfo].forEach(bindLabels);
   window.CoachLocale.listen({
     before(){
-      const editing=['pitch','dragpitch'].includes(mode)||$('panel').querySelector('input:not([type=search]):not([type=hidden]),textarea:not(.chat-input)')&&mode!=='messages';
+      const editing=['pitch','dragpitch'].includes(mode)||[...$('panel').querySelectorAll('input,textarea,select')].some(field=>
+        !field.closest('.chat-compose')&&!['search','hidden'].includes(field.type)&&(
+          field.type==='password'&&field.value||field.type==='file'&&field.files.length||
+          field.closest('form')&&field.matches('input,textarea')&&field.value!==field.defaultValue||
+          field.closest('form')&&field.matches('select')&&field.selectedIndex>0||
+          field.readOnly&&field.value&&mode==='members'));
       return !user||!editing||confirm(tr('Sprache wechseln und ungespeicherte Änderungen verwerfen?'));
     },
     changed(manual){
       roleNames=translatedRoles();
+      const update=$('updateNotice');if(update)update.textContent=tr('Neue Version ')+update.dataset.version+tr(' verfügbar – aktualisieren');
       install.textContent=tr('App installieren');
       const checkButton=document.querySelector(".login-check");if(checkButton)checkButton.textContent=tr("Beta-Check öffnen");
       menu.setAttribute('aria-label',tr('Weitere Funktionen'));
