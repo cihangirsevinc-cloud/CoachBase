@@ -30,7 +30,13 @@ jobs:
         run: node --test tests/*.cjs
 
   browser:
-    name: Chrome (Handyformat und Desktop)
+    name: ${{ matrix.engine }} (Handyformat und Desktop)
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chrome, webkit, firefox]
+    env:
+      CB_BROWSER: ${{ matrix.engine }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -42,5 +48,8 @@ jobs:
           node-version: '24'
       - name: Testwerkzeug installieren
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Testbrowser installieren
+        if: matrix.engine != 'chrome'
+        run: ./node_modules/.bin/playwright install --with-deps "$CB_BROWSER"
       - name: Bedienung mit fiktiven Daten prüfen
         run: ./node_modules/.bin/playwright test tests/browser/ --reporter=list --workers=2 --timeout=15000

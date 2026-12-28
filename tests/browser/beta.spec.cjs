@@ -1,4 +1,4 @@
-// Test the shipped HTML in Chrome. Never connect to production, even on a failed mock.
+// Test the shipped HTML in Chrome, Firefox and WebKit. Never connect to production, even on a failed mock.
 const {test,expect}=require('playwright/test');
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
@@ -14,7 +14,8 @@ const more=async(p,name)=>{
 };
 const writes=p=>p.evaluate(()=>window.testWrites);
 const errors=new WeakMap();
-test.use({serviceWorkers:'block',locale:'de-DE',channel:'chrome'});
+const engine=process.env.CB_BROWSER||'chrome';
+test.use({serviceWorkers:'block',locale:'de-DE',...(engine==='chrome'?{channel:'chrome'}:{browserName:engine})});
 test.beforeEach(async({page,context})=>{
   const problems=[];errors.set(page,problems);
   page.on('pageerror',e=>problems.push(e.message));
@@ -38,7 +39,7 @@ async function open(p,role='owner'){
 
 for(const mobile of [true,false]){
  test.describe(mobile?'Handyformat':'Desktop',()=>{
-  test.use({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile,isMobile:mobile});
+  test.use({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile,isMobile:mobile&&engine!=='firefox'});
   test('Spieltag mit 0 zu 0 zählt als Remis',async({page:p})=>{
     await open(p);await more(p,'Spieltage');
     await expect(p.locator('.fixture-score')).toContainText('Offen');
