@@ -22,6 +22,10 @@ test.beforeEach(async({page,context})=>{
   await context.route('**/*',route=>{
     const u=route.request().url();
     if(u===url)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+    if(u.startsWith(url+'translation-worker.js?'))return route.fulfill({
+      contentType:'text/javascript',body:'onmessage=({data:{id,texts}})=>postMessage({id,translations:texts})'
+    });
+    if(u.startsWith(url+'team-text.js?'))return route.fulfill({path:resolve(root,'team-text.js'),contentType:'text/javascript; charset=utf-8'});
     if(u.startsWith(url+'languages.js?'))return route.fulfill({path:resolve(root,'languages.js'),contentType:'text/javascript; charset=utf-8'});
     if(u===url+'rechtliches.html')return route.fulfill({path:resolve(root,'rechtliches.html'),contentType:'text/html; charset=utf-8'});
     if(u===moduleURL)return route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:simulation});
@@ -99,7 +103,7 @@ for(const mobile of [true,false]){
       await p.locator('#cbLanguage').selectOption(code);
       await expect(p.locator('#cbCode')).toHaveText(code.toUpperCase());
       await expect(p.locator('#cbFlag g:visible')).toHaveAttribute('lang',code);
-      await expect(p.locator('.cb-event-info strong')).toHaveText([training,match,passing,'Mannschaftstraining U19']);
+      await expect(p.locator('.cb-event-info strong')).toHaveText([training,match,passing,training+' U19']);
       await p.locator('.cb-event').first().click();
       await expect(p.locator('#eventDialog h2')).toHaveText(training);
       await p.keyboard.press('Escape');
@@ -156,6 +160,51 @@ for(const mobile of [true,false]){
     await expect(p.locator('#panel')).toContainText('Takımı yönetir');
     await picker.selectOption('de');
     await expect(p.locator('#teamRole')).toHaveText('Haupttrainer');
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Gespeicherte Nachrichten, Vorschau, Original und Entwurf wechseln sicher',async({page:p})=>{
+    await p.addInitScript(()=>{
+      window.testMessages=[
+        {id:'chat1',team_id:'a',author_id:'owner',body:'Hallo zusammen!',created_at:'2026-02-01T15:00:00Z'},
+        {id:'chat2',team_id:'a',author_id:'player',body:'Bis morgen!',created_at:'2026-02-01T14:00:00Z'},
+        {id:'chat3',team_id:'a',author_id:'coach',body:'Günaydın!',created_at:'2026-02-01T13:00:00Z'}
+      ];
+    });
+    await open(p);
+    await more(p,'Teamchat');
+    const messages=p.locator('.chat-bubble p:not([role])');
+    await expect(messages).toHaveText(['Hallo zusammen!','Bis morgen!','Guten Morgen!']);
+    await p.locator('.chat-compose textarea').fill('Entwurf 123');
+    await p.locator('#cbLanguage').selectOption('tr');
+    await expect(messages).toHaveText(['Herkese merhaba!','Yarın görüşürüz!','Günaydın!']);
+    await expect(p.locator('.chat-compose textarea')).toHaveValue('Entwurf 123');
+    await expect(p.locator('.chat-by strong')).toHaveText(['Sen','Max Test','Takım üyesi']);
+    await expect(p.locator('.chat-log')).not.toContainText(' Uhr');
+    const mine=p.locator('.chat-bubble.mine');
+    await button(mine,'Orijinali göster').click();
+    await expect(messages.first()).toHaveText('Hallo zusammen!');
+    await button(mine,'Çeviriyi göster').click();
+    await expect(messages.first()).toHaveText('Herkese merhaba!');
+    await p.locator('#cbLanguage').selectOption('en');
+    await expect(messages).toHaveText(['Hello everyone!','See you tomorrow!','Good morning!']);
+    await more(p,'Notifications');
+    await expect(p.locator('.preview span').first()).toHaveText('Hello everyone!');
+    await p.locator('.preview').first().click();
+    await expect(messages.first()).toHaveText('Hello everyone!');
+    await mine.locator('summary').click();
+    await button(mine,'Edit').click();
+    await expect(p.locator('#quickDialog textarea')).toHaveValue('Hallo zusammen!');
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Spielerpositionen folgen der Sprache im Kader und in der Suche',async({page:p})=>{
+    await open(p);await p.locator('#nav [aria-label=Kader]').click();
+    await expect(p.locator('.player-name').filter({hasText:'Max Test'})).toContainText('Torwart');
+    await p.locator('#cbLanguage').selectOption('tr');
+    await expect(p.locator('.player-name').filter({hasText:'Max Test'})).toContainText('Kaleci');
+    await p.locator('#panel input[type=search]').fill('kaleci');
+    await expect(p.locator('.squad-list .player-name')).toHaveCount(1);
+    await p.locator('#cbLanguage').selectOption('en');
+    await expect(p.locator('.player-name').filter({hasText:'Max Test'})).toContainText('Goalkeeper');
     expect(await writes(p)).toEqual([]);
   });
   test('Spielerkonto behält Chatentwurf und erhält keine Trainerrechte',async({page:p})=>{

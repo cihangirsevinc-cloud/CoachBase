@@ -6,7 +6,7 @@ export function createClient() {
     teams:[{id:'a',name:'FC Alpha',owner_id:'owner'},{id:'b',name:'SV Beta',owner_id:'other'}],
     team_members:[{team_id:'a',user_id:'coach',role:'coach'},{team_id:'a',user_id:'player',role:'player'},
       {team_id:'b',user_id:user?.id,role:'player'}],
-    players:[{id:'p',name:'Max Test',shirt_number:0,team_id:'a',account_id:'player',archived:false},
+    players:[{id:'p',name:'Max Test',position:'Torwart',shirt_number:0,team_id:'a',account_id:'player',archived:false},
       {id:'q',name:'Mia Test',shirt_number:7,team_id:'a',archived:false},
       {id:'r',name:'Bea Beta',shirt_number:9,team_id:'b',archived:false}],
     events:[{team_id:'a',id:'training',kind:'training',title:'Passspiel',starts_at:'2021-01-02T12:00:00.000Z'},
@@ -15,7 +15,7 @@ export function createClient() {
     matches:[{team_id:'a',id:'m',opponent:'SV West',starts_at:'2021-01-03T12:00:00.000Z',goals_for:null,goals_against:null}],
     cash_entries:[{id:'fine',team_id:'a',title:'Testbeitrag',paid:false,amount:15,kind:'fine',reversal_of:null}],
     team_transfer_requests:[],push_subscriptions:[],team_invites:[],fine_catalog:[],
-    match_player_stats:[],lineups:[],attendance:[],messages:[],training_plans:[],exercise_library:[]
+    match_player_stats:[],lineups:[],attendance:[],messages:window.testMessages||[],training_plans:[],exercise_library:[]
   };
   db.events.push(...(window.testEvents||[]));
   window.testWrites=[];

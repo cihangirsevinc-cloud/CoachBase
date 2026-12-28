@@ -1,6 +1,6 @@
 # CoachBase · Stand der geschlossenen Beta
 
-V0.9.32 · B3.20 · 28.12.2026
+V0.9.33 · B3.21 · 28.12.2026
 
 Die Web-App ist für den internen Test mit erfundenen Mannschaften vorgesehen. Die Veröffentlichung einer neuen Web-Version erweitert den Testkreis nicht.
 
