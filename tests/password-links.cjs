@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.17')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.18')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -358,4 +358,40 @@ test('cancelled reset keeps pending team invitation without putting its code in 
   e.forgotPw.onclick();e.pw.value='dummy';await sendLogin(a);
   assert(e.joinDialog.open);assert.equal(e.joinEmail.textContent,'test@example.org');
   assert(!a.calls().some(row=>row[0]==='accept_team_invite'));
+});
+
+test('blocked email and mail limits show specific guidance without exposing addresses or backend output',async()=>{
+  for(const [failure,expected] of [
+    [{code:'email_address_not_authorized'},/Versand.*gesperrt.*Testleitung/],
+    [{message:'Email address not authorized'},/Versand.*gesperrt/],
+    [{status:429,code:'over_email_send_rate_limit'},/E-Mail-Limit/]
+  ]){
+    const a=await open();a.e.forgotPw.onclick();a.e.email.value='test@example.org';
+    a.ctx.window.fail={message:'internal test@example.org',...failure};
+    await sendLogin(a);assert.match(a.e.loginError.textContent,expected);
+    assert.doesNotMatch(a.e.loginError.textContent,/internal|@|not authorized/);
+    assert.equal(a.e.resetResult.textContent,'');assert.equal(a.calls().length,2);
+  }
+});
+test('a reset from index.html uses the app root and carries no additional parameters',async()=>{
+  const a=await open('CoachBase/index.html?refresh=1&invite='+code);
+  a.e.forgotPw.onclick();a.e.email.value='test@example.org';await sendLogin(a);
+  assert.deepEqual(a.calls().at(-1),['reset','https://coachbase.test/CoachBase/?recovery=1']);
+  assert.match(a.e.resetResult.textContent,/Anfrage angenommen/);
+});
+test('fragment removed by a mail client gives the correct next step without contacting auth',async()=>{
+  for(const kind of ['invite','recovery']){
+    const a=await open('?mail='+kind);
+    assert.match(a.e.status.textContent,kind==='invite'?/Originalmail.*Testleitung/:/Passwort vergessen/);
+    assert.deepEqual(a.calls(),[]);assert(!a.e.login.hidden);
+  }
+});
+test('both prepared emails can lead from the first tap to login without a team being joined',async()=>{
+  for(const kind of ['invite','recovery']){
+    const a=await open(mailUrl(kind));await a.e.openMail.onclick();await a.submit();
+    assert.equal(a.e.email.value,'test@example.org');assert.equal(a.e.pw.value,'');
+    a.e.pw.value='dummy';await sendLogin(a);
+    assert.deepEqual(a.calls(),[['verify',kind,true],['update','new'],['login'],['teams']]);
+    assert(!a.e.app.hidden&&!a.e.joinDialog.open);
+  }
 });

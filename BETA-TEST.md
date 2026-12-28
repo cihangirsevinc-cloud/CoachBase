@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.17
+# CoachBase · Geschlossene Beta B3.18
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -13,6 +13,15 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 3. Bei leerer E-Mail-Adresse mit einem erfundenen Text im Passwortfeld das Augensymbol testen. Die App kurz in den Hintergrund schicken. Beim Zurückkehren muss der Text wieder verdeckt sein.
 4. „Passwort vergessen?“ wählen und ohne Anforderung zurückkehren. Das Passwortfeld muss leer sein. Die E-Mail-Adresse bleibt erhalten.
 5. Mit einem freigegebenen Testkonto unter „Mehr“ → „Hilfe zur Testphase“ den Abschnitt „Erste Schritte“ öffnen. Die Rolle muss zur aktuellen Mannschaft passen.
+
+## Versand vor dem Gruppentest prüfen
+
+- Auf der Anmeldeseite „Keine E-Mail erhalten?“ aufklappen. Die Hinweise erklären den Unterschied zwischen der ersten Einladung und dem Zurücksetzen des Passworts. Die Ansicht löst keinen Versand aus.
+- Vor dem ersten Versand die Einstellungen in STORE-READINESS.md abarbeiten. Eine angenommene Anfrage in der App belegt noch keinen Eingang im Postfach.
+- Nur nach ausdrücklicher Freigabe eine einzelne Einladung an eine neue Testadresse senden. Diese Adresse soll wie die späteren Tester außerhalb der Projektverwaltung stehen. Keinen Projektzugriff vergeben.
+- Betreff und Sprache im Postfach prüfen. In der Originalmail „Einladung öffnen“ wählen, vor „Einladung bestätigen“ abbrechen, erneut öffnen und bestätigen. Adresse kontrollieren, Passwort festlegen und beim Testkonto anmelden.
+- Den separaten Mannschaftslink erst nach erfolgreicher Anmeldung erstellen. „Einladungstext ansehen“ prüfen. „Einladungstext kopieren“ kopiert die gesamte Nachricht. „Link kopieren“ kopiert nur die Adresse. Nur privat an die vorgesehene Person weitergeben.
+- Bei freigegebenem Testkonto einen Passwortlink anfordern und die Zustellung separat prüfen. Bei ausbleibender E-Mail keine Serienanfragen starten. Im Testprotokoll nur Zeitpunkt, Plattform, Mailtyp und Ergebnis festhalten.
 
 ## Gruppentest mit zwei Geräten vorbereiten
 
@@ -44,7 +53,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.24 · B3.17. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.25 · B3.18. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |

@@ -1,6 +1,6 @@
 # CoachBase · Stand der geschlossenen Beta
 
-V0.9.24 · B3.17 · 28.12.2026
+V0.9.25 · B3.18 · 28.12.2026
 
 Die Web-App ist für den internen Test mit erfundenen Mannschaften vorgesehen. Die Veröffentlichung einer neuen Web-Version erweitert den Testkreis nicht.
 
@@ -13,6 +13,17 @@ Die Web-App ist für den internen Test mit erfundenen Mannschaften vorgesehen. D
 | Betrieb | Testfälle zu Netzverlust, veralteten Ansichten, doppelten Eingaben und Abbruch | Wechsel zwischen Browser, installierter App und Hintergrund auf echten Geräten |
 | Benachrichtigungen | Statusanzeige, Einwilligungsablauf und Zielansichten mit simulierten Eingaben | Zustellung, Zeitpunkt und doppelte Zustellungen auf freigegebenen Geräten |
 | Kontoverwaltung | Export, Übertragung und Löschvorschau sind in der App vorhanden | Mit isolierten Testdaten prüfen. Keine bestehenden Konten oder Mannschaften löschen |
+
+## Versandfreigabe
+
+Die Anmeldeprüfung in der App bestätigt weder SMTP-Konfiguration noch Zustellung. Die folgenden Einstellungen gehören ausschließlich in das Projekt-Dashboard.
+
+1. Unter Authentication → Email → SMTP prüfen, welcher Versand eingerichtet ist. Der Standardversand ist für externe Tester ungeeignet. Für eigene Vorlagen im neuen Free-Projekt ist ein eigener SMTP-Anbieter erforderlich.
+2. Einen vorhandenen, freigegebenen Versand mit bestätigter Absenderadresse verwenden. Vorher Versandgrenzen, verfügbare Empfänger und mögliche Kosten prüfen. Keine Zugangsdaten im Repository oder in der Web-App ablegen.
+3. Unter URL Configuration die App-Adresse mit abschließendem Schrägstrich und den Rücksprung für das Zurücksetzen prüfen. Unter Email Templates beide Vorlagen und Betreffzeilen einzeln vergleichen.
+4. Vor der Erweiterung des Testkreises den Eingang beider Nachrichten im freigegebenen Testpostfach und die Rückkehr in die App getrennt bestätigen. Passwörter, Einmalcodes und vollständige Links aus den Ergebnissen heraushalten.
+
+[Versandbedingungen](https://supabase.com/docs/guides/auth/auth-smtp) · [Vorlagen im kostenlosen Tarif](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier)
 
 ## E-Mail-Vorlagen für die Testleitung
 

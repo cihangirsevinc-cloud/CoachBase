@@ -1434,3 +1434,42 @@ test('beta help without a team explains how to reload a browser membership',asyn
   const s=await app({teams:[]});s.run('help.onclick()');
   assert.match(s.e.deviceDialog.text,/Mannschaften neu laden/);assert.deepEqual(s.writes,[]);
 });
+
+test('plain German text can be previewed and explicitly copied, without an additional invite or mail',async()=>{
+  for(const assigned of ['player','coach']){
+    const s=await app();await visit(s,'members');
+    s.run("navigator.clipboard={writeText:async value=>window.clip=value};user.email='private@example.org'");
+    const {create,choice,output}=inviteControls(s);
+    choice.value=assigned;choice.onchange();await create.onclick();
+    const note=output.children[4],preview=note.children[1],button=textButton(note,'Einladungstext kopieren');
+    note.open=true;note.ontoggle();assert(preview.readOnly);assert.equal(s.run('window.clip'),undefined);
+    assert.match(preview.value,assigned==='coach'?/Co-Trainer/:/Spieler/);
+    assert.match(preview.value,/Testkonto.*Mannschaft beitreten.*einmal bis/s);
+    assert.doesNotMatch(preview.value,/@|token_hash|access_token|refresh_token/);
+    assert.equal(preview.value.split(output.children[2].value).length,2);
+    await button.onclick();assert.equal(s.run('window.clip'),preview.value);
+    assert.deepEqual(s.saved,[['team_invites',{team_id:'a',role:assigned}]]);
+  }
+});
+test('manual selection works and replaced, deactivated and stale links cannot be copied by old controls',async()=>{
+  for(const scenario of ['changed','disabled','team']){
+    const s=await app();await visit(s,'members');const {create,choice,output}=inviteControls(s);await create.onclick();
+    const note=output.children[4],preview=note.children[1],button=textButton(note,'Einladungstext kopieren');
+    await button.onclick();assert(preview.selected);
+    if(scenario==='changed'){choice.value='coach';choice.onchange()}
+    if(scenario==='team')await switchTeam(s,'b');
+    if(scenario==='disabled'){
+      s.run('confirm=()=>true');await textButton(output,'Diesen Link deaktivieren').onclick();
+      assert.equal(preview.value,'');
+    }
+    s.run('navigator.clipboard={writeText:async value=>window.clip=value}');
+    await button.onclick();assert.equal(s.run('window.clip'),undefined);
+  }
+});
+test('expired invitation clears the text before copying',async()=>{
+  const s=await app();await visit(s,'members');const {create,output}=inviteControls(s);
+  await create.onclick();const note=output.children[4],preview=note.children[1];
+  s.run('Date.now=()=>Number.MAX_SAFE_INTEGER;navigator.clipboard={writeText:async value=>window.clip=value}');
+  await textButton(note,'Einladungstext kopieren').onclick();assert.equal(preview.value,'');
+  assert.equal(s.run('window.clip'),undefined);assert.equal(output.children.length,0);
+});
