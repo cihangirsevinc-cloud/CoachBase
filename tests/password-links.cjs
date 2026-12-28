@@ -25,7 +25,13 @@ function createClient(url,key,opts){
       },
       async getSession(){calls.push(['stored']);return ok({session:window.signed?{user:old}:null})},
       async getUser(){if(isolated&&reads&&window.changedEmail)return ok({user:{...user,email:'changed@example.org'}});return ok({user:isolated?(++reads>1&&window.changed?old:user):(window.signed!==!!window.changed?old:user)})},
-      async updateUser(){
+      async updateUser(payload){
+        if(payload.data){
+          calls.push(['language',isolated,payload.data.coachbase_language,Object.keys(payload).join()]);
+          if(window.languageFail)return {error:{status:503}};
+          user.user_metadata=payload.data;
+          return ok({user});
+        }
         calls.push(['update',isolated?'new':'old']);
         if(window.denied)return {error:{status:403}};
         return ok({user});
@@ -155,12 +161,12 @@ test('invalid and expired links do not select a team or allow repeated submissio
   assert.deepEqual(b.calls(),[['stored'],['teams'],['accept_team_invite',code]]);
   const signed=await open('?old=1');assert(!signed.e.app.hidden&&!signed.e.joinDialog.open);
 });
-test('German templates use a single CoachBase confirmation link',()=>{
+test('Localised invite and recovery templates use a single CoachBase confirmation link',()=>{
   for(const name of ['invite','recovery']){
     const body=readFileSync(join(__dirname,'../supabase/templates',name+'.html'),'utf8');
-    assert.match(body,/<html lang="de">/);
+    assert.match(body,/<html lang=/);
     assert.equal(body.match(/href="/g).length,1);
-    assert.equal(body.match(/{{[^}]+}}/g).length,1);
+    assert.equal(body.match(/{{ \.TokenHash }}/g).length,1);
     assert(body.includes('{{ .TokenHash }}'));
     assert(!/<script|<form|<img/i.test(body));
   }
@@ -238,7 +244,7 @@ function mailUrl(kind){
   assert.equal(url.search,'?mail='+kind);assert.equal(url.hash,'#token_hash='+exampleHash);
   return url.search+url.hash;
 }
-test('a preview of either German template never verifies, logs in or uses an existing account',async()=>{
+test('a preview of either localised template never verifies, logs in or uses an existing account',async()=>{
   for(const kind of ['invite','recovery']){
     const a=await open(mailUrl(kind).replace('?','?old=1&'));
     assert.equal(a.ctx.location.href,'https://coachbase.test/');
@@ -421,4 +427,22 @@ test('a partial HTTP response is rejected and lowercase matches are recognized',
   assert.match(a.e.setupError.textContent,/erreichbar/);a.ctx.status=200;a.ctx.known=true;
   a.ctx.adjust=rows=>rows.map(row=>row.toLowerCase());await a.submit();
   assert.match(a.e.setupError.textContent,/Datenleck/);assert.deepEqual(a.calls(),[['session',true]]);
+});
+
+test('save the mail language on the isolated account before its password notification',async()=>{
+  for(const kind of ['invite','recovery']){
+    const a=await open(mailUrl(kind));
+    a.ctx.window.CoachLocale={code:'tr',passwordAccount(){},text:key=>key};
+    await a.e.openMail.onclick();
+    await a.submit();
+    assert.deepEqual(a.calls(),[['verify',kind,true],['language',true,'tr','data'],['update','new']]);
+  }
+});
+test('the password can still be recovered when the language service fails',async()=>{
+  const a=await open(invite);
+  a.ctx.window.CoachLocale={code:'en',text:key=>key};
+  a.ctx.window.languageFail=true;
+  await a.submit();
+  assert.deepEqual(a.calls().slice(-2),[['language',true,'en','data'],['update','new']]);
+  assert.match(a.e.status.textContent,/Passwort gespeichert.*Sprache für E-Mails/);
 });

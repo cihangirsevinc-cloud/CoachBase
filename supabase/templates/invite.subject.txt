@@ -1,0 +1,1 @@
+{{$lang:=""}}{{with .Data}}{{$lang = printf "%v" .coachbase_language}}{{end}}{{ if eq $lang "tr" }}CoachBase davetin{{ else if eq $lang "en" }}Your CoachBase invitation{{ else }}Deine Einladung zu CoachBase{{ end }}

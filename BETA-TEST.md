@@ -6,6 +6,12 @@ Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern
 
 Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starten. Alle Tests laufen lokal mit simulierten Daten. Sie verschicken weder Nachrichten noch E-Mails. Die Programme prüfen unter anderem die getrennte Passwortvergabe, den Mannschaftswechsel, die Sichtbarkeit der Schnellzugriffe, die Zuordnung zu Kalender oder Spieltag und das Verhalten bei Verbindungsverlust.
 
+## Sprachauswahl in B3.20
+
+- In der Kopfzeile vor und nach der Anmeldung die Flagge neben DE, EN und TR prüfen, auch auf kleinen Displays.
+- Für „Mannschaftstraining“, „Spiel gegen FC Musterstadt“ und „Passspiel und Torabschluss“ die Anzeige in Start, Details und Kalender vergleichen. Ein eigener Titel wie „Mannschaftstraining U19“ und der Gegnername bleiben in allen drei Sprachen gleich. Der Editor zeigt den gespeicherten Originaltitel.
+- Nach der Anmeldung die Sprache wechseln. Das gleiche Testkonto auf einem zweiten Gerät ohne vorherige Sprachauswahl öffnen. Die Sprache muss übernommen werden. Die [E-Mail-Vorlagen](supabase/templates/README.md) werden separat aktiviert und geprüft.
+
 ## Einstieg auf dem Handy
 
 1. Auf der Anmeldeseite „Zum ersten Mal hier?“ aufklappen. Kontoeinladung und Mannschaftslink sind getrennte Schritte. Für diese Prüfung ist kein Versand nötig.

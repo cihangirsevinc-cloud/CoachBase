@@ -1,0 +1,1 @@
+{{$lang:=""}}{{with .Data}}{{$lang = printf "%v" .coachbase_language}}{{end}}{{ if eq $lang "tr" }}CoachBase şifreni sıfırla{{ else if eq $lang "en" }}Reset your CoachBase password{{ else }}Dein CoachBase-Passwort zurücksetzen{{ end }}

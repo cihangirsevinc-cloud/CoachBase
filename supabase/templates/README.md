@@ -1,19 +1,28 @@
-# Deutsche E-Mails für CoachBase
+# CoachBase-Mails auf Deutsch, Englisch und Türkisch
 
-Die Dateien sind Vorlagen. Ein GitHub-Commit ändert den Versand in Supabase nicht. Die Passwortmaske in B3.2 funktioniert auch mit den Standardlinks.
+Supabase verwendet für jede Mail einen Betreff und einen HTML-Inhalt. Beide Dateien gehören zusammen. Sie lesen ausschließlich das Sprachkürzel `coachbase_language` aus den Kontoeinstellungen. Für `en` erscheinen englische Texte, für `tr` türkische. Bei `de`, fehlenden und unbekannten Angaben ist die Mail deutsch.
 
-| Supabase-Vorlage | Betreff | Inhalt |
+| Vorlage im Dashboard | Betreff | Nachricht |
 | --- | --- | --- |
-| Invite user | Deine Einladung zu CoachBase | [invite.html](invite.html) |
-| Reset password | Dein CoachBase-Passwort zurücksetzen | [recovery.html](recovery.html) |
+| Invite user | [Betreff](invite.subject.txt) | [Einladung](invite.html) |
+| Reset password | [Betreff](recovery.subject.txt) | [Neues Passwort wählen](recovery.html) |
+| Confirm signup | [Betreff](confirmation.subject.txt) | [E-Mail-Adresse bestätigen](confirmation.html) |
+| Password changed | [Betreff](password_changed_notification.subject.txt) | [Hinweis nach Passwortänderung](password_changed_notification.html) |
 
-Falls der bestehende Versand das Bearbeiten erlaubt, können Betreff und HTML unter **Authentication → Email Templates** übernommen werden. Vorher die bisherigen Vorlagen sichern. Den Platzhalter `{{ .ConfirmationURL }}` unverändert lassen. Kein Upgrade und keinen neuen Dienst einrichten. [Beschränkungen von Supabase](https://supabase.com/docs/guides/auth/auth-email-templates)
+## Wann steht die Sprache fest?
 
-## Test nach Bereitstellung
+- Bei der Anmeldung übernimmt CoachBase die im Konto gespeicherte Sprache. Eine bewusste Auswahl auf der Anmeldeseite hat Vorrang. Bereits gespeicherte lokale Einstellungen für Englisch und Türkisch übernimmt die App bei fehlendem Kontowert. Sie speichert einen Sprachwechsel im angemeldeten Konto und auf dem Gerät.
+- Vor der ersten Einladung oder Registrierungsbestätigung kann die App noch keine Auswahl aus einem angemeldeten Konto lesen. Die Testleitung kann beim Anlegen die gewünschte Sprache in den Benutzermetadaten mitgeben, etwa `{"coachbase_language":"tr"}`. Ohne diese Angabe gilt Deutsch.
+- „Passwort vergessen?“ verwendet die bereits im Konto gespeicherte Sprache. Die Sprachwahl auf einem abgemeldeten Gerät allein ändert kein fremdes Konto. Beim Festlegen eines neuen Passworts übernimmt die App eine neue Auswahl für das bestätigte Konto.
+- Der Mannschaftslink ist von der Kontoeinladung unabhängig. Eine Sprachwahl vergibt keine Rechte.
 
-1. Die hinterlegte Site URL muss auf die CoachBase-App zeigen. Das Rücksprungziel für „Passwort vergessen?“ muss erlaubt sein.
-2. Nur ein eigens freigegebenes Testkonto verwenden. Nach dem Öffnen einer Kontoeinladung muss „Willkommen bei CoachBase“ mit der erwarteten E-Mail-Adresse erscheinen. Ein Mannschaftslink allein darf diese Maske nicht öffnen.
-3. Mit einem zu kurzen Passwort und zwei verschiedenen Eingaben prüfen, dass die App die Eingabe ablehnt. Nach erfolgreicher Vergabe muss die Anmeldung mit der vorbelegten E-Mail-Adresse möglich sein.
-4. Den Ablauf für „Passwort vergessen?“ und einen verbrauchten Link prüfen. Ein abgelaufener Link darf kein bereits angemeldetes Konto zur Passwortänderung heranziehen.
+## Einrichtung im bestehenden Projekt
 
-Für die lokale Prüfung ohne Versand und Datenbankzugriff im Projektverzeichnis mit Node.js 22 oder neuer `node --test tests/password-links.cjs` ausführen.
+1. Die [Voraussetzungen für eigene Vorlagen](https://supabase.com/docs/guides/auth/auth-email-templates) und den [Versand an externe Tester](https://supabase.com/docs/guides/auth/auth-smtp) prüfen. Ein GitHub-Update aktiviert keine E-Mails. Ohne freigegebenen Versand keine Tarifänderung und keinen neuen Dienst einrichten.
+2. In Supabase unter **Authentication → Email Templates** zuerst die bisherigen Betreffzeilen, HTML-Inhalte und Einstellungen sichern. Dann für jeden bereits genutzten Mailtyp den Rohtext aus beiden Dateien übernehmen. Für die Benachrichtigung nach Passwortänderung den separaten Schalter prüfen. Die Registrierung bleibt in der geschlossenen Beta wie bisher konfiguriert.
+3. Bei Einladungen und Passwortlinks muss die App unter `https://cihangirsevinc-cloud.github.io/CoachBase/` erreichbar sein. Bei einem Domainwechsel beide Vorlagen prüfen. Die App entfernt den einmaligen Code aus der Adresszeile und verwendet ihn erst nach Bestätigung. Link-Tracking ausgeschaltet lassen. Die Registrierungsbestätigung verwendet den Supabase-Bestätigungslink. Keine echten Codes in die Vorlagen eintragen.
+4. Erst mit ausdrücklich freigegebenen Testkonten die Zustellung, Sprache und Rückkehr zur App nach [BETA-TEST.md](../../BETA-TEST.md) prüfen. Bei Fehlern die vorherigen Einstellungen wiederherstellen.
+
+## Test ohne Versand
+
+`node --test tests/*.cjs` prüft im Projektverzeichnis den Aufbau der Mails und die Passwortabläufe. Mit installiertem Go prüft derselbe Befehl auch das gerenderte HTML und die Betreffzeilen mit fiktiven Konten. Dieser Schritt läuft in GitHub Actions für beide Zeitzonen.

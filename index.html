@@ -3436,9 +3436,19 @@ async function startPasswordSetup(link){
       const {user:current}=check(await auth.getUser());
       if(!current || current.id!==account.id || current.email!==account.email){finish(invalid);return}
       const language=window.CoachLocale?.code;
-      const updated=check(await auth.updateUser(language?{password,data:{coachbase_language:language}}:{password}));
+      // Supabase may send the password notification before applying metadata in the same request.
+      // This client is isolated from the account in other tabs. Never block recovery on a preference error.
+      let languageFailed=false;
+      if(language&&language!==(current.user_metadata?.coachbase_language??'de')){
+        try{
+          const saved=check(await auth.updateUser({data:{coachbase_language:language}}));
+          if(saved?.user?.id!==account.id||saved.user.email!==account.email){finish(invalid);return}
+          languageFailed=saved.user.user_metadata?.coachbase_language!==language;
+        }catch{languageFailed=true}
+      }
+      const updated=check(await auth.updateUser({password}));
       if(updated?.user?.id!==account.id)throw Error();
-      finish(tr('Passwort gespeichert. Melde dich jetzt mit deinem neuen Passwort an.')+(invite?tr(' Öffne danach den separaten Mannschaftslink oder füge ihn in der App ein.'):''));
+      finish(tr('Passwort gespeichert. Melde dich jetzt mit deinem neuen Passwort an.')+(invite?tr(' Öffne danach den separaten Mannschaftslink oder füge ihn in der App ein.'):'')+(languageFailed?' '+tr('Die Sprache für E-Mails konnte nicht gespeichert werden. Bitte wähle die Sprache erneut aus.'):''));
     }catch(e){
       if([401,403].includes(e.status)||['session_not_found','refresh_token_not_found','bad_jwt'].includes(e.code)){
         finish(invalid);
@@ -4259,6 +4269,7 @@ render=async function(){
 function endAccountView(switched){
   if(!user)return;
   user=team=role=roleTeam=pendingTeam=lastPhoto=chatTarget=notificationEvent=null;
+  window.CoachLocale?.account(null);
   ++viewRequest;++teamRequest;++roleRequest;
   resetSignals();draftByTeam.clear();readFallback.clear();attendanceSelectionFallback.clear();
   $('app').hidden=true;$('login').hidden=true;menu.hidden=true;

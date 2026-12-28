@@ -20,7 +20,7 @@ Die Anmeldeprüfung in der App bestätigt weder SMTP-Konfiguration noch Zustellu
 
 1. Unter Authentication → Email → SMTP prüfen, welcher Versand eingerichtet ist. Der Standardversand ist für externe Tester ungeeignet. Für eigene Vorlagen im neuen Free-Projekt ist ein eigener SMTP-Anbieter erforderlich.
 2. Einen vorhandenen, freigegebenen Versand mit bestätigter Absenderadresse verwenden. Vorher Versandgrenzen, verfügbare Empfänger und mögliche Kosten prüfen. Keine Zugangsdaten im Repository oder in der Web-App ablegen.
-3. Unter URL Configuration die App-Adresse mit abschließendem Schrägstrich und den Rücksprung für das Zurücksetzen prüfen. Unter Email Templates beide Vorlagen und Betreffzeilen einzeln vergleichen.
+3. Unter URL Configuration die App-Adresse mit abschließendem Schrägstrich und den Rücksprung für das Zurücksetzen prüfen. Unter Email Templates die Vorlagen und Betreffzeilen einzeln vergleichen.
 4. Vor der Erweiterung des Testkreises den Eingang beider Nachrichten im freigegebenen Testpostfach und die Rückkehr in die App getrennt bestätigen. Passwörter, Einmalcodes und vollständige Links aus den Ergebnissen heraushalten.
 
 [Versandbedingungen](https://supabase.com/docs/guides/auth/auth-smtp) · [Vorlagen im kostenlosen Tarif](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier)
@@ -29,12 +29,7 @@ Die Anmeldeprüfung in der App bestätigt weder SMTP-Konfiguration noch Zustellu
 
 Die HTML-Dateien sind vorbereitet. Die Veröffentlichung der App aktiviert sie nicht beim Anmeldedienst. Vor einer Umstellung den bisherigen Betreff und Inhalt gesichert aufbewahren und Absender, Versandfreigabe und erlaubte Rücksprungadressen kontrollieren.
 
-| Vorlage in Supabase | Betreff | Inhalt im Projekt |
-| --- | --- | --- |
-| Invite user | Deine Einladung zu CoachBase | `supabase/templates/invite.html` |
-| Reset password | Dein CoachBase-Passwort zurücksetzen | `supabase/templates/recovery.html` |
-
-Beide Vorlagen sind für `https://cihangirsevinc-cloud.github.io/CoachBase/` ab B3.16 bestimmt. Vor einem Domainwechsel beide Links aktualisieren. Die bisherige Passwortanforderung verwendet zusätzlich `?recovery=1`. Beim Einrichten keine echten Codes in Vorlagen einsetzen. Die Platzhalter unverändert lassen und Link-Tracking vermeiden. Prüfen, ob der Maildienst den Teil nach dem Doppelkreuz erhält. Für bereits versandte Links bleibt der bisherige Rücksprung mit Sitzung im URL-Fragment unterstützt.
+[Vorlagen und Einrichtungsanleitung](supabase/templates/README.md) für Kontoeinladungen, Passwortlinks, Registrierungsbestätigungen und Sicherheitsmeldungen nach einer Passwortänderung. Die App verwendet für das Zurücksetzen weiterhin `?recovery=1` und unterstützt bestehende Links mit Sitzung im URL-Fragment.
 
 Nach Freigabe mit getrennten Testkonten den Ablauf in BETA-TEST.md prüfen. Falls die Bestätigungsseite nicht erscheint oder eine falsche Adresse angezeigt wird, keine weiteren Einladungen versenden. Die vorherigen Vorlagen wiederherstellen, bis die Ursache geklärt ist.
 
