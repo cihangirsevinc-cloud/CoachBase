@@ -9,7 +9,7 @@ self.addEventListener('fetch',event=>{
     {status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}}
   )));
 });
-self.addEventListener('push',e=>{let p={};try{p=e.data?.json()||{}}catch{}const body=p.kind==='message'?'Du hast eine neue Mannschaftsnachricht.':p.kind==='training'?'Dein Training beginnt bald.':p.kind==='match'?'Dein Fußballspiel beginnt bald.':'Du hast eine neue CoachBase-Benachrichtigung.';e.waitUntil(self.registration.showNotification('CoachBase',{body,icon:new URL('icon-192.png',self.registration.scope).href,tag:typeof p.tag==='string'?p.tag:'coachbase',data:{kind:p.kind,id:typeof p.tag==='string'?p.tag.replace(/^(message|training|match|event)-/,''):''}}))});
+self.addEventListener('push',e=>{let p={};try{p=e.data?.json()||{}}catch{}const body=p.kind==='message'?'Du hast eine neue Mannschaftsnachricht.':p.kind==='training'?'Dein Training beginnt bald.':p.kind==='match'?'Dein Fußballspiel beginnt bald.':'Du hast eine neue CoachBase-Benachrichtigung.';e.waitUntil(self.registration.showNotification('CoachBase',{body,icon:new URL('icon-192.png?v=cb1',self.registration.scope).href,tag:typeof p.tag==='string'?p.tag:'coachbase',data:{kind:p.kind,id:typeof p.tag==='string'?p.tag.replace(/^(message|training|match|event)-/,''):''}}))});
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
   event.waitUntil((async()=>{
