@@ -19,6 +19,8 @@ export function createClient() {
   };
   db.events.push(...(window.testEvents||[]));
   window.testWrites=[];
+  window.mailLanguages=[];
+  if(user)user.user_metadata={coachbase_language:window.testLanguage||sessionStorage.getItem('testLang:'+user.id)};
   let active=user;
   window.testSession=id=>{active=id?{id}:null};
   function from(table) {
@@ -55,6 +57,13 @@ export function createClient() {
   }
   return {from,auth:{
       onAuthStateChange(){},
+      async updateUser({data}){
+        if(!active||window.rejectLanguage||Object.keys(data).join()!=='coachbase_language')return {error:Error('Not saved')};
+        window.mailLanguages.push([active.id,data.coachbase_language]);
+        sessionStorage.setItem('testLang:'+active.id,data.coachbase_language);
+        active.user_metadata=data;
+        return ok({user:active});
+      },
       getUser:async()=>ok({user:active}),
       getSession:async()=>ok({session:active?{user:active}:null})
     },

@@ -57,7 +57,7 @@ for(const mobile of [true,false]){
     await p.goto(url);
     const picker=p.locator('#cbLanguage');
     await expect(picker).toHaveValue('de');
-    await expect(picker.locator('option')).toHaveText(['Deutsch','English','Türkçe']);
+    await expect(picker.locator('option')).toHaveText(['🇩🇪 Deutsch (DE)','🇬🇧 English (EN)','🇹🇷 Türkçe (TR)']);
     await p.locator('#email').fill('test@example.invalid');
     for(const [lang,sign,forgot,show] of [['en','Sign in','Forgot password?','Show password'],['tr','Giriş yap','Şifreni mi unuttun?','Şifreyi göster']]){
       await picker.selectOption(lang);
@@ -82,7 +82,52 @@ for(const mobile of [true,false]){
     await expect(p.locator('#signin')).toHaveText('Anmelden');
     expect(await writes(p)).toEqual([]);
   });
-  test('Sprache pro Konto, Kalendertexte und Rollen ohne Schreibzugriff',async({page:p})=>{
+  test('Flaggen, Standardtitel und E-Mail-Sprache ohne Änderungen an Terminen',async({page:p})=>{
+    await p.addInitScript(()=>{window.testEvents=[
+      {title:'Mannschaftstraining',kind:'training',id:'t1',team_id:'a',starts_at:'2038-04-21T16:00:00Z'},
+      {title:'Spiel gegen FC Musterstadt',kind:'match',id:'m1',team_id:'a',starts_at:'2038-04-22T16:00:00Z'},
+      {title:'Passspiel und Torabschluss',kind:'training',id:'t2',team_id:'a',starts_at:'2038-04-23T16:00:00Z'},
+      {title:'Mannschaftstraining U19',kind:'training',id:'t3',team_id:'a',starts_at:'2038-04-24T16:00:00Z'}
+    ]});
+    await open(p);
+    if(mobile)await p.setViewportSize({width:320,height:680});
+    for(const [code,training,match,passing] of [
+      ['de','Mannschaftstraining','Spiel gegen FC Musterstadt','Passspiel und Torabschluss'],
+      ['en','Team training','Match against FC Musterstadt','Passing and finishing'],
+      ['tr','Takım antrenmanı','Maç · Rakip: FC Musterstadt','Pas ve şut çalışması']
+    ]){
+      await p.locator('#cbLanguage').selectOption(code);
+      await expect(p.locator('#cbCode')).toHaveText(code.toUpperCase());
+      await expect(p.locator('#cbFlag g:visible')).toHaveAttribute('lang',code);
+      await expect(p.locator('.cb-event-info strong')).toHaveText([training,match,passing,'Mannschaftstraining U19']);
+      await p.locator('.cb-event').first().click();
+      await expect(p.locator('#eventDialog h2')).toHaveText(training);
+      await p.keyboard.press('Escape');
+    }
+    expect(await p.evaluate(()=>window.mailLanguages)).toEqual([['owner','en'],['owner','tr']]);
+    expect(await writes(p)).toEqual([]);
+    await p.evaluate(()=>localStorage.clear());
+    await p.reload();
+    await expect(p.locator('#cbLanguage')).toHaveValue('tr');
+    await expect(p.locator('.cb-event-info strong').first()).toHaveText('Takım antrenmanı');
+    expect(await p.evaluate(()=>window.mailLanguages)).toEqual([]);
+    await p.locator('#nav [aria-label=Etkinlikler]').click();
+    await expect(p.locator('#panel')).toContainText('Takım antrenmanı');
+    await p.locator('#cbLanguage').selectOption('de');
+    await expect(p.locator('#panel')).toContainText('Spiel gegen FC Musterstadt');
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Speicherfehler und fremde Sitzung ändern keine Kontosprache',async({page:p})=>{
+    await open(p);
+    await p.evaluate(()=>{window.rejectLanguage=true});
+    await p.locator('#cbLanguage').selectOption('en');
+    await expect(p.locator('#status')).toContainText('Your email language could not be saved');
+    await p.evaluate(()=>{window.rejectLanguage=false;window.testSession('other')});
+    await p.locator('#cbLanguage').selectOption('tr');
+    await expect(p.locator('#panel')).toContainText('Yaklaşan etkinlikler');
+    expect(await p.evaluate(()=>window.mailLanguages)).toEqual([]);
+  });
+  test('Sprache pro Konto, Kalendertexte und Rollen ohne Änderungen an Teamdaten',async({page:p})=>{
     await p.addInitScript(()=>{window.testEvents=[{title:'Anmelden',location:'Kader',kind:'training',id:'example',team_id:'a',starts_at:'2038-04-21T16:00:00Z'}]});
     await open(p);
     const picker=p.locator('#cbLanguage');
@@ -164,7 +209,7 @@ for(const mobile of [true,false]){
     await expect(p.locator('.reply-choice .yes')).toHaveAttribute('aria-pressed','true');
     await p.locator('#cbLanguage').selectOption('en');
     await expect(button(p,'Going')).toHaveAttribute('aria-pressed','true');
-    await expect(p.locator('#panel')).toContainText('Spiel');
+    await expect(p.locator('#panel h3').filter({hasText:/^Match$/})).toHaveCount(1);
     expect(await writes(p)).toEqual([['event_responses','upsert']]);
   });
   test('Wechsel im Login, Hilfeseite und ohne lokalen Speicher',async({page:p})=>{

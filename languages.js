@@ -2,6 +2,7 @@
 (()=>{
   'use strict';
   const messages={
+    "Die Sprache für E-Mails konnte nicht gespeichert werden. Bitte wähle die Sprache erneut aus.": ["Your email language could not be saved. Please select your language again.","E-posta dili kaydedilemedi. Lütfen dilini tekrar seç."],
     "Abmelden": ["Sign out","Çıkış yap"],
     "Dein Team. Dein Plan. Dein Spiel.": ["Your team. Your plan. Your game.","Takımın. Planın. Oyunun."],
     "Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.": ["You're offline. Reconnect to save changes.","Çevrimdışısın. Değişiklikleri kaydetmek için internete bağlan."],
@@ -1009,7 +1010,7 @@
     "4. Anmeldung und Passwortschutz": ["4. Sign-in and password protection","4. Giriş ve şifre koruması"],
     "Passwörter werden zur Anmeldung an Supabase übermittelt. Bei Registrierung und Passwortänderung prüft die App neue Passwörter über den Dienst Pwned Passwords von Have I Been Pwned: Dazu wird im Browser ein SHA-1-Hash gebildet und nur dessen fünfstelliger Anfang an den Dienst gesendet. Das vollständige Passwort und der vollständige Hash werden bei dieser Prüfung nicht an diesen Dienst übermittelt. Technische Verbindungsdaten können anfallen.": ["Passwords are sent to Supabase for sign-in. When registering or changing passwords, the app checks new passwords using Pwned Passwords by Have I Been Pwned. The browser computes a SHA-1 hash and sends only its first five characters to this service. Neither the full password nor the full hash is sent to the checking service. Technical connection data may be processed.","Giriş için şifreler Supabase'e iletilir. Kayıt veya şifre değişikliği sırasında yeni şifreler Have I Been Pwned'ın Pwned Passwords hizmetiyle kontrol edilir. Tarayıcı SHA-1 özeti üretir ve bu hizmete yalnızca ilk beş karakteri gönderir. Tam şifre ve özetin tamamı bu kontrol hizmetine gönderilmez. Teknik bağlantı verileri işlenebilir."],
     "5. Gerätespeicherung und Benachrichtigungen": ["5. Device storage and notifications","5. Cihazda saklama ve bildirimler"],
-    "Die App nutzt lokale Browserspeicherung für Anmeldung und Einstellungen sowie einen Service Worker für App-Funktionen. Bei freiwilliger Aktivierung von Push-Benachrichtigungen werden eine gerätebezogene Push-Adresse, technische Schlüssel und Benachrichtigungseinstellungen gespeichert. Browser- und Betriebssystemanbieter können am Versand beteiligt sein. Benachrichtigungen lassen sich in den App- und Geräteeinstellungen deaktivieren. Die rechtliche Einordnung der einzelnen Speicherzugriffe nach TDDDG ist noch zu prüfen.": ["The app uses browser storage for sign-in and settings, plus a service worker for app features. If you opt into push, a device-specific push address, technical keys and preferences are stored. Browser and operating system providers may assist delivery. Turn notifications off in app and device settings. Legal assessment of storage access under Germany's TDDDG is pending.","Uygulama, giriş ve ayarlar için tarayıcı depolamasını, uygulama işlevleri için bir hizmet çalışanını kullanır. Bildirimleri isteğe bağlı açtığınızda cihaza özel bildirim adresi, teknik anahtarlar ve tercihler saklanır. Tarayıcı ve işletim sistemi sağlayıcıları iletime katılabilir. Bildirimleri uygulama ve cihaz ayarlarından kapatabilirsiniz. Depolama erişiminin Alman TDDDG yasası kapsamındaki değerlendirmesi henüz tamamlanmamıştır."],
+    "CoachBase speichert die gewählte Sprache im Konto für die Anzeige und für Konto-E-Mails. Die App nutzt lokale Browserspeicherung für Anmeldung und Einstellungen sowie einen Service Worker für App-Funktionen. Bei freiwilliger Aktivierung von Push-Benachrichtigungen werden eine gerätebezogene Push-Adresse, technische Schlüssel und Benachrichtigungseinstellungen gespeichert. Browser- und Betriebssystemanbieter können am Versand beteiligt sein. Benachrichtigungen lassen sich in den App- und Geräteeinstellungen deaktivieren. Die rechtliche Einordnung der einzelnen Speicherzugriffe nach TDDDG ist noch zu prüfen.": ["CoachBase stores your language preference in your account for the interface and account emails. The app uses browser storage for sign-in and settings, plus a service worker for app features. If you opt into push, a device-specific push address, technical keys and preferences are stored. Browser and operating system providers may assist delivery. Turn notifications off in app and device settings. Legal assessment of storage access under Germany's TDDDG is pending.","CoachBase, arayüz ve hesap e-postaları için seçtiğin dili hesabına kaydeder. Uygulama, giriş ve ayarlar için tarayıcı depolamasını, uygulama işlevleri için bir hizmet çalışanını kullanır. Bildirimleri isteğe bağlı açtığınızda cihaza özel bildirim adresi, teknik anahtarlar ve tercihler saklanır. Tarayıcı ve işletim sistemi sağlayıcıları iletime katılabilir. Bildirimleri uygulama ve cihaz ayarlarından kapatabilirsiniz. Depolama erişiminin Alman TDDDG yasası kapsamındaki değerlendirmesi henüz tamamlanmamıştır."],
     "6. Löschung und Datenexport": ["6. Deletion and data export","6. Silme ve veri aktarımı"],
     "In Konto & Daten stehen Funktionen zum Export persönlicher Daten und zur Kontolöschung bereit. Bei der Kontolöschung bleiben Spielerprofile und Teamnachrichten ohne Kontoverknüpfung erhalten; persönliche Terminrückmeldungen werden gelöscht. Eigene Mannschaften müssen zuvor übertragen oder gelöscht werden. Eigene Dateien können eine Kontolöschung blockieren. Mannschaftsinhaber können Mannschaften samt zugehörigen Daten endgültig löschen. Speicherfristen, Sicherungskopien und die Behandlung personenbezogener Inhalte in verbleibenden Nachrichten und Profilen sind noch verbindlich festzulegen.": ["Use Account & data to export personal data or delete your account. Player profiles and team messages remain without an account link. Personal event responses are deleted. Transfer or delete owned teams first. Owned files may block deletion. Team owners can permanently delete teams and related data. Retention, backups and handling personal content in retained messages and profiles remain to be finalised.","Hesap ve veriler bölümünde kişisel verilerinizi dışa aktarabilir veya hesabınızı silebilirsiniz. Hesap silindiğinde oyuncu profilleri ve takım mesajları hesaptan ayrılarak kalır. Kişisel etkinlik yanıtları silinir. Önce sahibi olduğunuz takımları devretmeniz veya silmeniz gerekir. Dosyalarınız silmeyi engelleyebilir. Takım sahipleri takımları ve ilgili verileri kalıcı olarak silebilir. Saklama süreleri, yedekler ve kalan mesaj ve profillerdeki kişisel içeriklerin kullanımı henüz kesinleştirilmelidir."],
     "7. Datenschutzrechte": ["7. Privacy rights","7. Veri koruma hakları"],
@@ -1021,12 +1022,43 @@
     "Zurück zu CoachBase": ["Back to CoachBase","CoachBase'e dön"]
   };
   const locales={de:'de-DE',en:'en-GB',tr:'tr-TR'};
-  const supported=code=>Object.hasOwn(locales,code);
+  const supported=code=>typeof code==='string'&&Object.hasOwn(locales,code);
   const base='coachbase-language',select=document.getElementById('cbLanguage');
   const read=key=>{try{const v=localStorage.getItem(key);return supported(v)?v:null}catch{return null}};
   const save=(key,v)=>{try{localStorage.setItem(key,v)}catch{}};
-  let current=read(base)||'de',accountKey,listener;
+  let current=read(base)||'de',accountKey,listener,chosen=false;
   const text=(key,code=current)=>code!=='de'&&Object.hasOwn(messages,key)?messages[key][code==='tr'?1:0]:key;
+  // Only exact standard titles of the corresponding kind and generated match prefixes.
+  // Never pass arbitrary names, notes or titles through the interface dictionary.
+  const titles={
+    training:[
+      ['Training','Training','Antrenman'],
+      ['Mannschaftstraining','Team training','Takım antrenmanı'],
+      ['Passspiel und Torabschluss','Passing and finishing','Pas ve şut çalışması']
+    ],
+    match:[
+      ['Spiel','Match','Maç'],
+      ['Testspiel','Friendly','Hazırlık maçı'],
+      ['Freundschaftsspiel','Friendly match','Dostluk maçı'],
+      ['Heimspiel','Home match','İç saha maçı'],
+      ['Auswärtsspiel','Away match','Deplasman maçı'],
+      ['Ligaspiel','League match','Lig maçı'],
+      ['Punktspiel','Competitive match','Resmî maç']
+    ]
+  };
+  const matchPrefixes=['Spiel gegen ',...messages['Spiel gegen ']];
+  function eventTitle(event){
+    const title=event?.title;
+    if(typeof title!=='string'||!Object.hasOwn(titles,event.kind))return title;
+    const index=['de','en','tr'].indexOf(current);
+    const exact=titles[event.kind].find(names=>names.includes(title));
+    if(exact)return exact[index];
+    if(event.kind==='match'){
+      const prefix=matchPrefixes.find(p=>title.startsWith(p)&&title.slice(p.length).trim());
+      if(prefix)return matchPrefixes[index]+title.slice(prefix.length);
+    }
+    return title;
+  }
   // Capture only the initial shell. Team data, inputs and chat are never scanned.
   const labels=[],walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   while(walker.nextNode()){
@@ -1074,19 +1106,29 @@
     const previous=current;
     current=code;
     save(base,current);
+    if(manual)chosen=true;
     if(manual&&accountKey)save(accountKey,current);
     paint(previous);
     listener?.changed(manual);
+    if(manual&&accountKey)listener?.saveLanguage(current);
   }
   window.CoachLocale={
-    text,has:key=>Object.hasOwn(messages,key),get locale(){return locales[current]},
+    text,eventTitle,get code(){return current},has:key=>Object.hasOwn(messages,key),get locale(){return locales[current]},
     listen(handler){listener=handler},
-    account(id){
-      accountKey=id?base+':'+id:null;
+    passwordAccount(user){
+      const remote=user.user_metadata?.coachbase_language;
+      if(!chosen&&supported(remote))switchTo(remote,false);
+    },
+    account(user){
+      accountKey=user?.id?base+':'+user.id:null;
       if(!accountKey)return;
+      const remote=user.user_metadata?.coachbase_language;
       const saved=read(accountKey);
-      if(saved)switchTo(saved,false);
-      else save(accountKey,current);
+      if(!chosen)switchTo(supported(remote)?remote:saved||current,false);
+      save(accountKey,current);
+      // Migrate an existing local preference once. German is the template default.
+      if(remote!==current&&(chosen||current!=='de'))listener?.saveLanguage(current);
+      chosen=false;
     }
   };
   if(select){
