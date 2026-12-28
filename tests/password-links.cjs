@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.22')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.23')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -59,12 +59,14 @@ const script=new vm.Script([
   source.slice(source.lastIndexOf('if(passwordLink){'))
 ].join('\n'));
 const invite='#access_token=fresh&refresh_token=test&type=invite';
-async function open(suffix=''){
+async function open(suffix='',accepted=true){
   const elements={};
   for(const [,id,attrs] of html.matchAll(/ id="(\w+)"([^>]*)>/g)){
     elements[id]={type:'password',validity:{valid:true},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},value:'',hidden:attrs.includes('hidden'),showModal(){this.open=true},close(){this.open=false},focus(){},reset(){},remove(){this.hidden=true},append(){}};
   }
+  elements.loginBeta.checked=accepted;
   const context={
+    sessionStorage:{getItem:()=>accepted?'old':null},
     calls:[],location:new URL('https://coachbase.test/'+suffix),
     navigator:{onLine:true},window:{addEventListener(k,f){this[k]=f},signed:suffix.includes('old=1')},
     document:{addEventListener(k,f){this[k]=f},getElementById:id=>elements[id],createElement:()=>({})},
@@ -82,6 +84,7 @@ async function open(suffix=''){
   };
   script.runInNewContext(context);
   await new Promise(resolve=>setImmediate(resolve));
+  elements.inviteBeta.checked=accepted;
   const submit=async(p='Testpasswort123',q=p)=>{
     elements.newPw.value=p;elements.repeatPw.value=q;
     await elements.setupForm.onsubmit({preventDefault(){}});
@@ -445,4 +448,40 @@ test('the password can still be recovered when the language service fails',async
   await a.submit();
   assert.deepEqual(a.calls().slice(-2),[['language',true,'en','data'],['update','new']]);
   assert.match(a.e.status.textContent,/Passwort gespeichert.*Sprache für E-Mails/);
+});
+test('beta declaration precedes login and invites, no birthday, independent reset',async()=>{
+  const a=await open('',false);
+  a.e.email.value='beta@example.invalid';a.e.pw.value='test';
+  await sendLogin(a);
+  assert.match(a.e.loginError.textContent,/18 Jahre/);
+  assert.deepEqual(a.calls(),[['stored']]);
+  a.e.forgotPw.onclick();await sendLogin(a);
+  assert.equal(a.calls().at(-1)[0],'reset');
+  const b=await open(mailUrl('invite'),false);
+  await b.e.openMail.onclick();
+  assert.match(b.e.status.textContent,/18 Jahre/);assert.deepEqual(b.calls(),[]);
+  b.e.inviteBeta.checked=true;await b.e.openMail.onclick();
+  assert.deepEqual(b.calls(),[['verify','invite',true]]);
+  assert(b.e.inviteBeta.disabled);
+  const c=await open(invite,false);await c.submit();
+  assert.match(c.e.setupError.textContent,/18 Jahre/);assert.deepEqual(c.calls(),[['session',true]]);
+  const d=await open(mailUrl('recovery'),false);await d.e.openMail.onclick();await d.submit();
+  assert.deepEqual(d.calls(),[['verify','recovery',true],['update','new']]);
+});
+test('returning tester reviews rules before team join, including with blocked tab storage',async()=>{
+  const a=await open('?old=1#team_invite='+code,false);
+  assert(!a.e.betaReview.hidden&&a.e.app.hidden&&!a.e.joinDialog.open);
+  await a.e.resumeGo.onclick();
+  assert.match(a.e.resumeError.textContent,/18 Jahre/);assert.deepEqual(a.calls(),[['stored']]);
+  a.e.resumeBeta.checked=true;
+  await Promise.all([a.e.resumeGo.onclick(),a.e.resumeGo.onclick()]);
+  assert.deepEqual(a.calls(),[['stored'],['stored'],['teams']]);
+  assert(a.e.betaReview.hidden&&a.e.joinDialog.open);
+});
+test('expired session cannot resume the beta or load team data',async()=>{
+  const a=await open('?old=1',false);
+  a.ctx.window.signed=false;a.e.resumeBeta.checked=true;
+  await a.e.resumeGo.onclick();
+  assert(!a.e.login.hidden&&a.e.app.hidden&&a.e.betaReview.hidden);
+  assert.deepEqual(a.calls(),[['stored'],['stored']]);
 });

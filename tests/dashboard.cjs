@@ -105,7 +105,7 @@ async function app(rows=fixtures()){
   }
   const storage=rows.storage||new Map();
   const localStorage={getItem:k=>storage.get(k)??null,setItem(k,v){if(rows.blockStorage)throw Error();storage.set(k,v)}};
-  const ctx=vm.createContext({document,localStorage,window:{listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)},scrollTo(){},matchMedia:()=>({matches:false})},
+  const ctx=vm.createContext({document,localStorage,sessionStorage:{getItem:()=>rows.reviewBeta?null:'u'},window:{listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)},scrollTo(){},matchMedia:()=>({matches:false})},
     navigator:{},URL,URLSearchParams,AbortController,setTimeout,clearTimeout,setInterval(){},location:new URL('https://test.invalid/'),
     fetch:async()=>({ok:false}),createClient:()=>({auth:{onAuthStateChange:fn=>{ctx.window.authChange=fn},getUser:async()=>({data:{user:{id:rows.account||'u'}}}),getSession:async()=>({data:{session:{user:{id:'u'}}}})},from})});
   const run=code=>vm.runInContext(code,ctx);

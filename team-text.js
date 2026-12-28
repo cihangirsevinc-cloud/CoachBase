@@ -91,7 +91,7 @@
   }
   function request(from,to,texts){
     if(!worker){
-      worker=new Worker('./translation-worker.js?v=0.9.34');
+      worker=new Worker('./translation-worker.js?v=0.9.35');
       const active=worker;
       worker.onerror=()=>{if(worker===active)reset()};
       worker.onmessage=({data:{id,error,translations}})=>{

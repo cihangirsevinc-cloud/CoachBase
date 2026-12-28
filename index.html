@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.34 · B3.22';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.35 · B3.23';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -493,6 +493,14 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
   body:has(#app:not([hidden])) .cb-brand{gap:5px}
   body:has(#app:not([hidden])) .cb-brand #logout{font-size:12px;padding-inline:5px}
 }
+#loginForm .beta-choice,.beta-choice,#passwordSetup .beta-choice{display:flex;align-items:flex-start;gap:11px;min-height:44px;margin:14px 0 6px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--sub);font-size:14px;font-weight:500;line-height:1.45;cursor:pointer}
+#loginForm .beta-choice input,.beta-choice input[type=checkbox]{width:21px;height:21px;min-height:21px;flex:none;margin:1px 0 0;padding:0;accent-color:#2a61da}
+.beta-choice:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.beta-info{display:inline-block;color:var(--link);font-size:14px;text-underline-offset:3px;padding:8px 0}
+#betaReview{background:var(--surface);padding:18px;border:1px solid var(--line);border-radius:18px}
+#betaReview h2{margin:0}#betaReview p,#passwordSetup .beta-note{font-size:15px;color:var(--muted)}
+#betaReview #resumeError{color:#ffb9ae}
+#resumeError:empty{display:none}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest?v=cb1'><meta name='theme-color' content='#101c30'><dialog id="deviceDialog" aria-labelledby="deviceTitle"></dialog><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button><label id="cbPicker" hidden>
   <svg id="cbFlag" viewBox="0 0 30 20" width="21" height="14" aria-hidden="true">
     <g lang="de"><path fill="#111" d="M0 0h30v20H0z"/><path fill="#dd0000" d="M0 6.67h30V20H0z"/><path fill="#ffce00" d="M0 13.33h30V20H0z"/></g>
@@ -506,7 +514,8 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
 </header><p class="cb-tagline">Dein Team. Dein Plan. Dein Spiel.</p><p id="connectionNotice" role="status" hidden>Du bist offline. Änderungen können erst wieder mit Internetverbindung gespeichert werden.</p><p id="status" role="status">Verbindung wird vorbereitet …</p><section id="passwordSetup" hidden aria-labelledby="setupTitle">
 <h2 id="setupTitle">Passwort festlegen</h2>
 <p id="setupAccount"></p>
-<p id="setupBeta" hidden>CoachBase ist in der geschlossenen Testphase. Bitte verwende nur fiktive Mannschafts- und Spielerdaten. <a href="./rechtliches.html" target="_blank" rel="noopener noreferrer">Datenschutz &amp; Impressum</a></p>
+<div id="setupBeta" hidden><p class="beta-note">Nur für eingeladene Erwachsene. Keine Daten von Minderjährigen, privaten Fotos, Gesundheitsdaten oder echten Zahlungen eingeben.</p><label class="beta-choice" for="inviteBeta"><input id="inviteBeta" type="checkbox" required autocomplete="off"><span>Ich bin mindestens 18 Jahre alt und verwende nur erfundene Mannschafts- und Spielerdaten.</span></label></div>
+<a class="beta-info" href="./rechtliches.html" target="_blank" rel="noopener noreferrer">Datenschutz &amp; Impressum (Entwurf)</a>
 <button type="button" id="openMail" hidden>Link bestätigen</button>
 <form id="setupForm" hidden>
 <input id="setupEmail" type="email" autocomplete="username" readonly hidden>
@@ -519,6 +528,15 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
 <button id="savePw" type="submit">Passwort speichern</button>
 </form>
 <button id="cancelPw" type="button">Zur Anmeldung</button>
+</section>
+<section id="betaReview" hidden aria-labelledby="betaHeading">
+  <h2 id="betaHeading">Teilnahme an der Beta</h2>
+  <p>Nur für eingeladene Erwachsene. Keine Daten von Minderjährigen, privaten Fotos, Gesundheitsdaten oder echten Zahlungen eingeben.</p>
+  <label class="beta-choice" for="resumeBeta"><input id="resumeBeta" type="checkbox" required autocomplete="off"><span>Ich bin mindestens 18 Jahre alt und verwende nur erfundene Mannschafts- und Spielerdaten.</span></label>
+  <a class="beta-info" href="./rechtliches.html" target="_blank" rel="noopener noreferrer">Datenschutz &amp; Impressum (Entwurf)</a>
+  <p id="resumeError" role="alert"></p>
+  <button id="resumeGo" type="button">Zur Testversion</button>
+  <button id="resumeExit" type="button" class="secondary">Abmelden</button>
 </section>
 <section id="login" hidden aria-labelledby="loginTitle">
   <div class="access-head">
@@ -548,6 +566,8 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
         </button>
       </div>
     </div>
+    <div id="loginRules"><label class="beta-choice" for="loginBeta"><input id="loginBeta" type="checkbox" required autocomplete="off"><span>Ich bin mindestens 18 Jahre alt und verwende nur erfundene Mannschafts- und Spielerdaten.</span></label></div>
+    <a class="beta-info" href="./rechtliches.html" target="_blank" rel="noopener noreferrer">Datenschutz &amp; Impressum (Entwurf)</a>
     <p id="loginError" role="alert"></p>
     <p id="resetResult" role="status"></p>
     <button id="signin" type="submit">Anmelden</button>
@@ -568,8 +588,8 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
     <p><strong>Link unvollständig?</strong><br>Öffne den Link direkt aus der Originalmail in Safari oder Chrome. Leite die E-Mail und den Link niemals weiter.</p>
   </details>
   <aside aria-label="Hinweise zur Testphase">
-    <p>Nur für eingeladene Tester. Nutze ausschließlich erfundene Mannschafts- und Spielerdaten. Keine Daten von Minderjährigen eingeben.</p>
-    <a href="./rechtliches.html" target="_blank" rel="noopener noreferrer">Datenschutz &amp; Impressum (Entwurf)</a>
+    <p>Nur für eingeladene Erwachsene. Keine Daten von Minderjährigen, privaten Fotos, Gesundheitsdaten oder echten Zahlungen eingeben.</p>
+
   </aside>
 </section>
 <section id="sessionNotice" hidden aria-labelledby="sessionTitle">
@@ -624,7 +644,7 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
 <datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
-<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.34"></script><script src="./team-text.js?v=0.9.34"></script><script>
+<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.35"></script><script src="./team-text.js?v=0.9.35"></script><script>
 window.addEventListener('error',function(e){
   if(e.target?.id!=='coachbaseModule')return;
   const notice=document.getElementById('status');
@@ -828,8 +848,58 @@ function confirmTeamJoin(){
   };
   dialog.showModal();
 }
-async function init(session){
-  user=(session??check(await db.auth.getSession()).session)?.user;
+// A personal declaration for beta participation, never an authorization check.
+// Remember it for this tab and account only. No birth date or documents.
+const rulesKey='coachbase-beta-rules-v1';
+function betaRemembered(id){
+  try{return sessionStorage.getItem(rulesKey)===id}catch{return false}
+}
+function rememberBeta(id){
+  try{if(id)sessionStorage.setItem(rulesKey,id);else sessionStorage.removeItem(rulesKey)}catch{}
+}
+function betaPrompt(){
+  return tr('Bitte bestätige, dass du mindestens 18 Jahre alt bist und nur erfundene Teamdaten verwendest.');
+}
+function reviewBeta(id){
+  const panel=$('betaReview'),box=$('resumeBeta'),error=$('resumeError'),go=$('resumeGo'),exit=$('resumeExit');
+  $('app').hidden=$('login').hidden=true;
+  panel.hidden=false;box.checked=false;error.textContent='';
+  box.onchange=()=>{error.textContent=''};
+  async function decide(leave){
+    if(go.disabled||panel.hidden)return;
+    if(!leave&&!box.checked){error.textContent=betaPrompt();box.focus();return}
+    go.disabled=exit.disabled=box.disabled=true;
+    try{
+      const {session}=check(await db.auth.getSession());
+      if(session?.user?.id!==id){
+        panel.hidden=true;
+        await init(session??{user:null});
+        return;
+      }
+      if(leave){
+        // Use the normal sign-out flow, including removal of this device's push subscription.
+        user=session.user;
+        await $('logout').onclick();
+        if(user?.id===id)user=null;
+        return;
+      }
+      panel.hidden=true;
+      await init(session,true);
+    }catch{
+      error.textContent=tr('Bitte prüfe deine Verbindung und versuche es erneut.');
+    }finally{go.disabled=exit.disabled=box.disabled=false}
+  }
+  go.onclick=()=>decide(false);
+  exit.onclick=()=>decide(true);
+  box.focus();
+}
+async function init(session,confirmed=false){
+  const account=(session??check(await db.auth.getSession()).session)?.user;
+  if(account?.id&&!confirmed&&!betaRemembered(account.id)){
+    reviewBeta(account.id);return;
+  }
+  rememberBeta(account?.id);
+  user=account;
   window.CoachLocale?.account(user);
   $('login').hidden=!!user;$('app').hidden=!user;$('pw').value='';
   const bad=pendingTeam!==null&&!validTeamCode(pendingTeam);
@@ -2427,6 +2497,7 @@ function showInviteForm(panel,tid){
       const deadline=new Date(expires).toLocaleString(cbLocale(),{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
       const message=[
         tr('Hallo! Du bist als ')+roleName+tr(' zu unserer Testmannschaft bei CoachBase eingeladen.'),
+        tr('Nur für eingeladene Erwachsene ab 18 Jahren. Nutze ausschließlich fiktive Daten.'),
         tr('Melde dich mit deinem Testkonto an. Öffne dann diesen Mannschaftslink und bestätige den Beitritt.'),
         url.href,
         tr('In der installierten App kannst du den Link auch unter „Mehr“ → „Mannschaft beitreten“ einfügen.'),
@@ -3176,7 +3247,7 @@ async function showDeviceCheck(){
     permission==='granted'?tr('Erlaubnis erteilt'):permission==='denied'?tr('Blockiert'):tr('Nicht angefragt');
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    [tr('Version'),version+' · B3.22'],[tr('Aktualisierung'),build],
+    [tr('Version'),version+' · B3.23'],[tr('Aktualisierung'),build],
     [tr('Gerät'),isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':tr('Anderes Gerät')],
     [tr('Geöffnet als'),launch],[tr('App-Seite'),!online?tr('Offline'):remote?tr('Erreichbar'):tr('Nicht erreichbar')],
     [tr('Einladungsmodus'),closed===true?tr('Aktiv'):closed===false?tr('Nicht aktiv'):tr('Nicht geprüft')],
@@ -3339,7 +3410,7 @@ help.onclick=()=>{
   setMenu(false);
   more.focus();
   const {content}=deviceSheet(tr('Hilfe zur Testphase'));
-  const intro=el('p',tr('Verwende ausschließlich erfundene Mannschafts- und Spielerdaten.'));
+  const intro=el('p',tr('Nur für eingeladene Erwachsene. Keine Daten von Minderjährigen, privaten Fotos, Gesundheitsdaten oder echten Zahlungen eingeben.'));
   intro.className='device-kicker';content.append(intro);
   function topic(label,body){
     const detail=el('details','');detail.className='help-topic';
@@ -3381,6 +3452,7 @@ function setupLogin(){
     if(busy)return;
     reset=!reset;clearFeedback();mask();pw.value='';
     $('passwordRow').hidden=pw.disabled=reset;
+    $('loginRules').hidden=$('loginBeta').disabled=reset;
     $('resetHint').hidden=!reset;
     $('loginTitle').textContent=reset?tr('Passwort vergessen?'):tr('Anmelden');
     submit.textContent=reset?tr('Link anfordern'):tr('Anmelden');
@@ -3388,6 +3460,8 @@ function setupLogin(){
     (reset||!email.value?email:pw).focus();
   }
   forgot.onclick=switchMode;
+  $('loginBeta').onchange=()=>{if(!busy){clearFeedback();$('loginBeta').removeAttribute('aria-invalid')}};
+  email.onchange=()=>{$('loginBeta').checked=false};
   toggle.onclick=()=>{if(!busy&&!reset)mask(pw.type==='password')};
   email.oninput=pw.oninput=()=>{if(!busy)clearFeedback()};
   window.addEventListener('pagehide',()=>mask());
@@ -3401,6 +3475,8 @@ function setupLogin(){
     if(!email.validity.valid)return problem(tr('Prüfe die Schreibweise deiner E-Mail-Adresse.'),email);
     if(!reset&&!pw.value)return problem(tr('Bitte gib dein Passwort ein.'),pw);
     if(navigator.onLine===false)return problem(tr('Du bist offline. Prüfe deine Verbindung und versuche es erneut.'));
+    if(!reset&&!$('loginBeta').checked)return problem(betaPrompt(),$('loginBeta'));
+    $('loginBeta').disabled=true;
     busy=submit.disabled=forgot.disabled=toggle.disabled=email.readOnly=pw.readOnly=true;
     submit.textContent=reset?tr('Link wird angefordert …'):tr('Anmeldung läuft …');
     try{
@@ -3415,7 +3491,7 @@ function setupLogin(){
       const signed=check(await db.auth.signInWithPassword({email:address,password:pw.value}));
       if(!signed?.session?.user)throw Error();
       msg(tr('Anmeldung erfolgreich. Mannschaft wird geladen …'));
-      await init(signed.session);
+      await init(signed.session,true);
     }catch(e){
       if(reset&&(e?.code==='email_address_not_authorized'||/^Email address not authorized[.!]?$/i.test(e?.message||''))){
         problem(tr('Der Versand an diese Adresse ist zurzeit gesperrt. Bitte wende dich an die Testleitung.'));
@@ -3436,6 +3512,7 @@ function setupLogin(){
       }
     }finally{
       busy=forgot.disabled=toggle.disabled=email.readOnly=pw.readOnly=false;
+      $('loginBeta').disabled=reset;
       submit.disabled=sent;
       submit.textContent=sent?tr('Link angefordert'):reset?tr('Link anfordern'):tr('Anmelden');
     }
@@ -3465,6 +3542,9 @@ async function startPasswordSetup(link){
   }
   panel.hidden=false;
   $('setupBeta').hidden=!invite;
+  const declaration=$('inviteBeta');
+  declaration.checked=false;
+  declaration.onchange=()=>{if(declaration.checked&&$('status').textContent===betaPrompt())msg('')};
   if(link.token_hash){
     // Only an explicit tap exchanges the one-use token. Email previews can load this page safely.
     msg(tr('E-Mail-Link erhalten.'));
@@ -3485,6 +3565,8 @@ async function startPasswordSetup(link){
     if(link.token_hash&&navigator.onLine===false){
       msg(tr('Du bist offline. Stelle eine Verbindung her und bestätige den Link erneut.'));return;
     }
+    if(invite&&link.token_hash&&!declaration.checked){msg(betaPrompt());declaration.focus();return}
+    if(invite&&link.token_hash)declaration.disabled=true;
     busy=next.disabled=cancel.disabled=true;
     msg(tr('E-Mail-Link wird geprüft …'));
     try{
@@ -3522,6 +3604,7 @@ async function startPasswordSetup(link){
     event.preventDefault();
     if(busy||finished)return;
     error.textContent='';
+    if(invite&&!declaration.checked){error.textContent=betaPrompt();declaration.focus();return}
     const password=first.value;
     if(password.length<12){error.textContent=tr('Bitte mindestens 12 Zeichen verwenden.');first.focus();return}
     if(password!==repeat.value){error.textContent=tr('Die Passwörter stimmen nicht überein.');repeat.focus();return}
@@ -3574,7 +3657,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.34';
+const version='0.9.35';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -4066,7 +4149,7 @@ function renderPushCard(panel){
   const disable=el('button',tr('Push ausschalten')),refreshStatus=el('button',tr('Status prüfen'));
   disable.className=refreshStatus.className='secondary';
   const buttons=[enable,test,disable,refreshStatus];
-  card.append(el('h3',tr('Push auf diesem Gerät')),info,feedback,issue,...buttons);
+  card.append(el('h3',tr('Push auf diesem Gerät')),el('p',tr('Push ist freiwillig. Beim Aktivieren speichern wir die Push-Adresse, technische Schlüssel und deine Einstellungen. Du kannst Push hier jederzeit ausschalten.')),info,feedback,issue,...buttons);
   panel.prepend(card);panel.prepend(el('h2',tr('Push & Erinnerungen')));
   const current=()=>user?.id===uid&&mode==='noticeprefs'&&panel.contains(card);
   let busy=false;
@@ -4371,6 +4454,7 @@ render=async function(){
 // Do not sign out a second account or overwrite shared storage when another tab changes session.
 function endAccountView(switched){
   if(!user)return;
+  rememberBeta(null);$('betaReview').hidden=true;
   user=team=role=roleTeam=pendingTeam=lastPhoto=chatTarget=notificationEvent=null;
   window.CoachLocale?.account(null);
   ++viewRequest;++teamRequest;++roleRequest;

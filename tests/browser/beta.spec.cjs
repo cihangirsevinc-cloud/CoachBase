@@ -274,6 +274,57 @@ for(const mobile of [true,false]){
     await expect(p.locator('#loginTitle')).toHaveText('Sign in');
     await expect(p.locator('.login-check')).toHaveText('Open beta check');
   });
+  test('Beta-Regeln, Passwortlink und dreisprachige Hinweise',async({page:p})=>{
+    test.setTimeout(30000);
+    if(mobile)await p.setViewportSize({width:320,height:660});
+    await p.goto(url);
+    const rules=p.locator('#loginBeta');
+    await expect(rules).not.toBeChecked();
+    await p.locator('#email').fill('beta@example.invalid');
+    await p.locator('#pw').fill('fixture');
+    await p.locator('#signin').click();
+    await expect(p.locator('#loginError')).toContainText('18 Jahre');
+    await expect(rules).toBeFocused();
+    await p.locator('#cbLanguage').selectOption('tr');
+    await expect(p.locator('#loginError')).toContainText('18 yaş');
+    await expect(rules).toHaveAccessibleName(/18 yaş/);
+    await p.locator('#forgotPw').click();
+    await expect(rules).toBeHidden();
+    await expect(p.locator('#login a.beta-info')).toBeVisible();
+    await p.goto(url+'rechtliches.html');
+    await expect(p.locator('html')).toHaveAttribute('lang','tr');
+    for(const [lang,title,privacy,notice] of [['de','Datenschutz und Impressum','Datenschutzhinweise','Impressum'],['en','Privacy and legal notice','Privacy notice','Legal notice'],['tr','Gizlilik ve yasal bilgiler','Gizlilik bildirimi','Yasal bilgiler']]){
+      await p.locator('#legalLanguage').selectOption(lang);
+      await expect(p.locator('h1')).toHaveText(title);
+      await expect(p.locator('#privacy h2')).toHaveText(privacy);
+      await expect(p.locator('#imprint h2')).toHaveText(notice);
+      await expect(p.locator('#deletion')).toContainText('30');
+      await expect(p.locator('#rules')).toContainText('18');
+      await expect(p.locator('#services')).toContainText('eu-west-1');
+      expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+      expect(await p.evaluate(code=>[...document.querySelectorAll('[data-en]')].every(n=>n.textContent.trim()&&(code==='de'||n.textContent===n.dataset[code])),lang)).toBe(true);
+    }
+    await p.locator('nav a[href="#imprint"]').click();
+    await expect(p.locator('#imprint')).toBeInViewport();
+    expect(await p.evaluate(()=>localStorage.getItem('coachbase-language'))).toBe('tr');
+  });
+  test('Bestehende Sitzung verlangt Bestätigung je Tab und Konto',async({page:p})=>{
+    await p.addInitScript(()=>{window.reviewBeta=true;window.testRole='player'});
+    await p.goto(url);
+    const panel=p.locator('#betaReview'),box=p.locator('#resumeBeta');
+    await expect(panel).toBeVisible();await expect(box).not.toBeChecked();
+    await expect(p.locator('#app')).toBeHidden();
+    await p.locator('#resumeGo').click();
+    await expect(p.locator('#resumeError')).toContainText('18 Jahre');
+    await box.check();await p.locator('#resumeGo').click();
+    await expect(p.locator('#panel')).toContainText('Nächste Termine');
+    await p.reload();
+    await expect(p.locator('#teamRole')).toHaveText('Spieler');
+    await p.evaluate(()=>sessionStorage.setItem('coachbase-beta-rules-v1','other'));
+    await p.reload();
+    await expect(panel).toBeVisible();await expect(box).not.toBeChecked();
+    expect(await writes(p)).toEqual([]);
+  });
   test('Spieltag mit 0 zu 0 zählt als Remis',async({page:p})=>{
     await open(p);await more(p,'Spieltage');
     await expect(p.locator('.fixture-score')).toContainText('Offen');
