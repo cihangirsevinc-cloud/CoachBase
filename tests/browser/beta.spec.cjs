@@ -39,6 +39,16 @@ async function open(p,role='owner'){
   await expect(p.locator('#panel')).toContainText('Nächste Termine');
 }
 
+async function checkLanguageTarget(p){
+  const target=await p.locator('#cbPicker').evaluate(el=>{
+    const rect=el.getBoundingClientRect();
+    return document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)?.id;
+  });
+  expect(target).toBe('cbLanguage');
+  await expect(p.locator('#cbLanguage')).toBeEnabled();
+  expect((await p.locator('#cbLanguage').boundingBox()).height).toBeGreaterThanOrEqual(40);
+}
+
 for(const mobile of [true,false]){
  test.describe(mobile?'Handyformat':'Desktop',()=>{
   test.use({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile,isMobile:mobile&&engine!=='firefox'});
@@ -59,6 +69,7 @@ for(const mobile of [true,false]){
       const box=await picker.boundingBox();
       expect(box.x+box.width).toBeLessThanOrEqual(p.viewportSize().width+1);
       expect(box.y).toBeLessThan(95);
+      await checkLanguageTarget(p);
       expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(p.viewportSize().width+1);
     }
     await p.locator('#forgotPw').click();
@@ -141,6 +152,7 @@ for(const mobile of [true,false]){
       const bounds=await p.locator('#cbPicker').boundingBox(),heading=await p.locator('h1').boundingBox();
       expect(bounds.y).toBeLessThan(heading.y+heading.height);
       expect(bounds.x).toBeGreaterThan(heading.x+heading.width);
+      await checkLanguageTarget(p);
       const layout=await p.evaluate(()=>({
         width:document.documentElement.scrollWidth,
         overflow:[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1||el.scrollWidth>el.clientWidth+1&&el.clientWidth>0).map(el=>[el.id||el.className||el.nodeName,el.getBoundingClientRect().right,el.scrollWidth]).slice(0,20)
