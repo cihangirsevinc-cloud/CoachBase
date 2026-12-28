@@ -60,7 +60,7 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 
 | Ablauf | Erwartetes Ergebnis |
 | --- | --- |
-| Version nach Aktualisierung | Oben steht V0.9.28 · B3.19. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
+| Version nach Aktualisierung | Oben steht V0.9.29 · B3.19. Bei einer älteren Ansicht unter „Mehr“ die App aktualisieren. |
 | Haupttrainer und Co-Trainer | Unter den Mannschaftszahlen stehen vier Schnellzugriffe. Der Mannschaftsname im Formular stimmt mit der Auswahl überein. |
 | Spieler | Keine Trainer-Schnellzugriffe. Der Spieler kann nur die für seine Mannschaft vorgesehenen Daten sehen. |
 | Trainingsplan | Eigene Übungen und eine Übung aus der Bibliothek hinzufügen. Reihenfolge, Dauer, Speichern und erneutes Öffnen prüfen. Spieler können den Ablauf lesen. |
@@ -77,7 +77,10 @@ Für diesen Durchlauf genügen bereits freigegebene Testkonten. Keine Nachricht 
 | Spielerarchiv | Nur das neu angelegte Testprofil archivieren und wieder aufnehmen. Anzahl auf der Startseite und vorherige Spielwerte prüfen. |
 | Verbindungsabbruch | Bei einer fehlgeschlagenen Abfrage der Mannschaftsliste „Erneut versuchen“ antippen. Nach dem Wiederverbinden erscheint die Liste. Es wird keine Mannschaft angelegt. |
 | Schnelle Wechsel | Bei langsamer Verbindung von der Anwesenheit oder der Kasse in eine andere Testmannschaft wechseln. Auch nach dem Laden bleibt nur die gewählte Mannschaft sichtbar. |
-| Anwesenheit | Einen fiktiven Testspieler auswählen. Im Offline-Modus eine Rückmeldung ändern. Die App muss den letzten bestätigten Wert anzeigen. Nach dem Wiederverbinden darf sie die Änderung nicht selbstständig senden. |
+| Anwesenheit | Einen fiktiven Testspieler auswählen. Im Offline-Modus die Anwesenheit ändern. Die App muss den letzten bestätigten Wert anzeigen. Nach dem Wiederverbinden darf sie die Änderung nicht selbstständig senden. |
+| Anwesenheit und Rückmeldung | Als Haupttrainer bei einem vergangenen Training mit Absage „Anwesend“ wählen. Neu öffnen und die Absage in beiden Konten prüfen. Auch „Verspätet“, „Abwesend“, „Entschuldigt“, „Verletzt“ und „Noch nicht erfasst“ testen. |
+| Trainingsstatistik | Nur vergangene Trainings zählen. Mit je einem Eintrag pro Auswahl ergibt sich eine Teilnahme von 2 aus 5 (40 %). Spiele und fehlende Angaben beeinflussen die Quote nicht. |
+| Abgleich | Nur nach Bestätigung werden fehlende Einträge aus Zu- und Absagen ergänzt. Bereits erfasste Anwesenheiten bleiben unverändert. |
 | Mannschaftskasse | Nur bei einer bestehenden fiktiven Testbuchung „als bezahlt markieren“ antippen und abbrechen. Der Eintrag muss offen bleiben. Eine Stornierung ebenfalls vor der Bestätigung abbrechen. Nach einem Wechsel des Haupttrainers darf die alte Ansicht keine Zahlung oder Stornierung mehr auslösen. |
 | Chat | Im Schnellzugriff „Mannschaft informieren“ öffnen und abbrechen. Im Chat darf kein Entwurf erscheinen. Eine ausdrücklich freigegebene Testnachricht muss beim Empfänger genau einmal ankommen. |
 | Meine Rolle | Unter „Mehr“ → „Meine Rolle“ Mannschaft und Rolle prüfen. Zur zweiten Testmannschaft wechseln, dann „Rolle erneut prüfen“ antippen. Haupttrainer sehen die Einladungsfunktion. Spieler und Co-Trainer sehen weder diese Funktion noch die Kasse. |

@@ -1591,3 +1591,76 @@ test('head coach can correct linked replies after kickoff without touching atten
   rows.reject=false;rows.teams[0].owner_id='someone';select.value='no';await select.onchange();
   assert.deepEqual(s.saved,[['event_responses',{event_id:'past-id',user_id:'p',status:'yes'}]]);
 });
+
+test('all six attendance marks are independent of the linked calendar reply',async()=>{
+  const rows=rosterData();rows.attendance=[];
+  rows.events[1].kind='training';
+  rows.event_responses=[{event_id:'past-id',user_id:'hidden-account',status:'no'},
+    {event_id:'training-id',user_id:'hidden-account',status:'yes'}];
+  const s=await app(rows);await visit(s,'attendance');
+  const panel=s.e.panel,select=findClass(panel,'attendance-event')[0];
+  assert.match(findClass(panel,'attendance-reply')[0].text,/Zusage/);
+  select.value='past-id';await select.onchange();
+  const choice=findClass(panel,'attendance-answer')[0];
+  assert.equal(choice.value,'unknown');
+  assert.match(findClass(panel,'attendance-reply')[1].text,/Kein Konto verknüpft/);
+  assert.deepEqual(choice.children.map(o=>o.textContent),['⚪ Noch nicht erfasst','🟢 Anwesend','🔴 Abwesend','🟡 Entschuldigt','🟠 Verletzt','🟣 Verspätet']);
+  for(const status of ['yes','no','excused','injured','late','unknown']){
+    choice.value=status;await choice.onchange();
+    assert.deepEqual(s.saved.at(-1),['attendance',{team_id:'a',event_id:'past-id',player_id:'p1',status}]);
+    assert.match(findClass(panel,'attendance-reply')[0].text,/Absage/);
+  }
+  assert.equal(s.saved.length,6);assert.equal(rows.event_responses[0].status,'no');
+  select.value='training-id';await select.onchange();
+  assert.equal(findClass(panel,'attendance-answer')[0].value,'unknown');
+});
+test('attendance ignores late replies for a previous selection and handles failed reads',async()=>{
+  const rows=rosterData();rows.attendance=[];
+  rows.event_responses=[{event_id:'past-id',user_id:'hidden-account',status:'no'}];
+  const s=await app(rows);await visit(s,'attendance');
+  const select=findClass(s.e.panel,'attendance-event')[0];
+  const wait=pauseRead(s,'event_responses');select.value='past-id';const prior=select.onchange(),resume=await wait();
+  select.value='training-id';await select.onchange();resume();await prior;
+  assert.match(findClass(s.e.panel,'attendance-reply')[0].text,/Offen/);
+  delete rows.event_responses;select.value='past-id';await select.onchange();
+  assert.match(findClass(s.e.panel,'attendance-reply')[0].text,/Nicht verfügbar/);
+  assert.equal(findClass(s.e.panel,'attendance-answer')[0].value,'unknown');assert.deepEqual(s.saved,[]);
+});
+test('participation includes late arrivals, excludes unknown marks, future training and matches',async()=>{
+  const rows=rosterData(),marks=['yes','no','excused','injured','late','unknown'];
+  rows.attendance=marks.map((status,i)=>{
+    rows.events.push({...rows.events[1],id:'old'+i,kind:'training'});
+    return {team_id:'a',event_id:'old'+i,player_id:'p1',status};
+  });
+  for(const event_id of ['training-id','past-id'])rows.attendance.push({team_id:'a',event_id,player_id:'p1',status:'yes'});
+  rows.attendance.push({team_id:'a',event_id:'old0',player_id:'p2',status:'no'});
+  const s=await app(rows);await visit(s,'stats');
+  const cards=findClass(s.e.panel,'attendance-stats');
+  assert.equal(cards.length,3);
+  assert.match(cards[0].text,/40 % Teilnahme · 2 von 5.*Anwesend 1.*Abwesend 1.*Entschuldigt 1.*Verletzt 1.*Verspätet 1.*Noch nicht erfasst 1/);
+  assert.match(cards[1].text,/0 % Teilnahme · 0 von 1.*Noch nicht erfasst 5/);
+  assert.match(cards[2].text,/Noch keine Anwesenheit erfasst.*Noch nicht erfasst 6/);
+  assert.doesNotMatch(cards[2].text,/NaN|% Teilnahme/);
+  assert.doesNotMatch(s.e.panel.text,/Archivtest|Fremdteam|Zusagen/);
+});
+test('attendance import fills only missing or unknown marks after confirmation',async()=>{
+  const rows=rosterData();
+  rows.players[1].account_id='two';rows.players[2].account_id='three';
+  rows.attendance=['injured','unknown'].map((status,i)=>({team_id:'a',player_id:'p'+(i+1),event_id:'training-id',status}));
+  rows.event_responses=['hidden-account','two','three'].map((user_id,i)=>({event_id:'training-id',user_id,status:i===1?'no':'yes'}));
+  const s=await app(rows);await visit(s,'syncattendance');
+  const pick=s.e.panel.children[1].children[0];pick.value='training-id';
+  s.run('confirm=()=>true');await s.e.panel.children.at(-1).onclick();
+  assert.deepEqual(s.saved,[['attendance',[{team_id:'a',event_id:'training-id',player_id:'p3',status:'yes'}]],['attendance',{status:'no'}]]);
+  assert.deepEqual(rows.attendance.map(r=>r.status),['injured','no']);
+});
+test('recorded attendance remains private to the head coach',async()=>{
+  for(const role of ['player','coach']){
+    const rows=rosterData(role);rows.attendance=[{team_id:'a',event_id:'training-id',player_id:'p1',status:'injured'}];
+    const s=await app(rows);
+    for(const mode of ['attendance','stats','syncattendance']){
+      await visit(s,mode);assert.doesNotMatch(s.e.panel.text,/Lina Weiß|Verletzt/);
+      assert.deepEqual(s.saved,[]);
+    }
+  }
+});

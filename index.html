@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.28 · B3.19';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.29 · B3.19';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -319,6 +319,18 @@ button.field-pin.filled:active{z-index:2;cursor:grabbing}
 #panel .load-error p{color:var(--muted)}
 #panel .load-error button,#teamReload{margin:4px 0;min-height:46px}
 #panel .attendance-answer,#panel .attendance-event{min-height:46px;font-size:16px}
+.attendance-card h3,.attendance-stats h3{margin:0 0 8px;font-size:18px}
+.attendance-reply,.attendance-hint,.attendance-card label,.attendance-card [role=status]{font-size:14px;color:var(--muted);margin:6px 0}
+.attendance-card label{display:block;margin:12px 0 0;font-weight:600}
+.attendance-reply strong{color:var(--text)}
+.attendance-reply .yes{color:#91edcf}
+.attendance-reply .no{color:#ffb8b4}
+#panel .attendance-answer{display:block;margin:5px 0 0;background:var(--surface);font-weight:500}
+.attendance-stats progress{display:block;width:100%;height:9px;accent-color:#62dbb2;margin:8px 0 14px}
+.attendance-rate{color:var(--link);font-weight:650}
+.attendance-breakdown{margin:10px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px}
+.attendance-breakdown dt{color:var(--muted)}
+.attendance-breakdown dd{margin:0;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
 #panel article [role=status]:empty{display:none}
 #teamTitle,.chat-by strong,.chat-link strong{overflow-wrap:anywhere;min-width:0}
 @media(max-width:370px){
@@ -2006,10 +2018,19 @@ async function showDashboard(p,id){
   await fillReplyViews(views,p,id,user.id,'dashboard');
 }
 
-async function attendanceScreen(panel,get,tid,current){
+// Calendar replies and attendance share legacy codes, but are saved independently.
+const attendanceOptions=[
+  ['unknown','Noch nicht erfasst','⚪'],['yes','Anwesend','🟢'],['no','Abwesend','🔴'],
+  ['excused','Entschuldigt','🟡'],['injured','Verletzt','🟠'],['late','Verspätet','🟣']
+];
+function attendanceRows(tid,current){
+  return Promise.all(['players','events','attendance'].map(table=>
+    squadPages(db.from(table).select('*').eq('team_id',tid).order('id'),current)));
+}
+async function attendanceScreen(panel,tid,current){
   const title=el('h2','Anwesenheit');
   panel.replaceChildren(title,el('p','Termine und Kader werden geladen …'));
-  const [players,events,records]=await Promise.all([get('players'),get('events'),get('attendance')]);
+  const [players,events,records]=await attendanceRows(tid,current);
   if(!current())return;
   const active=players.filter(p=>!p.archived);
   if(!events.length||!active.length){
@@ -2027,20 +2048,40 @@ async function attendanceScreen(panel,get,tid,current){
   }
   selector.value=events[0].id;selector.className='attendance-event';label.append(selector);
   panel.replaceChildren(title,label,list);
-  let saving=0;
-  const draw=()=>{
+  let saving=0,revision=0;
+  const draw=async()=>{
+    if(!current())return;
+    const eid=selector.value,request=++revision;
+    const isSelected=()=>current()&&selector.value===eid&&revision===request;
+    list.replaceChildren(el('p','Rückmeldungen werden geladen …'));
+    let replies=[];
+    if(active.some(player=>player.account_id)){
+      try{replies=(await fetchReplies([eid],true,user.id)).get(eid)}
+      catch{replies=null}
+    }
+    if(!isSelected())return;
     list.replaceChildren();
-    const eid=selector.value;
     for(const player of active){
-      const card=el('article',''),choice=el('select',''),feedback=el('p',''),name=el('label',player.name);
+      const card=el('article',''),choice=el('select',''),feedback=el('p',''),label=el('label','Anwesenheit');
+      card.className='attendance-card';
+      const info=el('p','Rückmeldung: '),reply=el('strong','Kein Konto verknüpft');
+      info.className='attendance-reply';
+      if(player.account_id){
+        if(replies){
+          const status=ownReply(replies,player.account_id);
+          reply.className=status;reply.textContent=replyLabels[status];
+        }else reply.textContent='Nicht verfügbar';
+      }
+      info.append(reply);
       choice.className='attendance-answer';feedback.setAttribute('role','status');
-      for(const [value,text] of [['unknown','Offen'],['yes','Zusage'],['no','Absage']]){
-        const option=el('option',text);option.value=value;choice.append(option);
+      choice.setAttribute('aria-label','Anwesenheit von '+player.name);
+      for(const [value,text,dot] of attendanceOptions){
+        const option=el('option',dot+' '+text);option.value=value;choice.append(option);
       }
       const previous=records.find(r=>r.event_id===eid&&r.player_id===player.id);
       let confirmed=previous?.status||'unknown';
       choice.value=confirmed;
-      const valid=()=>current()&&selector.value===eid&&list.contains(card);
+      const valid=()=>isSelected()&&list.contains(card);
       choice.onchange=async()=>{
         if(!valid()||choice.disabled||choice.value===confirmed)return;
         const data={team_id:tid,event_id:eid,player_id:player.id,status:choice.value};
@@ -2066,10 +2107,50 @@ async function attendanceScreen(panel,get,tid,current){
           }
         }
       };
-      name.append(choice);card.append(name,feedback);list.append(card);
+      label.append(choice);card.append(el('h3',player.name),info,label,feedback);list.append(card);
     }
   };
-  selector.onchange=draw;draw();
+  selector.onchange=draw;await draw();
+}
+
+async function trainingParticipation(panel,tid,current){
+  panel.replaceChildren(el('h2','Trainingsbeteiligung'));
+  const [players,events,records]=await attendanceRows(tid,current);
+  if(!current())return;
+  const active=players.filter(player=>!player.archived);
+  if(!active.length){panel.append(el('p','Der aktive Kader ist leer.'));return}
+  const now=Date.now(),ids=new Set(events.filter(e=>e.kind==='training'&&Date.parse(e.starts_at)<=now).map(e=>e.id));
+  const hint=el('p','Die Quote berücksichtigt nur vergangene Trainings mit erfasster Anwesenheit. Verspätet zählt als Teilnahme. Abwesend, entschuldigt und verletzt zählen als Fehlzeiten.');
+  hint.className='attendance-hint';panel.append(hint);
+  const totals=new Map();
+  for(const player of active)totals.set(player.id,Object.fromEntries(attendanceOptions.map(([key])=>[key,0])));
+  for(const row of records){
+    const count=totals.get(row.player_id);
+    if(count&&ids.has(row.event_id)&&Object.hasOwn(count,row.status))count[row.status]++;
+  }
+  for(const player of active){
+    const count=totals.get(player.id),present=count.yes+count.late;
+    const recorded=present+count.no+count.excused+count.injured;
+    count.unknown=ids.size-recorded;
+    const card=el('article','');card.className='attendance-stats';card.append(el('h3',player.name));
+    if(recorded){
+      const percent=Math.round(100*present/recorded);
+      const rate=el('div',percent+' % Teilnahme · '+present+' von '+recorded);
+      rate.className='attendance-rate';
+      const bar=el('progress','');bar.max=recorded;bar.value=present;
+      bar.setAttribute('aria-label','Trainingsbeteiligung von '+player.name);
+      card.append(rate,bar);
+    }else card.append(el('p',ids.size?'Noch keine Anwesenheit erfasst.':'Noch keine vergangenen Trainings.'));
+    if(ids.size){
+      const detail=el('dl','');detail.className='attendance-breakdown';
+      for(const [value,text,dot] of attendanceOptions){
+        if(value!=='unknown')detail.append(el('dt',dot+' '+text),el('dd',String(count[value])));
+      }
+      detail.append(el('dt','⚪ Noch nicht erfasst'),el('dd',String(count.unknown)));
+      card.append(detail);
+    }
+    panel.append(card);
+  }
 }
 
 const originalRender=render;
@@ -2079,7 +2160,7 @@ render=async function(){
  const get=async t=>check(await db.from(t).select('*').eq('team_id',id));
  if(m==='dashboard')return showDashboard(p,id);
  const valid=activeView();
- if(m==='attendance')return attendanceScreen(p,get,id,valid);
+ if(m==='attendance')return attendanceScreen(p,id,valid);
  await originalRender();if(!valid())return;
  const rows=await get('cash_entries');if(!valid())return;
  const sum=rows.reduce((a,r)=>a+(r.paid?(r.kind==='expense'?-1:1)*Number(r.amount):0),0);p.prepend(el('article','Kontostand: '+sum.toFixed(2)+' € · Offen: '+rows.filter(r=>!r.paid&&r.kind==='fine').reduce((a,r)=>a+Number(r.amount),0).toFixed(2)+' €'));
@@ -2298,7 +2379,7 @@ render=async function(){
  if(id!==team?.id||m!==mode)return;
  if(['cash_entries','fine_catalog','attendance','stats','members'].includes(m)&&role!=='owner'){p.replaceChildren(el('p','Nur der Haupttrainer hat Zugriff.'));return}
  if(m==='members'){showInviteForm(p,id);return}
- if(m==='stats'){p.replaceChildren(el('h2','Trainingsbeteiligung'));const valid=activeView();const [ps,es,as]=await Promise.all(['players','events','attendance'].map(async t=>check(await db.from(t).select('*').eq('team_id',id))));if(!valid())return;if(!ps.some(p=>!p.archived))p.append(el('p','Der aktive Kader ist leer.'));const ids=new Set(es.filter(e=>e.kind==='training'&&new Date(e.starts_at)<=new Date()).map(e=>e.id));for(const player of ps.filter(p=>!p.archived)){const a=as.filter(r=>r.player_id===player.id&&ids.has(r.event_id)&&r.status!=='unknown');p.append(el('article',player.name+' · '+(a.length?Math.round(100*a.filter(r=>r.status==='yes').length/a.length)+' % Zusagen':'Keine Rückmeldungen')+' · '+a.length+' erfasste Termine'))}return}
+ if(m==='stats')return trainingParticipation(p,id,activeView());
  return v2render();
 };
 for(const [k,t] of [['members','👥 Einladen'],['stats','📊 Statistik']]){const b=el('button',t);b.cbMode=k;b.onclick=act(async()=>{mode=k;await render()});$('nav').append(b)}
@@ -2306,7 +2387,7 @@ for(const [k,t] of [['members','👥 Einladen'],['stats','📊 Statistik']]){con
 
 const v3render=render;
 render=async function(){
- if(mode!=='responses'){const stillHere=activeView();await v3render();if(!stillHere())return;if(mode==='stats')for(const a of $('panel').querySelectorAll('article')){const match=a.textContent.match(/(\d+) %/);if(match){const bar=document.createElement('progress');bar.max=100;bar.value=Number(match[1]);a.append(bar)}}return}
+ if(mode!=='responses')return v3render();
  return showResponses();
 };
 const rb=el('button','✓ Rückmeldungen');rb.onclick=act(async()=>{mode='responses';await render()});$('nav').append(rb);
@@ -2775,21 +2856,35 @@ if(m==='syncattendance'){
     const eid=e.value;if(!valid()||!eid)return;
     e.disabled=b.disabled=true;
     try{
-      const rs=check(await db.from('event_responses').select('*').eq('event_id',eid));
+      const [replies,records]=await Promise.all([
+        fetchReplies([eid],true,user.id),
+        squadPages(db.from('attendance').select('player_id,status').eq('team_id',id).eq('event_id',eid).order('player_id'),valid)
+      ]);
       if(!valid()||e.value!==eid)return;
-      const data=players.flatMap(a=>{
-        const r=a.account_id&&rs.find(x=>x.user_id===a.account_id);
-        return r?[{team_id:id,event_id:eid,player_id:a.id,status:r.status}]:[];
-      });
-      if(!data.length){msg('Keine verknüpften Rückmeldungen');return}
-      if(!confirm(data.length+' Rückmeldungen übernehmen und die bisherigen Angaben dieser Spieler ersetzen?')){
+      const previous=new Map(records.map(row=>[row.player_id,row.status]));
+      const data=[];
+      for(const player of players){
+        if(!player.account_id||(previous.has(player.id)&&previous.get(player.id)!=='unknown'))continue;
+        const status=ownReply(replies.get(eid),player.account_id);
+        if(status!=='unknown')data.push({team_id:id,event_id:eid,player_id:player.id,status});
+      }
+      if(!data.length){msg('Keine neuen Rückmeldungen für offene Einträge.');return}
+      if(!confirm('Für „'+events.find(item=>item.id===eid)?.title+'“ die Anwesenheit aus '+data.length+
+        (data.length===1?' Rückmeldung':' Rückmeldungen')+' übernehmen? Eine Zusage zählt als anwesend, eine Absage als abwesend.')){
         msg('Abgebrochen. Die Anwesenheit bleibt unverändert.');return;
       }
-      check(await db.from('attendance').upsert(data,{onConflict:'event_id,player_id'}));
-      if(valid())msg('Rückmeldungen übernommen.');
+      // Ignore concurrent inserts and only update records still unmarked at write time.
+      const missing=data.filter(row=>!previous.has(row.player_id));
+      if(missing.length)check(await db.from('attendance').upsert(missing,{onConflict:'event_id,player_id',ignoreDuplicates:true}));
+      for(const status of ['yes','no']){
+        const ids=data.filter(row=>row.status===status&&previous.has(row.player_id)).map(row=>row.player_id);
+        if(!valid()||e.value!==eid)return;
+        if(ids.length)check(await db.from('attendance').update({status}).eq('team_id',id).eq('event_id',eid).eq('status','unknown').in('player_id',ids));
+      }
+      if(valid())msg('Abgleich abgeschlossen. Bitte prüfe die Anwesenheit.');
     }finally{e.disabled=b.disabled=false}
   }));
-  p.append(b);return;
+  p.append(el('p','Nur fehlende Angaben werden ergänzt. Bereits erfasste Anwesenheiten bleiben erhalten. Bitte prüfe anschließend, wer tatsächlich dabei war.'),b);return;
 }
 const fines=await get('fine_catalog');if(!valid())return;
 const a=select(players,'Spieler'),f=select(fines,'Verstoß');const b=el('button','Strafe automatisch in Kasse buchen');b.onclick=act(async()=>{if(!valid())return;const fine=fines.find(x=>x.id===f.value),player=players.find(x=>x.id===a.value);if(!fine||!player||!e.value)throw Error('Termin, Spieler und Verstoß auswählen');if(!confirm(player.name+': '+fine.title+' – '+fine.amount+' € buchen?'))return;check(await db.from('cash_entries').upsert({team_id:id,player_id:player.id,source_event_id:e.value,source_fine_id:fine.id,title:player.name+' – '+fine.title,amount:fine.amount,kind:'fine',paid:false},{onConflict:'team_id,player_id,source_event_id,source_fine_id',ignoreDuplicates:true}));msg('Strafe gebucht oder bereits vorhanden')});p.append(b,el('p','Keine automatische Bestrafung von Absagen. Trainer bestätigt jeden Verstoß.'));
@@ -3252,7 +3347,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.28';
+const version='0.9.29';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
