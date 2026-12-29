@@ -446,6 +446,128 @@ for(const mobile of [true,false]){
     await expect(p.locator('.match-totals strong')).toHaveText(['0','1','0']);
     expect(await writes(p)).toEqual([['matches','update']]);
   });
+  async function newCoachPlan(p){
+    await open(p,'coach');
+    await p.locator('#nav [aria-label=Training]').click();
+    await button(p,'+ Plan').click();
+    const dlg=p.locator('#quickDialog');
+    await expect(dlg.locator('.context')).toHaveText('FC Alpha');
+    await dlg.locator('[name=title]').fill('Co-Test');
+    await dlg.locator('.plan-step textarea').fill('Passspiel');
+    await dlg.locator('.plan-step input').fill('10');
+    await expect(dlg.locator('.plan-total')).toHaveText('1 Übung · 10 Min.');
+    return dlg;
+  }
+  test('Co-Trainer | Plan, Übungen, Übernahme in einen einzelnen Termin',async({page:p})=>{
+    const dlg=await newCoachPlan(p);
+    await button(dlg,'+ Eigene Übung').click();
+    await dlg.locator('.plan-step textarea').last().fill('Testlauf');
+    await dlg.locator('.plan-step input').last().fill('15');
+    await button(dlg,'Übung 2 nach oben').click();
+    await expect(dlg.locator('.plan-total')).toHaveText('2 Übungen · 25 Min.');
+    await button(dlg,'Speichern').click();
+    await expect(p.locator('.plan-meta')).toContainText('25 Min.');
+    await button(p,'Training ansetzen').click();
+    await expect(dlg.locator('[name=notes]')).toHaveValue('1. 15 Min. · Testlauf\n2. 10 Min. · Passspiel');
+    await expect(dlg.locator('[name=kind]')).toBeDisabled();
+    await dlg.locator('[name=starts_at]').fill('2099-08-16T17:45');
+    await dlg.locator('[name=location]').fill('Testplatz');
+    await button(dlg,'Speichern').click();
+    await expect(p.locator('.agenda-card.training')).toContainText('Testplatz');
+    await expect(p.locator('.agenda-card.training')).toContainText('Co-Test');
+    expect(await writes(p)).toEqual([['training_plans','insert'],['events','insert']]);
+  });
+  test('Co-Trainer | Mannschaftswechsel trennt Plan und Berechtigungen',async({page:p})=>{
+    const dlg=await newCoachPlan(p);
+    await button(dlg,'Speichern').click();
+    await expect(p.locator('.plan-meta')).toHaveText('1 Übung · 10 Min.');
+    await p.locator('#teams').selectOption('b');
+    await expect(p.locator('#teamRole')).toHaveText('Spieler');
+    await expect(p.locator('#panel')).toContainText('Noch keine Trainingspläne');
+    await expect(p.locator('#panel')).not.toContainText('Co-Test');
+    await expect(button(p,'+ Plan')).toHaveCount(0);
+    await p.locator('#teams').selectOption('a');
+    await expect(p.locator('#teamRole')).toHaveText('Co-Trainer');
+    await expect(button(p,'+ Plan')).toBeVisible();
+    await expect(p.locator('#panel')).toContainText('Co-Test');
+    expect(await writes(p)).toEqual([['training_plans','insert']]);
+  });
+  test('Co-Trainer | Rollenentzug vor dem Speichern schützt den offenen Entwurf',async({page:p})=>{
+    const dlg=await newCoachPlan(p);
+    await p.evaluate(()=>window.changeCoachRole('player'));
+    await button(dlg,'Speichern').click();
+    await expect(dlg.getByRole('alert')).toContainText('Berechtigung');
+    await expect(dlg.locator('[name=title]')).toHaveValue('Co-Test');
+    await button(dlg,'Abbrechen').click();
+    await more(p,'Meine Rolle');
+    await expect(p.locator('#teamRole')).toHaveText('Spieler');
+    await p.locator('#nav [aria-label=Training]').click();
+    await expect(button(p,'+ Plan')).toHaveCount(0);
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Co-Trainer | Offline-Plan bleibt editierbar, keine stille Übermittlung',async({page:p,context})=>{
+    const dlg=await newCoachPlan(p);
+    await context.setOffline(true);
+    await expect.poll(()=>p.evaluate(()=>navigator.onLine)).toBe(false);
+    await button(dlg,'Speichern').click();
+    await expect(dlg.getByRole('alert')).toContainText('offline');
+    await context.setOffline(false);
+    await expect.poll(()=>p.evaluate(()=>navigator.onLine)).toBe(true);
+    await expect(dlg.locator('.plan-step textarea')).toHaveValue('Passspiel');
+    expect(await writes(p)).toEqual([]);
+    await button(dlg,'Speichern').click();
+    await expect(dlg).toBeHidden();
+    expect(await writes(p)).toEqual([['training_plans','insert']]);
+  });
+  test('Co-Trainer | Rollenkarte und Verwaltung bleiben getrennt',async({page:p})=>{
+    await open(p,'coach');
+    await more(p,'Meine Rolle');
+    await expect(p.locator('.role-card')).toContainText('Co-Trainer');
+    await expect(button(p,'Mitglieder einladen')).toHaveCount(0);
+    await p.locator('#nav [aria-controls=navdetails]').click();
+    const menu=p.locator('#navdetails');
+    for(const name of ['Einladen','Team verwalten','Anwesenheit','Abgleich','Trainingsstatistik','Kasse','Strafenkatalog','Strafen zuordnen'])
+      await expect(button(menu,name)).toHaveCount(0);
+    for(const name of ['Teamchat','Spieltage','Spielwerte','Aufstellungen','Übungen','Taktiktafel'])
+      await expect(button(menu,name)).toBeVisible();
+    await button(menu,'Konto & Daten').click();
+    await expect(button(p,'Mannschaft endgültig löschen')).toHaveCount(0);
+    await expect(button(p,'Mannschaftsdaten prüfen')).toHaveCount(0);
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Co-Trainer | Kaderprofil ändern und Konto unverändert lassen',async({page:p})=>{
+    await open(p,'coach');await p.locator('#nav [aria-label=Kader]').click();
+    await p.locator('.player-row').filter({hasText:'Max Test'}).click();
+    await button(p.locator('#playerDialog'),'Profil bearbeiten').click();
+    const dlg=p.locator('#quickDialog');
+    await expect(dlg.locator('[name=account_id]')).toHaveCount(0);
+    await dlg.locator('[name=position]').fill('Abwehr');
+    await button(dlg,'Speichern').click();
+    await expect(p.locator('.player-row').filter({hasText:'Max Test'})).toContainText('Abwehr');
+    expect(await p.evaluate(()=>window.fixturePlayerLink())).toBe('player');
+    expect(await writes(p)).toEqual([['players','update']]);
+    await p.locator('#teams').selectOption('b');
+    await expect(p.locator('#teamRole')).toHaveText('Spieler');
+    await expect(button(p,'Spieler hinzufügen')).toHaveCount(0);
+  });
+  test('Co-Trainer | Ergebnis und Aufstellung speichern und wieder öffnen',async({page:p})=>{
+    await open(p,'coach');await more(p,'Spieltage');
+    await button(p,'Ergebnis & Anstoß').click();
+    const dlg=p.locator('#quickDialog');
+    await dlg.locator('[name=goals_for]').fill('2');
+    await dlg.locator('[name=goals_against]').fill('1');
+    await button(dlg,'Speichern').click();
+    await expect(p.locator('.fixture-score')).toContainText('2 : 1');
+    await button(p,'Aufstellen').click();
+    await p.locator('button.field-pin').first().click();
+    await p.locator('.pick-player').filter({hasText:'Max Test'}).click();
+    await p.locator('select[aria-label=Formation]').selectOption('4-2-3-1');
+    await button(p,'Als neue Aufstellung speichern').click();
+    await button(p,'Aufstellung öffnen').click();
+    await expect(p.locator('select[aria-label=Formation]')).toHaveValue('4-2-3-1');
+    await expect(p.locator('button.field-pin').first()).toContainText('Max Test');
+    expect(await writes(p)).toEqual([['matches','update'],['lineups','insert']]);
+  });
   test('Co-Trainer erfasst Spielwerte, Profil und Übersicht stimmen überein',async({page:p})=>{
     await open(p,'coach');await more(p,'Spielwerte');
     await p.locator('select[aria-label="Spieltag"]').selectOption('m');

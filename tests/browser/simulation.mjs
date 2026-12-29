@@ -19,6 +19,8 @@ export function createClient() {
     match_player_stats:[],lineups:[],attendance:[],messages:window.testMessages||[],training_plans:[],exercise_library:[]
   };
   db.events.push(...(window.testEvents||[]));
+  window.changeCoachRole=role=>{db.team_members.find(m=>m.team_id==='a'&&m.user_id==='coach').role=role};
+  window.fixturePlayerLink=()=>db.players.find(p=>p.id==='p').account_id;
   window.testWrites=[];
   window.mailLanguages=[];
   if(user)user.user_metadata={coachbase_language:window.testLanguage||sessionStorage.getItem('testLang:'+user.id)};
