@@ -52,6 +52,90 @@ create policy member_read on events for select to authenticated using(coach_priv
 create policy admin_write on events to authenticated using(coach_private.can_coach(team_id)) with check(coach_private.can_coach(team_id));
 create policy message_read on messages for select to authenticated using(coach_private.is_team_member(team_id));
 create policy message_send on messages for insert to authenticated with check(coach_private.is_team_member(team_id) and author_id=auth.uid());
+-- Player journey on a disposable instance. Match the reply policies reviewed 2026-12-29.
+alter table events add column id int generated always as identity primary key;
+alter table events add column kind text default 'training';
+alter table events add column starts_at timestamptz default now()+interval '1 hour';
+create table players(team_id int, account_id uuid, archived boolean);
+create table event_responses(event_id int references events(id), user_id uuid, status text, primary key(event_id,user_id));
+create table push_subscriptions(user_id uuid);
+alter table players enable row level security;
+alter table event_responses enable row level security;
+alter table push_subscriptions enable row level security;
+grant select, insert, update, delete on players,event_responses,push_subscriptions to authenticated;
+create policy player_read on players for select to authenticated using(coach_private.is_team_member(team_id) and archived is not true);
+create policy player_write on players to authenticated using(coach_private.can_coach(team_id)) with check(coach_private.can_coach(team_id));
+create policy push_own on push_subscriptions to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
+create policy require_live_session on push_subscriptions as restrictive to authenticated using(coach_private.has_live_session()) with check(coach_private.has_live_session());
+create function coach_private.reply_window_open(event_kind text,starts_at timestamptz) returns boolean language sql as $$
+  select event_kind='other' or starts_at>clock_timestamp()
+$$;
+create function coach_private.may_save_reply(target_event int,target_user uuid) returns boolean language sql security definer set search_path to '' as $$
+  select exists (select 1 from public.events e where e.id=target_event and (
+    (target_user=(select auth.uid()) and coach_private.is_team_member(e.team_id)
+      and coach_private.reply_window_open(e.kind,e.starts_at))
+    or (e.kind in ('training','match') and coach_private.is_team_admin(e.team_id)
+      and exists(select 1 from public.players p join public.team_members m on m.team_id=p.team_id and m.user_id=p.account_id
+        where p.team_id=e.team_id and p.account_id=target_user and p.archived is false))))
+$$;
+create policy read_calendar_reply on event_responses for select to authenticated using(
+  exists(select 1 from events e where e.id=event_responses.event_id and
+    (coach_private.is_team_admin(e.team_id) or (user_id=auth.uid() and coach_private.is_team_member(e.team_id)))));
+create policy insert_calendar_reply on event_responses for insert to authenticated with check(coach_private.may_save_reply(event_id,user_id));
+create policy update_calendar_reply on event_responses for update to authenticated
+  using(coach_private.may_save_reply(event_id,user_id)) with check(coach_private.may_save_reply(event_id,user_id));
+create policy delete_calendar_reply on event_responses for delete to authenticated
+  using(user_id=auth.uid() and coach_private.may_save_reply(event_id,user_id));
+set fixture.account='2';
+insert into event_responses values(1,auth.uid(),'yes');
+insert into push_subscriptions values(auth.uid());
+set fixture.account='3';
+set fixture.live='yes';
+insert into players values(1,auth.uid(),false),(1,null,true),(2,null,false);
+insert into push_subscriptions values(auth.uid());
+insert into events(team_id,kind,starts_at) values(1,'match',now()+interval '1 hour'),(1,'training',now());
+set local role authenticated;
+do $$
+declare v text; other_user uuid:='00000000-0000-4000-8000-000000000002';
+begin
+  assert (select count(*)=1 from players);
+  assert (select count(*)=1 and bool_and(user_id=auth.uid()) from push_subscriptions);
+  assert not exists(select from event_responses);
+  foreach v in array array['yes','unknown','no'] loop
+    insert into event_responses values(1,auth.uid(),v)
+    on conflict (event_id,user_id) do update set status=excluded.status;
+    assert (select count(*)=1 and bool_and(status=v) from event_responses);
+  end loop;
+  insert into event_responses values(3,auth.uid(),'yes');
+  update event_responses set status='no' where user_id=other_user;
+  assert not found;
+  delete from event_responses where user_id=other_user;
+  assert not found;
+  update players set archived=true;
+  assert not found;
+  begin
+    insert into event_responses values(3,other_user,'no');
+    raise exception 'Third-party reply accepted';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into event_responses values(2,auth.uid(),'yes');
+    raise exception 'Wrong team reply accepted';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into event_responses values(4,auth.uid(),'yes');
+    raise exception 'Late reply accepted';
+  exception when insufficient_privilege then null; end;
+  perform set_config('fixture.live','no',true);
+  assert not exists(select from event_responses);
+  assert not exists(select from push_subscriptions);
+  assert not exists(select from players);
+  perform set_config('fixture.live','yes',true);
+  perform set_config('fixture.account','1',true);
+  assert (select count(*)=3 from event_responses);
+  assert (select count(*)=2 from event_responses where status='yes');
+  assert (select count(*)=1 from players p join event_responses r on p.account_id=r.user_id where r.status='no' and not p.archived);
+end$$;
+reset role;
 -- FEEDBACK MIGRATION
 set local role anon;
 do $$begin
