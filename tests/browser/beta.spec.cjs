@@ -532,7 +532,11 @@ for(const mobile of [true,false]){
       await expect(button(menu,name)).toBeVisible();
     await button(menu,'Konto & Daten').click();
     await expect(button(p,'Mannschaft endgültig löschen')).toHaveCount(0);
-    await expect(button(p,'Mannschaftsdaten prüfen')).toHaveCount(0);
+    await button(p,'Mannschaftsdaten prüfen').click();
+    await expect(p.locator('#panel')).toContainText('Keine eigenen Mannschaften.');
+    await expect(p.locator('#panel')).toContainText('Nur der Mannschaftsinhaber kann diese Mannschaft löschen.');
+    await expect(p.locator('#panel')).not.toContainText('Kasseneinträge:');
+    await expect(p.locator('#panel')).not.toContainText('Anwesenheiten:');
     expect(await writes(p)).toEqual([]);
   });
   test('Co-Trainer | Kaderprofil ändern und Konto unverändert lassen',async({page:p})=>{
