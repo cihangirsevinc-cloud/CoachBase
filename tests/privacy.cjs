@@ -14,16 +14,30 @@ test('beta deadline adds 30 calendar days without setting an end date or trigger
   }
   assert.doesNotMatch(legal,/\bfetch\(|\.delete\(|localStorage\.setItem|<script[^>]+src=|<iframe|<img/);
 });
-test('legal page has all 3 versions and no real contact details in the draft',()=>{
-  for(const tag of legal.matchAll(/<(p|h[123]|strong|a)\b([^>]*)>(.*?)<\/\1>/g)){
+test('legal page translates all three versions, including the text around contact links',()=>{
+  for(const tag of legal.matchAll(/<(p|h[123]|strong|a|span)\b([^>]*)>(.*?)<\/\1>/g)){
     if(tag[2]===' href="./"'&&tag[3].includes('<span>Base'))continue;
+    if(tag[2]===' class="contact"'){
+      assert.match(tag[3],/^<span data-en="[^"]+" data-tr="[^"]+">[^<]+<\/span> <a href="mailto:/);
+      continue;
+    }
     assert.match(tag[2],/data-en="[^"]+" data-tr="[^"]+"/);
   }
-  assert.match(legal,/\[Straße, Hausnummer/);
-  assert.match(legal,/\[Kontakt-E-Mail\]/);
-  assert.doesNotMatch(legal,/mailto:|tel:|[\w.]+@[\w.]+\.[a-z]+/i);
   for(const id of ['rules','privacy','imprint','services','deletion','rights']){
     assert(legal.includes('id="'+id+'"')&&legal.includes('href="#'+id+'"'));
+  }
+});
+test('only the approved beta address is public and the owner details remain placeholders',()=>{
+  const email='betaapp.test1@gmail.com';
+  const link='<a href="mailto:'+email+'">'+email+'</a>';
+  for(const [id,count] of [['privacy',1],['rights',2],['imprint',1]]){
+    const section=legal.split('<section id="'+id+'">')[1].split('</section>')[0];
+    assert.equal(section.split(link).length-1,count);
+  }
+  assert.doesNotMatch(legal.replaceAll(link,''),/mailto:|tel:|[\w.+-]+@[\w.-]+\.[a-z]+/i);
+  assert.doesNotMatch(legal,/\[(Kontakt-E-Mail|Datenschutz-E-Mail|E-Mail-Adresse|contact email|privacy email|email address|iletişim e-postası|gizlilik e-postası|e-posta adresi)\]/i);
+  for(const field of ['[vollständiger Name oder Firma','[Straße, Hausnummer','[full name or business name','[street, number','[ad soyad veya şirket','[sokak, bina numarası']){
+    assert(legal.includes(field),field);
   }
 });
 test('age declaration is unticked and does not request a date of birth',()=>{

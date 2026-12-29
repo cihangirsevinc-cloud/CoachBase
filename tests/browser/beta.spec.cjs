@@ -398,6 +398,19 @@ for(const mobile of [true,false]){
       await expect(p.locator('h1')).toHaveText(title);
       await expect(p.locator('#privacy h2')).toHaveText(privacy);
       await expect(p.locator('#imprint h2')).toHaveText(notice);
+      const email='betaapp.test1@gmail.com';
+      const contacts=p.getByRole('link',{name:email,exact:true});
+      await expect(contacts).toHaveCount(4);
+      for(const link of await contacts.all()){
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('href','mailto:'+email);
+      }
+      await expect(p.locator('#imprint .contact')).toContainText({
+        de:'Support und Datenschutz',en:'Support and privacy',tr:'Destek ve gizlilik'
+      }[lang]);
+      await expect(p.locator('#imprint')).toContainText({
+        de:'[Straße, Hausnummer',en:'[street, number',tr:'[sokak, bina numarası'
+      }[lang]);
       await expect(p.locator('#deletion')).toContainText('30');
       await expect(p.locator('#rules')).toContainText('18');
       await expect(p.locator('#services')).toContainText('eu-west-1');
