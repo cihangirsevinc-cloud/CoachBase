@@ -136,6 +136,81 @@ begin
   assert (select count(*)=1 from players p join event_responses r on p.account_id=r.user_id where r.status='no' and not p.archived);
 end$$;
 reset role;
+-- Assistant coach in one team, player in another, no role in a third.
+-- Exercise the policy model on the runner only, without touching any live account.
+savepoint assistant_coach;
+set fixture.account='2';
+set fixture.live='yes';
+insert into team_members values(2,auth.uid(),'player');
+insert into teams values(3,'00000000-0000-4000-8000-000000000004');
+insert into events(team_id) values(3);
+alter table team_members enable row level security;
+grant select,update on team_members to authenticated;
+create policy member_read on team_members for select to authenticated using(coach_private.is_team_member(team_id));
+create policy member_admin on team_members to authenticated using(coach_private.is_team_admin(team_id)) with check(coach_private.is_team_admin(team_id));
+create table attendance(team_id int);
+insert into attendance values(1),(2);
+alter table attendance enable row level security;
+grant select on attendance to authenticated;
+create policy attendance_owner on attendance for select to authenticated using(coach_private.is_team_admin(team_id));
+do $$
+declare tab text;
+begin
+  foreach tab in array array['training_plans','lineups','matches','match_player_stats','exercise_library'] loop
+    execute format('create table %I(team_id int, label text)',tab);
+    execute format('insert into %I values(1,''A''),(2,''B''),(3,''C'')',tab);
+    execute format('alter table %I enable row level security',tab);
+    execute format('grant select,insert,update on %I to authenticated',tab);
+    execute format('create policy member_read on %I for select to authenticated using(coach_private.is_team_member(team_id))',tab);
+    execute format('create policy coach_write on %I to authenticated using(coach_private.can_coach(team_id)) with check(coach_private.can_coach(team_id))',tab);
+  end loop;
+end $$;
+set local role authenticated;
+do $$
+declare tab text; n int; results int;
+begin
+  assert coach_private.can_coach(1) and not coach_private.is_team_admin(1);
+  assert not coach_private.can_coach(2) and coach_private.is_team_member(2);
+  assert not coach_private.is_team_member(3);
+  assert not exists(select from cash_entries);
+  assert not exists(select from attendance);
+  assert not exists(select from team_invites);
+  assert not exists(select from events where team_id=3);
+  assert (select count(*)=1 and bool_and(user_id=auth.uid()) from event_responses);
+  update team_members set role='coach' where user_id=auth.uid() and team_id=2;
+  assert not found;
+  update event_responses set status='unknown' where user_id<>auth.uid();
+  assert not found;
+  foreach tab in array array['training_plans','lineups','matches','match_player_stats','exercise_library'] loop
+    execute format('select count(*) from %I',tab) into n;
+    assert n=2;
+    execute format('insert into %I values(1,''added'')',tab);
+    execute format('update %I set label=''changed'' where label<>''added''',tab);
+    get diagnostics results=row_count;
+    assert results=1;
+    execute format('select count(*) from %I where team_id=2 and label=''B''',tab) into n;
+    assert n=1;
+    begin
+      execute format('insert into %I values(2,''wrong team'')',tab);
+      raise exception 'Player write allowed on %',tab;
+    exception when insufficient_privilege then null; end;
+  end loop;
+end $$;
+reset role;
+update team_members set role='player' where team_id=1 and user_id=auth.uid();
+set local role authenticated;
+do $$begin
+  assert not coach_private.can_coach(1);
+  assert (select count(*)=3 from training_plans);
+  update training_plans set label='stale form' where team_id=1;
+  assert not found;
+  perform set_config('fixture.live','no',true);
+  assert not exists(select from training_plans);
+  assert not exists(select from team_members);
+end $$;
+reset role;
+rollback to assistant_coach;
+release savepoint assistant_coach;
 -- FEEDBACK MIGRATION
 set local role anon;
 do $$begin
