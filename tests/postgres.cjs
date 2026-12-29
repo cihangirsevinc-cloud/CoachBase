@@ -6,7 +6,7 @@ const {tmpdir}=require('node:os');
 const {execFileSync}=require('node:child_process');
 const base='/usr/lib/postgresql';
 const major=existsSync(base)&&readdirSync(base).filter(d=>/^\d+$/.test(d)).sort((a,b)=>b-a)[0];
-test('PostgreSQL | team roles, live session, feedback isolation, validation and erasure',t=>{
+test('PostgreSQL | team roles, live session, feedback isolation, validation, erasure and player account links',t=>{
   if(!major||process.getuid?.()===0){
     if(process.env.GITHUB_ACTIONS==='true')throw Error('PostgreSQL required on test runner');
     return t.skip('Requires a local PostgreSQL installation and unprivileged user');
@@ -23,7 +23,9 @@ test('PostgreSQL | team roles, live session, feedback isolation, validation and 
     up=true;
     const sql=readFileSync(join(__dirname,'roles.sql'),'utf8').replace('-- FEEDBACK MIGRATION',()=>
       readFileSync(join(__dirname,'../supabase/migrations/20261228203500_beta_feedback.sql'),'utf8'));
-    run('psql',['-X','-v','ON_ERROR_STOP=1','-h',root,'-U','fixture','-d','postgres','-f','-'],sql);
+    const playerLinks=readFileSync(join(__dirname,'player-links.sql'),'utf8').replace('-- PLAYER LINK MIGRATION',()=>
+      readFileSync(join(__dirname,'../supabase/migrations/20261229070000_coachbase_protect_player_account_links.sql'),'utf8'));
+    run('psql',['-X','-v','ON_ERROR_STOP=1','-h',root,'-U','fixture','-d','postgres','-f','-'],sql+'\n'+playerLinks);
   }finally{
     if(up)run('pg_ctl',['-D',data,'-m','fast','-w','stop']);
     rmSync(root,{recursive:true,force:true});
