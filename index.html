@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.35 · B3.23';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.36 · B3.24';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -644,7 +644,7 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
 <datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
-<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.35"></script><script src="./team-text.js?v=0.9.35"></script><script>
+<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.36"></script><script src="./team-text.js?v=0.9.36"></script><script>
 window.addEventListener('error',function(e){
   if(e.target?.id!=='coachbaseModule')return;
   const notice=document.getElementById('status');
@@ -2012,7 +2012,22 @@ async function confirmCoach(tid,uid){
   const membership=check(await db.from('team_members').select('role').eq('team_id',tid).eq('user_id',uid).maybeSingle());
   return membership?.role==='coach';
 }
+// One UUID per send, retained only in the current draft. An INSERT retry
+// cannot update a message or trigger another push for an existing primary key.
+async function sendChatOnce(row,attempt){
+  const {team_id,author_id,body}=row;
+  if(!attempt.row||attempt.row.body!==body||attempt.row.team_id!==team_id||attempt.row.author_id!==author_id){
+    attempt.row={id:crypto.randomUUID(),team_id,author_id,body};
+  }
+  const message=attempt.row;
+  const result=await db.from('messages').insert(message);
+  if(result.error?.code!=='23505')return check(result);
+  const previous=check(await db.from('messages').select('id,body')
+    .eq('team_id',team_id).eq('author_id',author_id).eq('id',message.id).maybeSingle());
+  if(previous?.id!==message.id||previous.body!==body)throw result.error;
+}
 function openQuick(kind,tid,uid,player=null){
+  const messageAttempt={};
   const origin=mode;
   const permitted=()=>origin===mode&&(origin==='dashboard'?quickAccessAllowed(tid,uid):
     origin==='players'&&kind==='player'&&team?.id===tid&&user?.id===uid&&canEdit('players'));
@@ -2100,7 +2115,8 @@ function openQuick(kind,tid,uid,player=null){
       }else{
         if(!await confirmCoach(tid,uid)||!current()){error.textContent=changed;return}
         sent=true;
-        check(await db.from(table).insert(data));
+        if(table==='messages')await sendChatOnce(data,messageAttempt);
+        else check(await db.from(table).insert(data));
       }
     }catch(err){
       if(player){error.textContent=err.message;return}
@@ -3248,7 +3264,7 @@ async function showDeviceCheck(){
     permission==='granted'?tr('Erlaubnis erteilt'):permission==='denied'?tr('Blockiert'):tr('Nicht angefragt');
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    [tr('Version'),version+' · B3.23'],[tr('Aktualisierung'),build],
+    [tr('Version'),version+' · B3.24'],[tr('Aktualisierung'),build],
     [tr('Gerät'),isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':tr('Anderes Gerät')],
     [tr('Geöffnet als'),launch],[tr('App-Seite'),!online?tr('Offline'):remote?tr('Erreichbar'):tr('Nicht erreichbar')],
     [tr('Einladungsmodus'),closed===true?tr('Aktiv'):closed===false?tr('Nicht aktiv'):tr('Nicht geprüft')],
@@ -3658,7 +3674,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.35';
+const version='0.9.36';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -3973,10 +3989,14 @@ async function showChat(panel){
   const counter=el('small','');footer.className='chat-footer';error.setAttribute('role','alert');
   input.placeholder=tr('Nachricht an dein Team');input.setAttribute('aria-label',tr('Nachricht an ')+team.name);
   input.rows=2;input.maxLength=4000;send.type='submit';
-  input.value=draftByTeam.get(s.key)||'';
+  input.value=draftByTeam.get(s.key)?.text||'';
   input.oninput=()=>{
     if(!current())return;
-    if(input.value)draftByTeam.set(s.key,input.value);else draftByTeam.delete(s.key);
+    if(input.value){
+      const draft=draftByTeam.get(s.key)||{};
+      draft.text=input.value;
+      draftByTeam.set(s.key,draft);
+    }else draftByTeam.delete(s.key);
     counter.textContent=input.value.length+' / 4000';send.disabled=!input.value.trim()||input.value.length>4000||s.sending===true||loading;
   };
   footer.append(counter,send);form.append(input,footer,error);
@@ -4067,8 +4087,9 @@ async function showChat(panel){
     try{
       if(!await verifyChatUser(s)||!current()){error.textContent=tr('Konto oder Mannschaft geändert. Bitte öffne den Chat erneut.');return}
       sent=true;
-      check(await db.from('messages').insert({team_id:s.tid,author_id:s.uid,body}));
-      if(draftByTeam.get(s.key)===input.value)draftByTeam.delete(s.key);
+      const draft=draftByTeam.get(s.key);
+      await sendChatOnce({team_id:s.tid,author_id:s.uid,body},draft);
+      if(draftByTeam.get(s.key)===draft&&draft.text===input.value)draftByTeam.delete(s.key);
       if(!current())return;
       input.value='';await load(25);
     }catch{

@@ -75,7 +75,12 @@ async function app(rows=fixtures()){
       maybeSingle(){return {data:results()?.[0]??null}},
       insert(row){
         if(table==='match_player_stats'){inserted=row;return this}
-        if(table==='messages'&&!rows.reject)rows.messages.push({...row,id:'sent',created_at:new Date().toISOString()});
+        if(table==='messages'&&!rows.reject){
+          assert.match(row.id,/^[0-9a-f-]{36}$/);
+          if(rows.messages.some(m=>m.id===row.id))return {error:{code:'23505'}};
+          rows.messages.push({...row,created_at:new Date().toISOString()});
+          if(rows.loseConfirmation){rows.loseConfirmation=false;return {error:{code:'504'}}}
+        }
         if(table==='lineups'&&!rows.reject)rows.lineups.push({id:'new',...row});
         if(rows.reject)return {error:{code:'42501'}};saved.push([table,JSON.parse(JSON.stringify(row))]);writes.push([table,row.name,row.owner_id]);if(table==="team_invites"){
           const invite={...row,token:"00000000-0000-4000-8000-000000000123",expires_at:tomorrow,used_at:null,...rows.inviteResult};
@@ -105,7 +110,7 @@ async function app(rows=fixtures()){
   }
   const storage=rows.storage||new Map();
   const localStorage={getItem:k=>storage.get(k)??null,setItem(k,v){if(rows.blockStorage)throw Error();storage.set(k,v)}};
-  const ctx=vm.createContext({document,localStorage,sessionStorage:{getItem:()=>rows.reviewBeta?null:'u'},window:{listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)},scrollTo(){},matchMedia:()=>({matches:false})},
+  const ctx=vm.createContext({document,crypto:require("node:crypto").webcrypto,localStorage,sessionStorage:{getItem:()=>rows.reviewBeta?null:'u'},window:{listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)},scrollTo(){},matchMedia:()=>({matches:false})},
     navigator:{},URL,URLSearchParams,AbortController,setTimeout,clearTimeout,setInterval(){},location:new URL('https://test.invalid/'),
     fetch:async()=>({ok:false}),createClient:()=>({auth:{onAuthStateChange:fn=>{ctx.window.authChange=fn},getUser:async()=>({data:{user:{id:rows.account||'u'}}}),getSession:async()=>({data:{session:{user:{id:'u'}}}})},from})});
   const run=code=>vm.runInContext(code,ctx);
@@ -191,7 +196,7 @@ test('four actions are available to owners and coaches only, scoped to the curre
   fields.body.value='Gemeinsames Training';
   assert.deepEqual(s.writes,[]);
   await submit();
-  assert.deepEqual(s.saved,[['messages',{team_id:'a',author_id:'u',body:'Gemeinsames Training'}]]);
+  assert.deepEqual(s.saved,[['messages',{id:rows.messages[0].id,team_id:'a',author_id:'u',body:'Gemeinsames Training'}]]);
   s.e.teams.value='b';await s.e.teams.onchange();
   assert.doesNotMatch(s.e.panel.text,/Schnellzugriff/);
   s.run("openQuick('training','b','u')");assert(!s.e.quickDialog.open);
@@ -897,8 +902,38 @@ test('chat refuses empty, offline, stale account and rejected sends, double tap 
   rows.account='u';rows.reject=true;await v.submit();assert.match(v.form.text,/nicht bestätigt/);
   assert.equal(v.input.value,'  Testnachricht  ');assert.deepEqual(s.saved,[]);
   rows.reject=false;await Promise.all([v.submit(),v.submit()]);
-  assert.deepEqual(s.saved,[['messages',{team_id:'a',author_id:'u',body:'Testnachricht'}]]);
+  assert.deepEqual(s.saved,[['messages',{id:rows.messages.at(-1).id,team_id:'a',author_id:'u',body:'Testnachricht'}]]);
   assert.equal(v.input.value,'');assert.equal(unread(s),0);assert.match(s.e.panel.text,/Du.*Testnachricht/);
+});
+test('chat retry after a lost response survives a team round trip, a new identical send stays distinct',async()=>{
+  const rows=chatData(),s=await app(rows);await chatOpen(s);
+  rows.loseConfirmation=true;
+  const first=compose(s,'Gleich');await first.submit();
+  assert.match(first.form.text,/nicht bestätigt/);
+  for(const team of ['b','a']){s.e.teams.value=team;await s.e.teams.onchange()}
+  const retry=compose(s);assert.equal(retry.input.value,'Gleich');
+  await retry.submit();assert.equal(retry.input.value,'');assert.equal(rows.messages.length,2);
+  await compose(s,'Gleich').submit();
+  assert.equal(rows.messages.length,3);assert.notEqual(rows.messages[1].id,rows.messages[2].id);
+});
+test('chat keeps draft if the existing message is different or inaccessible',async()=>{
+  for(const change of [{body:'Anders'},{team_id:'b'},{author_id:'mate'}]){
+    const rows=chatData(),s=await app(rows);await chatOpen(s);
+    rows.loseConfirmation=true;
+    const f=compose(s,'Text');await f.submit();Object.assign(rows.messages.at(-1),change);
+    await f.submit();assert.equal(f.input.value,'Text');assert.match(f.form.text,/nicht bestätigt/);
+    assert.equal(rows.messages.length,2);
+    await compose(s,'Neuer Text').submit();assert.equal(rows.messages.length,3);
+    assert.equal(f.input.value,'');
+  }
+});
+test('quick team message retries the same send after a lost response',async()=>{
+  const rows=fixtures(),s=await app(rows),q=shortcut(s,'message');
+  q.fields.body.value='Anpfiff';rows.loseConfirmation=true;
+  await q.submit();assert(s.e.quickDialog.open);assert.equal(rows.messages.length,1);
+  await q.submit();assert(!s.e.quickDialog.open);assert.equal(rows.messages.length,1);
+  const again=shortcut(s,'message');again.fields.body.value='Anpfiff';await again.submit();
+  assert.equal(rows.messages.length,2);
 });
 test('authors may edit only their messages, missing authors are labelled without identifiers',async()=>{
   const rows=chatData();rows.messages.push(chatRow(2,null),chatRow(3,'u'));
