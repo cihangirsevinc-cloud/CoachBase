@@ -51,6 +51,7 @@ export function createClient(url,key,options){
   const from=client.from;
   client.from=name=>{
     const q=from(name);
+    if(name==='team_members'&&window.testJoin&&!sessionStorage.getItem('joined'))q.eq('team_id','a');
     if(name==='push_subscriptions'){
       const upsert=q.upsert;
       q.upsert=(row,opts)=>{
@@ -77,7 +78,7 @@ test.beforeEach(async({page:p,context})=>{
       for(const file of ['languages.js','team-text.js','version.json'])if(u.pathname==='/CoachBase/'+file)return r.fulfill({path:resolve(root,file)});
     }
     if(url.startsWith('https://api.pwnedpasswords.com/range/'))
-      return r.fulfill({contentType:'text/plain',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Add-Padding'},body:Array.from({length:801},(_,i)=>i.toString(16).padStart(35,'0')+':1').join('\\n')});
+      return r.fulfill({contentType:'text/plain',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Add-Padding'},body:Array.from({length:801},(_,i)=>i.toString(16).padStart(35,'0')+':1').join('\n')});
     if(['fetch','xhr'].includes(req.resourceType()))errors.push(u.origin);
     return r.abort();
   });
@@ -103,6 +104,7 @@ test('Invitation email, cancel, reopen, confirm, set password, sign in, reject r
   expect(p.url()).not.toContain('token_hash');
   for(const id of ['newPw','repeatPw'])await p.locator('#'+id).fill('Fictional sample for UI');
   await p.locator('#savePw').click();
+  await expect(p.locator('#setupError')).toHaveCount(0);
   await expect(p.locator('#email')).toHaveValue('beta@example.invalid');
   await p.locator('#pw').fill('Fictional sample for UI');
   await p.locator('#loginBeta').check();
@@ -115,9 +117,10 @@ test('Invitation email, cancel, reopen, confirm, set password, sign in, reject r
   await expect(p.locator('#setupForm')).toHaveCount(0);
 });
 test('Team link cancellation, confirmed join and reused link',async({page:p})=>{
-  await p.addInitScript(()=>window.testRole='player');
+  await p.addInitScript(()=>{window.testRole='player';window.testJoin=true});
   const link=origin+'#team_invite=00000000-0000-4000-8000-000000000123';
   await p.goto(link);await p.locator('#joinNo').click();
+  await expect(p.locator('#teamTitle')).toContainText('FC Alpha');
   expect(await trace(p)).toEqual([]);
   await p.goto(link);await p.locator('#joinYes').click();
   await expect(p.locator('#teamTitle')).toContainText('SV Beta');
