@@ -190,3 +190,152 @@ do $$begin
   assert (select count(*)=1 from team_invites where used_at is null and expires_at=now());
 end $$;
 rollback;
+
+-- Isolated snapshot of the scheduled push queries reviewed 2026-12-29.
+-- No webhooks or network jobs are installed in this PostgreSQL instance.
+begin;
+create table teams(id uuid primary key, owner_id uuid);
+create table team_members(team_id uuid,user_id uuid);
+create table events(id uuid primary key,team_id uuid,kind text,starts_at timestamptz);
+create table messages(id uuid primary key,team_id uuid,author_id uuid,created_at timestamptz);
+create table push_subscriptions(
+  id uuid primary key,user_id uuid,endpoint text,p256dh text,auth_secret text,
+  messages_enabled boolean,messages_enabled_since timestamptz,training_enabled boolean,
+  match_enabled boolean,reminder_minutes int);
+create table push_event_deliveries(subscription_id uuid,event_id uuid,primary key(subscription_id,event_id));
+create table push_message_deliveries(subscription_id uuid,message_id uuid,primary key(subscription_id,message_id));
+
+CREATE OR REPLACE FUNCTION public.claim_due_push_events()
+ RETURNS TABLE(subscription_id uuid, event_id uuid, endpoint text, p256dh text, auth_secret text, kind text)
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+  with due as (select s.id sid,e.id eid,s.endpoint,s.p256dh,s.auth_secret,e.kind from public.push_subscriptions s
+  join public.events e on ((e.kind='training'
+    and s.training_enabled) or (e.kind='match'
+    and s.match_enabled))
+  join public.teams t on t.id=e.team_id
+  where e.starts_at>now()
+    and e.starts_at-make_interval(mins=>s.reminder_minutes)<=now()
+    and e.starts_at-make_interval(mins=>s.reminder_minutes)>now()-interval '10 minutes'
+    and (t.owner_id=s.user_id or exists(select 1 from public.team_members m
+  where m.team_id=t.id
+    and m.user_id=s.user_id))
+    and not exists(select 1 from public.push_event_deliveries d
+  where d.subscription_id=s.id
+    and d.event_id=e.id)
+  order by e.starts_at limit 100),
+  claimed as (insert into public.push_event_deliveries(subscription_id,event_id) select sid,eid from due on conflict do nothing returning subscription_id,event_id) select due.sid,due.eid,due.endpoint,due.p256dh,due.auth_secret,due.kind from due
+  join claimed c on c.subscription_id=due.sid
+    and c.event_id=due.eid
+$function$;
+
+CREATE OR REPLACE FUNCTION public.claim_due_push_messages()
+ RETURNS TABLE(subscription_id uuid, event_id uuid, endpoint text, p256dh text, auth_secret text, kind text)
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+  with due as (select s.id sid,m.id mid,s.endpoint,s.p256dh,s.auth_secret from public.messages m
+  join public.teams t on t.id=m.team_id
+  join public.push_subscriptions s on s.messages_enabled
+    and m.author_id is not null
+    and s.user_id<>m.author_id
+    and (s.user_id=t.owner_id or exists(select 1 from public.team_members tm
+  where tm.team_id=t.id
+    and tm.user_id=s.user_id))
+  where m.created_at>=s.messages_enabled_since
+    and m.created_at>now()-interval '10 minutes'
+    and m.created_at<=now()
+    and not exists(select 1 from public.push_message_deliveries d
+  where d.subscription_id=s.id
+    and d.message_id=m.id)
+  order by m.created_at limit 100),
+  claimed as (insert into public.push_message_deliveries(subscription_id,message_id) select sid,mid from due on conflict do nothing returning subscription_id,message_id) select due.sid,due.mid,due.endpoint,due.p256dh,due.auth_secret,'message'::text from due
+  join claimed c on c.subscription_id=due.sid
+    and c.message_id=due.mid
+$function$;
+
+CREATE OR REPLACE FUNCTION public.coachbase_push_allowed(sid uuid, target_id uuid, target_kind text)
+ RETURNS boolean
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+  select exists(select 1 from public.push_subscriptions s
+  join public.teams t on (t.owner_id=s.user_id or exists(select 1 from public.team_members tm
+  where tm.team_id=t.id
+    and tm.user_id=s.user_id))
+  where s.id=sid
+    and ((target_kind='message'
+    and s.messages_enabled
+    and exists(select 1 from public.messages m
+  where m.id=target_id
+    and m.team_id=t.id
+    and m.author_id is not null
+    and m.author_id<>s.user_id
+    and m.created_at>=s.messages_enabled_since
+    and m.created_at>now()-interval '10 minutes')) or (target_kind in ('training','match')
+    and ((target_kind='training'
+    and s.training_enabled) or (target_kind='match'
+    and s.match_enabled))
+    and exists(select 1 from public.events e
+  where e.id=target_id
+    and e.team_id=t.id
+    and e.kind=target_kind
+    and e.starts_at>now()
+    and e.starts_at-make_interval(mins=>s.reminder_minutes)<=now()
+    and e.starts_at-make_interval(mins=>s.reminder_minutes)>now()-interval '10 minutes'))))
+$function$;
+
+do $$
+declare
+  owner_id uuid:=gen_random_uuid();
+  member_id uuid:=gen_random_uuid();
+  outsider_id uuid:=gen_random_uuid();
+  team uuid:=gen_random_uuid();
+  device uuid:=gen_random_uuid();
+  training uuid:=gen_random_uuid();
+  game uuid:=gen_random_uuid();
+  chat uuid:=gen_random_uuid();
+  entry record;
+begin
+  insert into teams values(team,owner_id);
+  insert into team_members values(team,member_id);
+  insert into push_subscriptions values
+    (device,member_id,'https://example.invalid/1','dummy','dummy',true,now()-interval '4 minutes',true,false,30),
+    (gen_random_uuid(),outsider_id,'https://example.invalid/2','dummy','dummy',true,now()-interval '1 day',true,true,30);
+  insert into events values
+    (training,team,'training',now()+interval '30 minutes'),
+    (game,team,'match',now()+interval '29 minutes'),
+    (gen_random_uuid(),team,'training',now()+interval '31 minutes'),
+    (gen_random_uuid(),team,'training',now()+interval '20 minutes'),
+    (gen_random_uuid(),team,'training',now()-interval '1 hour');
+  insert into messages values
+    (chat,team,owner_id,now()),
+    (gen_random_uuid(),team,member_id,now()),
+    (gen_random_uuid(),team,null,now()),
+    (gen_random_uuid(),team,owner_id,now()-interval '5 minutes'),
+    (gen_random_uuid(),team,owner_id,now()+interval '1 minute');
+  select * into strict entry from claim_due_push_events();
+  assert entry.event_id=training and entry.subscription_id=device and entry.kind='training';
+  assert not exists(select from claim_due_push_events());
+  assert coachbase_push_allowed(device,training,'training');
+  assert not coachbase_push_allowed(device,game,'match');
+  update push_subscriptions set match_enabled=true where id=device;
+  select * into strict entry from claim_due_push_events();
+  assert entry.event_id=game and entry.subscription_id=device and entry.kind='match';
+  assert coachbase_push_allowed(device,game,'match');
+  select * into strict entry from claim_due_push_messages();
+  assert entry.event_id=chat and entry.subscription_id=device and entry.kind='message';
+  assert not exists(select from claim_due_push_messages());
+  assert coachbase_push_allowed(device,chat,'message');
+  update push_subscriptions set messages_enabled=false where id=device;
+  assert not coachbase_push_allowed(device,chat,'message');
+  delete from team_members where user_id=member_id;
+  assert not coachbase_push_allowed(device,training,'training');
+  assert not coachbase_push_allowed(device,game,'match');
+  insert into push_subscriptions values
+    (gen_random_uuid(),owner_id,'https://example.invalid/3','dummy','dummy',true,now()-interval '1 day',false,false,30);
+  select * into strict entry from claim_due_push_messages();
+  assert (select author_id=member_id from messages where id=entry.event_id);
+end $$;
+rollback;
