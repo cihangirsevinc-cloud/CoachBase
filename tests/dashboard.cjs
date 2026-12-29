@@ -310,14 +310,25 @@ test('test push is requested only by a deliberate tap for the active device',asy
   const rows=fixtures();
   rows.push_subscriptions=[{user_id:'u',endpoint:'device',id:1}];
   const {e,run}=await app(rows);
-  run("window.PushManager={};window.Notification={permission:'granted'};navigator.serviceWorker={getRegistration:async()=>({active:true,pushManager:{getSubscription:async()=>({endpoint:'device'})}})};window.invokes=[];db.functions={invoke:async(name,data)=>{window.invokes.push([name,data.body.endpoint]);return {data:{accepted:true}}}}");
+  run("window.PushManager={};window.Notification={permission:'granted'};navigator.serviceWorker={getRegistration:async()=>({active:true,pushManager:{getSubscription:async()=>({endpoint:'device'})}})};window.invokes=[];db.functions={invoke:async(name,data)=>{window.invokes.push([name,data.body.endpoint]);return {data:{accepted:true,requestId:data.body.requestId,receipt:'12AB34CD',recorded:true}}}}");
   await run('prefsButton.onclick()');
   assert.equal(run('window.invokes.length'),0);
   const testButton=e.panel.children[1].children.find(b=>b.textContent==='Push-Testnachricht senden');
   assert(!testButton.hidden&&!testButton.disabled);
   await Promise.all([testButton.onclick(),testButton.onclick()]);
   assert.equal(run('JSON.stringify(window.invokes)'),JSON.stringify([['push-test','device']]));
-  assert.match(e.panel.text,/angenommen/);
+  assert.match(e.panel.text,/angenommen.*#12AB34CD/);
+  run("db.functions.invoke=async()=>({data:{accepted:true,requestId:'previous',receipt:'CAFEBABE',recorded:true}})");
+  await testButton.onclick();
+  assert.match(e.panel.text,/nicht bestätigt/);
+  assert.doesNotMatch(e.panel.text,/angenommen|12AB34CD|CAFEBABE/);
+  run("db.functions.invoke=async()=>({error:{context:{status:429}}})");
+  await testButton.onclick();
+  assert.match(e.panel.text,/eine Minute/);
+  run("db.functions.invoke=async(_,d)=>({data:{accepted:true,requestId:d.body.requestId,receipt:'DEADCAFE',recorded:false}})");
+  await testButton.onclick();
+  assert.match(e.panel.text,/#DEADCAFE/);
+  assert.match(e.panel.text,/Speicherung der Testnummer nicht bestätigt/);
 });
 function member(role='player'){
   const rows=fixtures();rows.teams[0].owner_id='other';

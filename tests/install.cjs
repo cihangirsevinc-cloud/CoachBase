@@ -156,3 +156,18 @@ for(const [language,label,offline] of [['tr','Maçın yakında başlıyor.','Ba�
     assert(body.includes(offline)&&body.includes('lang="'+language+'"'));
   });
 }
+
+test('A test receipt has its own notification tag, never a team destination',async()=>{
+  const f=notificationFixture();
+  for(const receipt of ['12AB34CD','44332211']){
+    const shown=await f.push({json:()=>({kind:'test',receipt,body:'untrusted'})});
+    assert.equal(shown.body,'Du hast eine neue CoachBase-Benachrichtigung. #'+receipt);
+    assert.equal(shown.tag,'test-'+receipt);
+  }
+  await f.click();
+  assert.deepEqual(f.calls,['close',scope]);
+  for(const receipt of ['text','0123XYZ0','DEADBEEF0',null]){
+    const shown=await f.push({json:()=>({kind:'test',receipt})});
+    assert.equal(shown.body,'Du hast eine neue CoachBase-Benachrichtigung.');
+  }
+});

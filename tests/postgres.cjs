@@ -27,7 +27,9 @@ test('PostgreSQL | team roles, live session, feedback isolation, validation, era
       readFileSync(join(__dirname,'../supabase/migrations/20261229065842_coachbase_protect_player_account_links.sql'),'utf8'));
     const chat=readFileSync(join(__dirname,'chat.sql'),'utf8').replace('-- CHAT INDEX MIGRATION',()=>
       readFileSync(join(__dirname,'../supabase/migrations/20261229085627_coachbase_messages_team_created_id.sql'),'utf8'));
-    run('psql',['-X','-v','ON_ERROR_STOP=1','-h',root,'-U','fixture','-d','postgres','-f','-'],sql+'\n'+playerLinks+'\n'+chat);
+    const receipts=readFileSync(join(__dirname,'push-receipts.sql'),'utf8').replace('-- RECEIPT MIGRATION',()=>
+      readFileSync(join(__dirname,'../supabase/migrations/20261229094134_coachbase_push_test_receipt.sql'),'utf8'));
+    run('psql',['-X','-v','ON_ERROR_STOP=1','-h',root,'-U','fixture','-d','postgres','-f','-'],sql+'\n'+playerLinks+'\n'+chat+'\n'+receipts);
   }finally{
     if(up)run('pg_ctl',['-D',data,'-m','fast','-w','stop']);
     rmSync(root,{recursive:true,force:true});

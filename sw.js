@@ -49,9 +49,10 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',e=>{
   let p={};try{p=e.data?.json()||{}}catch{}
   e.waitUntil(language().then(code=>{
-    const body=copy[code][p.kind==='message'?3:p.kind==='training'?4:p.kind==='match'?5:6];
+    const receipt=p?.kind==='test'&&typeof p.receipt==='string'&&/^[A-F0-9]{8}$/.test(p.receipt)?p.receipt:'';
+    const body=copy[code][p.kind==='message'?3:p.kind==='training'?4:p.kind==='match'?5:6]+(receipt?' #'+receipt:'');
     return self.registration.showNotification('CoachBase',{body,icon:new URL('icon-192.png?v=cb1',self.registration.scope).href,
-      tag:typeof p.tag==='string'?p.tag:'coachbase',
+      tag:receipt?'test-'+receipt:typeof p.tag==='string'?p.tag:'coachbase',
       data:{kind:p.kind,id:typeof p.tag==='string'?p.tag.replace(/^(message|training|match|event)-/,''):''}});
   }));
 });

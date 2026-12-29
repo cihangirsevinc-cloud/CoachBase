@@ -45,8 +45,8 @@ export function createClient(url,key,options){
   client.functions.invoke=async(name,{body})=>{
     window.trace.push(name);
     if(name==='push-public-key')return ok({publicKey:'AQID'});
-    if(name!=='push-test'||body.endpoint!=='https://device.invalid/example'||Object.keys(body).length!==1)throw Error('Wrong request');
-    return ok({accepted:!window.rejectTest});
+    if(name!=='push-test'||body.endpoint!=='https://device.invalid/example'||Object.keys(body).length!==2||!body.requestId)throw Error('Wrong request');
+    return ok({accepted:!window.rejectTest,requestId:body.requestId,receipt:"1122CCDD",recorded:true});
   };
   const from=client.from;
   client.from=name=>{
@@ -171,7 +171,9 @@ test('Device registration, delivery failure, explicit retry, unsubscribe',async(
   await expect(p.locator('.cb-push-card')).toContainText('Testversand nicht bestätigt');
   await p.evaluate(()=>window.rejectTest=false);await send.click();
   await expect(p.locator('.cb-push-card')).toContainText('hat den Test angenommen');
+  await expect(p.locator('.cb-push-card')).toContainText('#1122CCDD');
   await p.getByRole('button',{name:'Push ausschalten'}).click();
+  await expect(p.locator('.cb-push-card')).not.toContainText('#1122CCDD');
   await expect(send).toBeHidden();
   expect(await trace(p)).toEqual(['permission','push-public-key','subscribe','push-test','push-test','detach','unsubscribe']);
 });
