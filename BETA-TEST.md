@@ -56,7 +56,7 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 
 ## Gruppentest mit zwei Geräten vorbereiten
 
-Für jede Zeile mit einer leeren Testumgebung oder ausdrücklich freigegebenen, fiktiven Testdaten arbeiten. Die Ergebnisse getrennt für Browser und installierte App festhalten. Derzeit ist kein Gerätetest für diese Version bestätigt.
+Für jede Zeile mit einer leeren Testumgebung oder ausdrücklich freigegebenen, fiktiven Testdaten arbeiten. Die Ergebnisse getrennt für Browser und installierte App festhalten. Die [Ergebnisse vom 29.12.2026](STORE-READINESS.md#sicherheitsprüfung-am-29122026) dokumentieren die bisherigen Live-Tests. Die Tabelle erfasst die noch ausstehende vollständige Gegenprobe je Plattform.
 
 | Prüfung | iPhone mit Safari | Android mit Chrome |
 | --- | --- | --- |

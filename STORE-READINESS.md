@@ -57,7 +57,26 @@ Die vier mehrsprachigen Vorlagen sind im Anmeldedienst hinterlegt. Spätere Änd
 
 Nach Freigabe mit getrennten Testkonten den Ablauf in BETA-TEST.md prüfen. Falls die Bestätigungsseite nicht erscheint oder eine falsche Adresse angezeigt wird, keine weiteren Einladungen versenden. Die vorherigen Vorlagen wiederherstellen, bis die Ursache geklärt ist.
 
-## Serverprüfung vom 28.12.2026
+## Sicherheitsprüfung am 29.12.2026
+
+**Empfehlung für die interne Beta** – Nur eingeladene Erwachsene mit erfundenen Mannschaftsdaten. Vor externen Einladungen die Platzhalter in Datenschutz und Impressum ersetzen, die Hinweise fachlich prüfen und den Wiederherstellungsablauf mit einer freigegebenen Testadresse auf dem Endgerät bestätigen.
+
+### Kontoverknüpfung im Kader
+
+Die [Datenbankänderung](supabase/migrations/20261229065842_coachbase_protect_player_account_links.sql) ist aktiv. Im normalen App-Betrieb darf nur der Haupttrainer Konten seiner Mannschaft zuordnen, neu zuordnen oder trennen. Das Ziel muss ein Spieler derselben Mannschaft sein. Co-Trainer können normale Profildaten bearbeiten. Sie dürfen verknüpfte Profile nicht löschen. Die bisherigen Zugriffsregeln gelten weiter.
+
+Die [isolierten Tests](tests/player-links.sql) führen die tatsächliche Migration in PostgreSQL mit fiktiven Konten aus. Sie prüfen auch abgelaufene Sitzungen, Mannschaftsgrenzen, die Trennung nach einer Kontolöschung und das Entfernen einer Testmannschaft. Im laufenden Projekt wurden die aktive Regel, ihr Code und der Bestand der Verknüpfungen geprüft. Dort wurden für diese Prüfung keine Profile gelöscht oder probeweise umgehängt.
+
+### Ergebnisse und Grenzen
+
+- [Automatischer Prüflauf](https://github.com/cihangirsevinc-cloud/CoachBase/actions/runs/52468656074) mit 98 Prüfungen je Browser in Chrome, Firefox und WebKit sowie 206 App-Tests je Zeitzone in Berlin und Istanbul. Die Browsertests verwenden simulierte Konten und Nachrichten.
+- In der veröffentlichten App ist der Einladungsmodus aktiv. Die Selbstregistrierung und anonyme Anmeldungen sind gesperrt. E-Mail-Bestätigung und mindestens zwölf Zeichen für Passwörter sind eingestellt. Die zwei freigegebenen Rücksprungadressen sind konkrete HTTPS-Adressen ohne Platzhalter.
+- Alle 21 Tabellen im Schema `public` verwenden Zeilenzugriffsregeln. Die Rolle `anon` hat dort keine Tabellen- oder Spaltenrechte. Die drei internen Push-Tabellen ohne Freigaberichtlinie bleiben für App-Konten gesperrt. [Hinweis zu Tabellen ohne Richtlinie](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy)
+- Die Supabase-Prüfung für Sicherheit, Leistung und Zustand war vollständig und meldete keine kritischen Befunde. Eine Warnung betrifft den [serverseitigen Schutz vor kompromittierten Passwörtern](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection). Im Free-Tarif bleibt die separate Prüfung der App aktiv.
+- Leistungsoptimierung bleibt offen bei [wiederholten Sitzungsprüfungen](https://supabase.com/docs/guides/database/database-linter?lint=0003_auth_rls_initplan), [überlappenden Richtlinien](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies) und [Fremdschlüsselindizes](https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys). Für diese Hinweise wurden die Berechtigungen nicht erweitert.
+- Im vorherigen Gerätetest wurden Einladung und Anmeldung, der Mannschaftswechsel, Rückmeldungen, automatischer Push-Empfang sowie der Entzug der vorübergehenden Co-Trainerrolle bestätigt. Der Co-Trainer-Test nutzte ein Spieler-Testkonto in der zweiten Mannschaft. Ein eigenes drittes Konto und ein vollständiger Durchlauf auf allen Zielgeräten bleiben offen.
+
+## Serverprüfung vom 28.12.2026 (historisch)
 
 Die erneute Prüfung nach Einbau der Feedbacktabelle bestätigt aktive Zeilenrechte auf allen 21 Tabellen im Schema `public`. Die Rolle `anon` hat dort keine Tabellenrechte. Die Feedbacktabelle ist in keiner Realtime-Publikation. Die drei öffentlichen Funktionen mit erhöhten Rechten sind für die Rollen `anon` und `authenticated` nicht ausführbar. Bei der zusätzlichen Kontrolle wurden die Regeln für Mannschaften, Rollen, Kasse, Einladungen, Nachrichten und Feedback geprüft. Das ersetzt keine vollständige Prüfung aller Anwendungswege.
 
