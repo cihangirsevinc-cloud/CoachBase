@@ -207,6 +207,106 @@ for(const mobile of [true,false]){
     await expect(p.locator('.player-name').filter({hasText:'Max Test'})).toContainText('Goalkeeper');
     expect(await writes(p)).toEqual([]);
   });
+  async function playerCalendar(p){
+    await p.addInitScript(()=>{
+      window.testEvents=[
+        {id:'a1',team_id:'a',title:'Alpha Cup',kind:'match',starts_at:'2099-07-02T16:30:00Z'},
+        {id:'a2',team_id:'a',title:'Alpha Lauf',kind:'training',starts_at:'2099-07-03T16:30:00Z'},
+        {id:'b1',team_id:'b',title:'Beta Cup',kind:'match',starts_at:'2099-07-02T16:30:00Z'}
+      ];
+    });
+    await open(p,'player');
+    await p.locator('#nav [aria-label=Termine]').click();
+    await expect(p.locator('.agenda-card .reply-choice')).toHaveCount(2);
+    return p.locator('.agenda-card.match');
+  }
+  test('Spieler | Zu- und Absage, Offen, kein doppeltes Speichern und Mannschaftswechsel',async({page:p})=>{
+    const card=await playerCalendar(p);
+    await expect(card).toContainText('Alpha Cup');
+    const active=async status=>expect(card.locator('.reply-choice .'+status)).toHaveAttribute('aria-pressed','true');
+    await active('unknown');
+    for(const value of ['yes','yes','unknown','no']){
+      await card.locator('.reply-choice .'+value).click();
+      await active(value);
+    }
+    await expect(p.locator('.agenda-card.training .reply-choice .unknown')).toHaveAttribute('aria-pressed','true');
+    await p.locator('#teams').selectOption('b');
+    await expect(card).toContainText('Beta Cup');await active('unknown');
+    await expect(p.locator('#panel')).not.toContainText('Alpha Cup');
+    await card.locator('.reply-choice .yes').click();await active('yes');
+    await p.locator('#teams').selectOption('a');
+    await expect(card).toContainText('Alpha Cup');await active('no');
+    await p.locator('#nav [aria-label=Kader]').click();
+    await p.locator('#nav [aria-label=Termine]').click();await active('no');
+    expect(await writes(p)).toEqual(Array.from({length:4},()=>['event_responses','upsert']));
+  });
+  test('Spieler | Offline bleibt die bestätigte Antwort erhalten',async({page:p,context})=>{
+    const card=await playerCalendar(p);
+    await button(card,'Zusage').click();
+    await expect(card.locator('.reply-note')).toContainText('Gespeichert');
+    await context.setOffline(true);
+    await expect.poll(()=>p.evaluate(()=>navigator.onLine)).toBe(false);
+    await button(card,'Absage').click();
+    await expect(card.locator('.reply-note')).toContainText('Offline');
+    await context.setOffline(false);
+    await expect.poll(()=>p.evaluate(()=>navigator.onLine)).toBe(true);
+    await expect(button(card,'Zusage')).toHaveAttribute('aria-pressed','true');
+    expect(await writes(p)).toEqual([['event_responses','upsert']]);
+  });
+  test('Spieler | Kontowechsel verhindert falsche Rückmeldung',async({page:p})=>{
+    const card=await playerCalendar(p);
+    await p.evaluate(()=>window.testSession('other'));
+    await button(card,'Absage').click();
+    await expect(card.locator('.reply-note')).toContainText('Konto hat sich geändert');
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Spieler | Beim Anpfiff schließt die Antwortfrist im offenen Kalender',async({page:p})=>{
+    await p.clock.setFixedTime(new Date('2099-07-02T16:29:00Z'));
+    const card=await playerCalendar(p);
+    await button(card,'Zusage').click();
+    await expect(button(card,'Zusage')).toHaveAttribute('aria-pressed','true');
+    await p.clock.setFixedTime(new Date('2099-07-02T16:30:00Z'));
+    await button(card,'Absage').click();
+    await expect(card.locator('.reply-closed')).toContainText('Zusage');
+    await expect(card.locator('.reply-choice')).toHaveCount(0);
+    await expect(p.locator('.agenda-card.training .reply-choice')).toHaveCount(1);
+    expect(await writes(p)).toEqual([['event_responses','upsert']]);
+  });
+  test('Spieler | Vergangene Termine und Profile bleiben schreibgeschützt',async({page:p})=>{
+    await playerCalendar(p);
+    await button(p,'Vergangen').click();
+    await expect(p.locator('.agenda-card .reply-closed')).toHaveCount(2);
+    await expect(p.locator('.agenda-card .reply-choice,.agenda-card .cb-content-actions')).toHaveCount(0);
+    await p.locator('#nav [aria-label=Kader]').click();
+    await expect(button(p,'Spieler hinzufügen')).toHaveCount(0);
+    await p.locator('.player-row').filter({hasText:'Max Test'}).click();
+    const profile=p.locator('#playerDialog');
+    await expect(profile).toContainText('Spielwerte');
+    await expect(profile).not.toContainText('verknüpft');
+    await expect(profile.getByRole('button')).toHaveCount(1);
+    await button(profile,'Schließen').click();
+    expect(await writes(p)).toEqual([]);
+  });
+  test('Spieler | Chat und private Entwürfe bleiben pro Mannschaft getrennt',async({page:p})=>{
+    await p.addInitScript(()=>{window.testMessages=[
+      {id:'c1',team_id:'a',author_id:'owner',body:'Team Alpha',created_at:'2026-06-02T12:00:00Z'},
+      {id:'c2',team_id:'b',author_id:'other',body:'Team Beta',created_at:'2026-06-02T12:00:00Z'}]});
+    await open(p,'player');await more(p,'Teamchat');
+    const log=p.locator('.chat-log'),input=p.locator('.chat-compose textarea');
+    await expect(log).toContainText('Team Alpha');
+    await expect(log).not.toContainText('Team Beta');
+    await expect(log.locator('.cb-content-actions')).toHaveCount(0);
+    await input.fill('Alpha Entwurf');
+    await p.locator('#teams').selectOption('b');
+    await expect(log).toContainText('Team Beta');
+    await expect(log).not.toContainText('Team Alpha');
+    await expect(input).toHaveValue('');
+    await input.fill('Beta Entwurf');
+    await p.locator('#teams').selectOption('a');
+    await expect(log).toContainText('Team Alpha');
+    await expect(input).not.toHaveValue('Beta Entwurf');
+    expect(await writes(p)).toEqual([]);
+  });
   test('Spielerkonto behält Chatentwurf und erhält keine Trainerrechte',async({page:p})=>{
     await open(p,'player');
     await more(p,'Teamchat');
