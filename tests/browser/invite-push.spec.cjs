@@ -51,7 +51,10 @@ export function createClient(url,key,options){
   const from=client.from;
   client.from=name=>{
     const q=from(name);
-    if(name==='team_members'&&window.testJoin&&!sessionStorage.getItem('joined'))q.eq('team_id','a');
+    if(window.testJoin&&!sessionStorage.getItem('joined')){
+      if(name==='team_members')q.eq('team_id','a');
+      if(name==='teams')q.eq('id','a');
+    }
     if(name==='push_subscriptions'){
       const upsert=q.upsert;
       q.upsert=(row,opts)=>{

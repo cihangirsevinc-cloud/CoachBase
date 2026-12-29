@@ -120,3 +120,73 @@ reset role;
 delete from auth.users where id=auth.uid();
 do $$begin assert (select count(*)=3 from beta_feedback); end$$;
 rollback;
+
+-- Separate local transaction. Reproduce the team invite procedure and key constraints
+-- reviewed 2026-12-29, with no external sessions or real membership records.
+begin;
+create role authenticated;
+create schema auth;
+create schema coach_private;
+grant usage on schema auth,coach_private to authenticated;
+create function auth.uid() returns uuid language sql stable as $$
+  select current_setting('fixture.account')::uuid
+$$;
+create function coach_private.has_live_session() returns boolean language sql stable as $$
+  select current_setting('fixture.live')='yes'
+$$;
+create table team_members(team_id uuid,user_id uuid,role text check(role in ('player','coach')),primary key(team_id,user_id));
+create table team_invites(token uuid primary key,team_id uuid,role text,expires_at timestamptz default now()+interval '2 days',used_at timestamptz);
+create function coach_private.accept_team_invite(code uuid) returns uuid
+language plpgsql security definer set search_path to '' as $$
+declare inv public.team_invites%rowtype;
+begin
+  if auth.uid() is null or not coach_private.has_live_session() then raise exception 'Login required'; end if;
+  select * into inv from public.team_invites where token=code and used_at is null and expires_at>now() for update;
+  if not found then raise exception 'Einladung ungültig oder abgelaufen'; end if;
+  insert into public.team_members(team_id,user_id,role) values(inv.team_id,auth.uid(),inv.role) on conflict do nothing;
+  update public.team_invites set used_at=now() where token=code;
+  return inv.team_id;
+end $$;
+create function public.accept_team_invite(code uuid) returns uuid language sql set search_path to '' as $$
+  select coach_private.accept_team_invite(code)
+$$;
+insert into team_invites(token,team_id,role)
+  select ('00000000-0000-4000-8000-00000000000'||n)::uuid,'00000000-0000-4000-8000-000000000099',case when n=2 then 'coach' else 'player' end
+  from generate_series(1,3) n;
+update team_invites set expires_at=now() where token='00000000-0000-4000-8000-000000000003';
+set local role authenticated;
+set local fixture.account='00000000-0000-4000-8000-000000000011';
+set local fixture.live='no';
+do $$
+declare
+  player_link uuid:='00000000-0000-4000-8000-000000000001';
+  coach_link uuid:='00000000-0000-4000-8000-000000000002';
+  expired_link uuid:='00000000-0000-4000-8000-000000000003';
+  team uuid:='00000000-0000-4000-8000-000000000099';
+begin
+  begin
+    perform public.accept_team_invite(player_link);
+    raise exception 'Inactive session joined';
+  exception when raise_exception then assert sqlerrm='Login required'; end;
+  perform set_config('fixture.live','yes',true);
+  assert public.accept_team_invite(player_link)=team;
+  perform set_config('fixture.account','00000000-0000-4000-8000-000000000012',true);
+  begin
+    perform public.accept_team_invite(player_link);
+    raise exception 'Token used twice';
+  exception when raise_exception then assert sqlerrm='Einladung ungültig oder abgelaufen'; end;
+  begin
+    perform public.accept_team_invite(expired_link);
+    raise exception 'Expired token accepted';
+  exception when raise_exception then assert sqlerrm='Einladung ungültig oder abgelaufen'; end;
+  assert public.accept_team_invite(coach_link)=team;
+end $$;
+reset role;
+do $$begin
+  assert (select count(*)=2 from team_members);
+  assert (select count(*)=1 from team_members where user_id='00000000-0000-4000-8000-000000000011' and role='player');
+  assert (select count(*)=1 from team_members where user_id='00000000-0000-4000-8000-000000000012' and role='coach');
+  assert (select count(*)=2 from team_invites where used_at is not null);
+  assert (select count(*)=1 from team_invites where used_at is null and expires_at=now());
+end $$;
+rollback;
