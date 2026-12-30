@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.28')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.29')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;

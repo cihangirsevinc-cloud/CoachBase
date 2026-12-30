@@ -21,13 +21,13 @@ function run({known=false,reject=false,denied=false}={}){
   vm.runInNewContext(src,ctx);
   return {log,request:async(overrides={})=>{
     const res=await serve(new Request('https://project.invalid',{method:'POST',headers:{authorization:'Bearer '+session},
-      body:JSON.stringify({account,team,action:'send',role:'player',language:'tr',email:'player@example.invalid',...overrides})}));
+      body:JSON.stringify({account,team,action:'send',role:'player',language:'tr',email:'player@example.invalid',profile:{first:'Alex',last:'Sample'},...overrides})}));
     return res.json();
   }};
 }
 test('mail route rejects forged actions, mismatched sessions, invalid roles and denied ownership before sending',async()=>{
  const {log,request}=run({denied:true});
- for(const x of [{role:'owner'},{account:team},{action:'finish'},{language:'no'},{email:'invalid'},{}])assert((await request(x)).error);
+ for(const x of [{role:'owner'},{profile:null},{profile:{id:'no'}},{profile:{first:'Alex',last:'Sample',number:100}},{account:team},{action:'finish'},{language:'no'},{email:'invalid'},{}])assert((await request(x)).error);
  assert(!log.some(([p])=>p.endsWith('invite')||p.endsWith('otp')));
 });
 test('send and resend only expose the result, use server-owned recipient and never auto-create existing accounts',async()=>{
@@ -41,4 +41,15 @@ test('send and resend only expose the result, use server-owned recipient and nev
    if(known)assert.equal(params.create_user,false);else assert.equal(params.data.coachbase_team,'FC Test');
    assert.equal(log[3][1].payload.ok,!reject);
  }
+});
+
+test('only a new player invitation may specify profile fields',async()=>{
+  for(const [params,stored] of [
+    [{action:'send',profile:{first:' Alex ',last:' Test ',number:0,position:'Sturm'}},{first:'Alex',last:'Test',number:0,position:'Sturm'}],
+    [{action:'send',profile:{id:team,first:'ignored',number:70}},{id:team}],
+    [{action:'accept',id:team},undefined],[{action:'resend',id:team},undefined],[{role:'coach'},undefined]
+  ]){
+    const {request,log}=run({denied:true});await request(params);
+    assert.deepEqual(log[1][1].payload.profile,stored);
+  }
 });

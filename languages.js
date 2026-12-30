@@ -2,6 +2,19 @@
 (()=>{
   'use strict';
   const messages={
+    "Bitte gib Vor- und Nachnamen an oder wähle einen Spieler aus dem Kader.": ["Enter a first and last name or select a player from the squad.","Ad ve soyad gir veya kadrodan bir oyuncu seç."],
+    "Dieses Profil ist nicht mehr verfügbar. Bitte kläre die Zuordnung mit dem Haupttrainer.": ["This profile is no longer available. Check the account link with the head coach.","Bu profil artık kullanılamıyor. Hesap bağlantısı için baş antrenörle görüş."],
+    "Dieser Name ist im Kader oder Archiv vorhanden. Wähle das passende Profil oder prüfe die Zuordnung.": ["This name is already in the squad or archive. Select the matching profile or check its account link.","Bu isim kadroda veya arşivde zaten var. Uygun profili seç veya hesap bağlantısını kontrol et."],
+    "Für diesen Spieler ist bereits eine Einladung offen.": ["This player already has a pending invitation.","Bu oyuncu için zaten bekleyen bir davet var."],
+    "Vorname": ["First name","Ad"],
+    "Nachname": ["Last name","Soyad"],
+    "Kaderprofil": ["Player profile","Oyuncu profili"],
+    "Beim Beitritt wird dieses Profil verknüpft. Alle bisherigen Daten bleiben erhalten.": ["This profile will be linked when the player joins. All existing data will be kept.","Oyuncu takıma katıldığında bu profil bağlanır. Mevcut bilgiler korunur."],
+    "Wähle oben ein vorhandenes Profil oder gib die Daten für einen neuen Spieler ein.": ["Select an existing profile above or enter a new player’s details.","Yukarıdan mevcut bir profil seç veya yeni bir oyuncunun bilgilerini gir."],
+    "Kein freies Profil vorhanden. Der Spieler wird erst beim Beitritt angelegt.": ["No unlinked profiles available. A new profile will be created when the player joins.","Uygun profil yok. Yeni profil, oyuncu takıma katıldığında oluşturulur."],
+    "Neuen Spieler anlegen": ["Create a new player","Yeni oyuncu ekle"],
+    "Profil nicht mehr verfügbar": ["Profile no longer available","Profil artık kullanılamıyor"],
+    "Bitte aktualisiere den Kader.": ["Please refresh the squad.","Lütfen kadroyu yenile."],
     "Bestätige deine E-Mail-Einladung oben. Wenn du einen separaten Mannschaftslink bekommen hast, füge ihn hier ein.": ["Accept the invitation above. If you have a separate team link, paste it here.","Yukarıdaki daveti kabul et. Ayrı bir takım bağlantın varsa buraya yapıştır."],
     "Bitte melde dich erneut an.": ["Please sign in again.","Lütfen tekrar giriş yap."],
     "Diese Einladung ist nicht mehr gültig.": ["This invitation is no longer valid.","Bu davet artık geçerli değil."],

@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.40 · B3.28';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.41 · B3.29';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -501,6 +501,11 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
 #mailInbox small,.mailRecord small{display:block;color:var(--muted);margin:5px 0;font-size:14px}
 #mailInbox h3,.mailHead h3{margin:6px 0}
 #mailInbox p:empty,.mailCompose p:empty,.mailHead+p:empty,.mailActions:empty{display:none}
+.mailRoster{padding:14px 0 6px;margin:12px 0;border-top:1px solid var(--line)}
+.mailRoster select{font-size:16px;max-width:100%;text-overflow:ellipsis}
+.mailRoster .role-hint{font-size:14px;line-height:1.45;margin:5px 0 12px}
+.mailPlayerFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+@media(max-width:450px){.mailPlayerFields{grid-template-columns:1fr;gap:5px}}
 .mailCompose label{display:block;font-weight:600;font-size:15px;min-width:0}
 .mailChoices,.mailActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .mailChoices select,.mailCompose input{font-size:16px;min-width:0;max-width:100%;font-weight:400}
@@ -645,7 +650,7 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
 <datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
-<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.40"></script><script src="./team-text.js?v=0.9.40"></script><script>
+<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.41"></script><script src="./team-text.js?v=0.9.41"></script><script>
 window.addEventListener('error',function(e){
   if(e.target?.id!=='coachbaseModule')return;
   const notice=document.getElementById('status');
@@ -2409,6 +2414,10 @@ function mailProblem(code){
     expired:tr('Diese Einladung ist nicht mehr gültig.'),
     invalid:tr('Prüfe E-Mail-Adresse, Rolle und Sprache.'),
     denied:tr('Der E-Mail-Versand ist in der Beta nur für freigeschaltete Haupttrainer verfügbar.'),
+    profileMissing:tr('Bitte gib Vor- und Nachnamen an oder wähle einen Spieler aus dem Kader.'),
+    profileUnavailable:tr('Dieses Profil ist nicht mehr verfügbar. Bitte kläre die Zuordnung mit dem Haupttrainer.'),
+    profileExists:tr('Dieser Name ist im Kader oder Archiv vorhanden. Wähle das passende Profil oder prüfe die Zuordnung.'),
+    profileBusy:tr('Für diesen Spieler ist bereits eine Einladung offen.'),
     duplicate:tr('Für diese Adresse ist bereits eine Einladung offen.'),
     member:tr('Dieses Konto gehört schon zur Mannschaft.'),
     rate:tr('Versandlimit erreicht. Warte mindestens eine Minute und versuche es später erneut.'),
@@ -2467,16 +2476,56 @@ function mailInvites(panel,tid,uid,current){
   const choice=el('div','');choice.className='mailChoices';
   choice.append(label(tr('Rolle'),roleBox),label(tr('E-Mail-Sprache'),language));
   const help=()=>{notice.textContent=roleBox.value==='coach'?tr('Co-Trainer dürfen Kader, Termine und Aufstellungen bearbeiten.'):tr('Spieler können Termine sehen, Rückmeldungen geben und den Teamchat nutzen.')};
-  roleBox.onchange=help;help();notice.className='role-hint';
-  form.append(label(tr('E-Mail-Adresse'),email),choice,notice,submit,status);
+  const roster=el('div',''),pick=el('select',''),fields=el('div',''),hint=el('p','');
+  roster.className='mailRoster';pick.id='invitePlayer';fields.className='mailPlayerFields';hint.className='role-hint';
+  const first=el('input',''),last=el('input',''),position=el('input',''),number=el('input','');
+  first.id='inviteFirst';last.id='inviteLast';position.id='invitePosition';number.id='inviteNumber';
+  for(const field of [first,last,position,number])field.autocomplete='off';
+  first.maxLength=last.maxLength=60;first.required=last.required=true;
+  position.maxLength=48;position.setAttribute('list','positionList');
+  number.type='number';number.min='0';number.max='99';number.step='1';number.inputMode='numeric';
+  fields.append(label(tr('Vorname'),first),label(tr('Nachname'),last),label(tr('Position (optional)'),position),label(tr('Rückennummer (optional)'),number));
+  roster.append(label(tr('Kaderprofil'),pick),hint,fields);
+  let available=[],loaded=false;
+  const describe=p=>[p.name,p.number==null?'':tr('Nr. ')+p.number,displayPosition(p.position)||''].filter(Boolean).join(' · ');
+  function syncRoster(){
+    const playing=roleBox.value==='player',adding=pick.value==='new';
+    roster.hidden=!playing;pick.disabled=!playing||!loaded||busy;
+    fields.hidden=!adding;
+    for(const f of [first,last,position,number])f.disabled=busy||!playing||!adding;
+    hint.textContent=!loaded?tr('Kader wird geladen …'):!adding?
+      tr('Beim Beitritt wird dieses Profil verknüpft. Alle bisherigen Daten bleiben erhalten.'):
+      available.length?tr('Wähle oben ein vorhandenes Profil oder gib die Daten für einen neuen Spieler ein.'):
+      tr('Kein freies Profil vorhanden. Der Spieler wird erst beim Beitritt angelegt.');
+  }
+  function setProfiles(rows,reset=false){
+    const prior=reset?'new':pick.value||'new';
+    available=rows;loaded=true;pick.replaceChildren();
+    option(pick,'new',tr('Neuen Spieler anlegen'));
+    for(const p of rows)option(pick,p.id,describe(p));
+    if(prior!=='new'&&!rows.some(p=>p.id===prior)){
+      option(pick,'missing',tr('Profil nicht mehr verfügbar'));
+      pick.value='missing';
+    }else pick.value=prior;
+    syncRoster();
+  }
+  function clearProfile(){
+    for(const f of [first,last,position,number])f.value='';
+    pick.value='new';
+  }
+  pick.onchange=()=>{status.textContent='';syncRoster()};
+  roleBox.onchange=()=>{status.textContent='';help();syncRoster()};
+  help();notice.className='role-hint';
+  form.append(label(tr('E-Mail-Adresse'),email),choice,notice,roster,submit,status);
   form.className='mailCompose';status.setAttribute('role','status');report.setAttribute('role','status');
   const head=el('div','');head.className='mailHead';refresh.className='secondary';
   head.append(el('h3',tr('Einladungen')),refresh);
   panel.append(form,head,report,list);
   let busy=false,view=0;
+  syncRoster();
   const titles={pending:tr('Ausstehend'),accepted:tr('Angenommen'),expired:tr('Abgelaufen'),revoked:tr('Zurückgezogen'),failed:tr('Versand nicht bestätigt'),sending:tr('Wird gesendet …')};
   const date=value=>new Date(value).toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'});
-  const lock=on=>{busy=on;for(const x of [email,roleBox,language,submit,refresh,...list.querySelectorAll('button')])x.disabled=on};
+  const lock=on=>{busy=on;for(const x of [email,roleBox,language,submit,refresh,...list.querySelectorAll('button')])x.disabled=on;syncRoster()};
   async function show(){
     const turn=++view;
     refresh.disabled=true;report.textContent=tr('Einladungen werden geladen …');
@@ -2484,38 +2533,40 @@ function mailInvites(panel,tid,uid,current){
     if(!current()||turn!==view)return;
     refresh.disabled=busy;list.replaceChildren();
     if(!Array.isArray(data.rows)){
-      report.textContent=mailProblem(data.error);
+      loaded=false;syncRoster();hint.textContent=tr('Bitte aktualisiere den Kader.');report.textContent=mailProblem(data.error);
       if(data.error==='denied'||data.error==='auth')form.hidden=true;
       return;
     }
     form.hidden=false;
+    setProfiles(Array.isArray(data.players)?data.players:[]);
     report.textContent=data.rows.length?'':tr('Noch keine E-Mail-Einladungen.');
     for(const row of data.rows){
       const card=el('article',''),pill=el('span',titles[row.status]||row.status);
       pill.className='mailState '+row.status;card.className='mailRecord';
       card.append(el('strong',row.email),el('small',roleNames.get(row.role)+' · '+row.language.toUpperCase()),pill);
+      if(row.player)card.append(el('small',tr('Kaderprofil')+' · '+row.player));
       if(row.status==='pending')card.append(el('small',tr('Gültig bis ')+date(row.expires)));
       const actions=el('div','');actions.className='mailActions';
       for(const action of ['resend','revoke']){
         if(!['pending','expired','failed','sending'].includes(row.status)||action==='resend'&&row.status==='sending'||action==='revoke'&&row.status==='expired')continue;
         const b=el('button',action==='resend'?tr('Erneut senden'):tr('Zurückziehen'));
-        b.className='secondary';b.onclick=()=>change(action,{id:row.id},row.email,row.role,row.language);
+        b.className='secondary';b.onclick=()=>change(action,{id:row.id},row.email,row.role,row.language,row.player);
         actions.append(b);
       }
       card.append(actions);list.append(card);
     }
   }
-  async function change(action,params,address,memberRole,lang){
+  async function change(action,params,address,memberRole,lang,preview){
     if(!current()||busy)return;
     const what=action==='send'?tr('Einladung senden'):action==='resend'?tr('Erneut senden'):tr('Zurückziehen');
     const warning=action==='revoke'?'\n'+tr('Der Beitritt wird gesperrt. Das Testkonto bleibt bestehen.'):'';
-    if(!confirm(what+'?\n'+team.name+' · '+roleNames.get(memberRole)+' · '+lang.toUpperCase()+'\n'+address+warning))return;
+    if(!confirm(what+'?\n'+team.name+' · '+roleNames.get(memberRole)+' · '+lang.toUpperCase()+'\n'+address+(preview?'\n'+preview:'')+warning))return;
     lock(true);++view;
     status.textContent=tr('Berechtigung wird geprüft …');
     try{
       const result=await teamMail(action,uid,{team:tid,...params});
       if(!current())return;
-      if(result.ok&&action==='send'){email.value='';roleBox.value='player';help()}
+      if(result.ok&&action==='send'){email.value='';roleBox.value='player';clearProfile();help()}
       status.textContent=result.ok?(action==='revoke'?tr('Einladung zurückgezogen.'):tr('Versand angefordert für ')+address):mailProblem(result.error);
       if(action!=='send')status.scrollIntoView?.({block:'nearest'});
       await show();
@@ -2524,7 +2575,23 @@ function mailInvites(panel,tid,uid,current){
   form.onsubmit=e=>{
     e.preventDefault();const address=email.value.trim().toLowerCase();
     if(!address||!email.validity.valid||!/^\S+@[^@\s]+\.[^@\s]+$/.test(address)){status.textContent=tr('Prüfe die Schreibweise deiner E-Mail-Adresse.');email.focus();return}
-    return change('send',{email:address,role:roleBox.value,language:language.value},address,roleBox.value,language.value);
+    const params={email:address,role:roleBox.value,language:language.value};
+    let preview='';
+    if(params.role==='player'){
+      if(!loaded){status.textContent=tr('Bitte aktualisiere den Kader.');return}
+      if(pick.value==='new'){
+        if(!first.value.trim()||!last.value.trim()){status.textContent=mailProblem('profileMissing');(!first.value.trim()?first:last).focus();return}
+        const kit=number.value===''?null:Number(number.value);
+        if(kit!==null&&(!Number.isInteger(kit)||kit<0||kit>99)){status.textContent=tr('Die Rückennummer muss zwischen 0 und 99 liegen.');return}
+        params.profile={first:first.value.trim(),last:last.value.trim(),position:position.value.trim()||null,number:kit};
+        preview=tr('Neuen Spieler anlegen')+' · '+describe({...params.profile,name:params.profile.first+' '+params.profile.last});
+      }else{
+        const p=available.find(p=>p.id===pick.value);
+        if(!p){status.textContent=mailProblem('profileUnavailable');return}
+        params.profile={id:p.id};preview=tr('Kaderprofil')+' · '+describe(p);
+      }
+    }
+    return change('send',params,address,params.role,params.language,preview);
   };
   refresh.onclick=()=>{if(!busy)show()};
   show();
@@ -3353,7 +3420,7 @@ async function showDeviceCheck(){
     permission==='granted'?tr('Erlaubnis erteilt'):permission==='denied'?tr('Blockiert'):tr('Nicht angefragt');
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    [tr('Version'),version+' · B3.28'],[tr('Aktualisierung'),build],
+    [tr('Version'),version+' · B3.29'],[tr('Aktualisierung'),build],
     [tr('Gerät'),isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':tr('Anderes Gerät')],
     [tr('Geöffnet als'),launch],[tr('App-Seite'),!online?tr('Offline'):remote?tr('Erreichbar'):tr('Nicht erreichbar')],
     [tr('Einladungsmodus'),closed===true?tr('Aktiv'):closed===false?tr('Nicht aktiv'):tr('Nicht geprüft')],
@@ -3753,7 +3820,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.40';
+const version='0.9.41';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);

@@ -22,6 +22,21 @@ Deno.serve(async (req:Request)=>{
     if(action==='send'&&(typeof body.email!=='string'||body.email.length>254||
        !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(body.email.trim())||
        !['coach','player'].includes(body.role)||!['de','en','tr'].includes(body.language)))return reply({error:'invalid'});
+    // Only the sender chooses roster details. Acceptance and resends use the saved invitation.
+    let profile;
+    if(action==='send'&&body.role==='player'){
+      const p=body.profile;
+      if(p?.id!==undefined){
+        if(!uuid(p.id))return reply({error:'profileUnavailable'});
+        profile={id:p.id};
+      }else{
+        const name=(v:unknown)=>typeof v==='string'&&v.trim()!==''&&v.length<=60;
+        if(!name(p?.first)||!name(p?.last)||
+          (p.position!=null&&(typeof p.position!=='string'||p.position.length>48))||
+          (p.number!=null&&(!Number.isInteger(p.number)||p.number<0||p.number>99)))return reply({error:'profileMissing'});
+        profile={first:p.first.trim(),last:p.last.trim(),position:p.position?.trim()||null,number:p.number??null};
+      }
+    }
     const auth=await fetch(base+'/auth/v1/user',{headers:{apikey:key,authorization},signal:AbortSignal.timeout(7000)});
     if(!auth.ok)return reply({error:'auth'});
     const actor=(await auth.json()).id;
@@ -35,7 +50,7 @@ Deno.serve(async (req:Request)=>{
       if(!res.ok)throw Error('db');
       return await res.json();
     }
-    const data=await rpc(action,{team:body.team,id:body.id,email:body.email,role:body.role,language:body.language});
+    const data=await rpc(action,{team:body.team,id:body.id,email:body.email,role:body.role,language:body.language,profile});
     if(data.error||!['send','resend'].includes(action))return reply(data);
     let ok=false, reason='delivery';
     try{

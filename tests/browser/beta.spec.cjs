@@ -410,6 +410,44 @@ for(const mobile of [true,false]){
     expect(await p.evaluate(()=>window.sent.map(x=>x.action))).toEqual(['send','resend','revoke']);
     expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   });
+  test('Neue und vorhandene Spieler mit der Einladung verknüpfen',async({page:p})=>{
+    await p.addInitScript(()=>{
+      const rows=[];window.sent=[];
+      const players=[{id:'p1',name:'Max Beispiel',position:'Abwehr',number:4}];
+      window.mockMail=body=>{
+        if(body.action==='inbox')return {rows:[]};
+        if(body.action==='list')return {rows,players};
+        if(body.action!=='send')throw Error('unexpected');
+        window.sent.push(body);
+        if(body.profile.id)players.pop();
+        rows.push({...body,id:body.email,status:'pending',player:body.profile.id?'Max Beispiel':'Mia Test',expires:'2030-01-01T00:00:00Z'});
+        return {ok:true};
+      };
+    });
+    await open(p);await more(p,'Einladen');
+    const pick=p.locator('#invitePlayer'),email=p.locator('#mailInviteAddress');
+    await expect(pick).toBeEnabled();
+    await expect(pick).toContainText('Max Beispiel');
+    await email.fill('mia@example.invalid');
+    await button(p,'Einladung senden').click();
+    expect(await p.evaluate(()=>window.sent)).toEqual([]);
+    await p.locator('#inviteFirst').fill('Mia');
+    await p.locator('#inviteLast').fill('Test');
+    await p.locator('#inviteNumber').fill('0');
+    await p.locator('#invitePosition').fill('Sturm');
+    p.on('dialog',d=>d.accept());
+    await button(p,'Einladung senden').click();
+    await expect(p.locator('.mailRecord')).toContainText('Mia Test');
+    await expect(p.locator('#inviteFirst')).toHaveValue('');
+    await pick.selectOption('p1');
+    await expect(p.locator('#inviteFirst')).toBeHidden();
+    await email.fill('max@example.invalid');
+    await button(p,'Einladung senden').click();
+    await expect(p.locator('.mailRecord')).toHaveCount(2);
+    await expect(pick).not.toContainText('Max Beispiel');
+    expect(await p.evaluate(()=>window.sent.map(s=>s.profile))).toEqual([{first:'Mia',last:'Test',position:'Sturm',number:0},{id:'p1'}]);
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  });
   test('Nur bewusste Annahme einer E-Mail-Einladung wechselt die Mannschaft',async({page:p})=>{
     await p.addInitScript(()=>{
       window.joins=0;window.mockMail=body=>{
