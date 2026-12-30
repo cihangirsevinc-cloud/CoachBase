@@ -118,14 +118,17 @@ export function createClient() {
         if(!p_event)db.events.push({team_id:p_team,id:e,kind:'match'});
         Object.assign(db.matches.find(m=>m.id===g),p_data);
         Object.assign(db.events.find(r=>r.id===e),p_data);
-        if(!db.s2t_matchdays.some(d=>d.match_id===g))db.s2t_matchdays.push({...p_data,team_id:p_team,match_id:g,event_id:e,revision:'r'});
+        const saved=db.s2t_matchdays.find(d=>d.match_id===g);
+        const day={team_id:p_team,match_id:g,event_id:e,revision:'r',meeting_at:p_data.meeting_at,meeting_place:p_data.meeting_place,venue:p_data.venue};
+        if(saved)Object.assign(saved,day);else db.s2t_matchdays.push(day);
         window.testWrites.push([name,g]);return ok(g);
       }
       if(name==='s2t_save_sheet'){
         const {p_team,p_game,p_plan,p_publish,p_notify}=args;
+        const changedAt=new Date().toISOString();
         for(const published of p_publish?[false,true]:[false]){
           db.s2t_sheets=db.s2t_sheets.filter(r=>r.match_id!==p_game||r.published!==published);
-          db.s2t_sheets.push({team_id:p_team,match_id:p_game,published,plan:p_plan,saved_at:new Date().toISOString()});
+          db.s2t_sheets.push({team_id:p_team,match_id:p_game,published,plan:p_plan,saved_at:changedAt});
         }
         window.testWrites.push([name,p_publish,p_notify]);return ok('rev2');
       }

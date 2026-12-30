@@ -780,8 +780,8 @@ for(const mobile of [true,false]){
     expect(await writes(p)).toEqual([]);
     await dlg.locator('[name=meeting_at]').fill('2038-03-01T10:00');
     await button(dlg,'Speichern').click();
-    await expect(p.locator('.md-hero')).toContainText('SV Blau');
-    await button(p,'Ergebnis & Anstoß').click();
+    await expect(p.locator('.home-day')).toContainText('SV Blau');
+    await button(p.locator('.home-day'),'Spieltag bearbeiten').click();
     await dlg.locator('[name=starts_at]').fill('2038-03-01T12:00');
     await button(dlg,'Speichern').click();
     await expect(dlg).toBeHidden();

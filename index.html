@@ -283,6 +283,15 @@ body:has(dialog[open]){overflow:hidden}
 .hm-stage .md-mine{margin:8px 0;font-size:16px}
 @media(max-width:380px){#panel .home-day{padding:10px}.hm-stage .field-pin small{font-size:10px}.hm-stage .board-controls button{padding-inline:9px}.hm-stage .stat-line{font-size:13px;grid-template-columns:minmax(0,1fr) repeat(3,37px)}}
 
+.home-day button.secondary,.home-day .reply-choice button[aria-pressed=false]{color:var(--text);background:var(--soft);border-color:var(--line)}
+.home-day .board-issue:not(:empty){color:var(--text);padding:10px 12px;background:var(--soft);border-radius:10px}
+.home-day .hm-stage .md-group h3{margin:0 0 8px}
+.home-day .md-list .md-no{color:#b42318}
+:root[data-cb-theme="dark"] .home-day .md-list .md-no{color:#ffb3ad}
+.home-day .hm-stage textarea{display:block;width:100%;resize:vertical}
+.home-day .hm-stage .md-group p{margin-block:6px}
+.home-day .hm-stage .hm-actions button:focus-visible{outline-offset:2px}
+
 .sport-note,.fixture small,.lineup-card>small,.stat-sort,.board-count{font-size:14px;color:var(--muted)}
 .sport-note{line-height:1.45;margin:10px 0}
 #panel .fixture,#panel .lineup-card{background:var(--surface);border-color:#394f70;overflow-wrap:anywhere}
@@ -2035,7 +2044,7 @@ function quickAccessAllowed(tid,uid){
   return !!tid&&!!uid&&team?.id===tid&&user?.id===uid&&mode==='dashboard'&&
     (team.owner_id===uid||role==='coach');
 }
-function addShortcuts(panel,tid){
+function addShortcuts(panel,tid,createFirstMatch){
   const uid=user?.id;
   if(!quickAccessAllowed(tid,uid))return;
   const title=el('h3',tr('Schnellzugriff'));title.className='cb-shortcut-title';
@@ -2047,7 +2056,7 @@ function addShortcuts(panel,tid){
     path.setAttribute('d',item.path);icon.append(path);
     b.type='button';b.className=key;b.setAttribute('aria-haspopup','dialog');
     b.append(icon,el('span',item.label));
-    b.onclick=()=>{if(panel.contains(grid)&&quickAccessAllowed(tid,uid))openQuick(key,tid,uid)};
+    b.onclick=()=>{if(panel.contains(grid)&&quickAccessAllowed(tid,uid))return key==='match'&&createFirstMatch?createFirstMatch():openQuick(key,tid,uid)};
     grid.append(b);
   }
   panel.append(title,grid);
@@ -2228,8 +2237,10 @@ function upcomingMatch(parent,item,views,links,games,tid,uid){
   const retry=()=>squadButton(tr('Erneut versuchen'),'secondary',act(afterSave));
   if(!item){
     section.append(el('p',tr('Noch kein Spiel geplant.')));
-    if(canPlan())section.append(squadButton(tr('Spieltag anlegen'),'',act(()=>mdForm(base))));
-    return;
+    if(!canPlan())return;
+    const create=act(()=>mdForm(base));
+    section.append(squadButton(tr('Spieltag anlegen'),'',create));
+    return create;
   }
   const event=item.source==='events'?item:null;
   const game=games?.find(row=>row.id===(event?item.mdGame||item.fixture?.id:item.id));
@@ -2319,14 +2330,14 @@ async function showDashboard(p,id){
     warning.append(again);p.append(warning);
   }
   const views=[];
-  const tasks=[];
+  const tasks=[];let createFirstMatch;
   for(const item of schedule.featured){
     if(item.kind==='match'&&mdSupported()){
       tasks.push(upcomingMatch(p,item,views,links.status==='fulfilled'?links.value:null,matches,id,uid));
     }else p.append(homeEvent(item,true,views));
   }
   if(mdSupported()&&events&&matches&&!schedule.featured.some(item=>item.kind==='match')){
-    upcomingMatch(p,null,views,[],matches,id,uid);
+    createFirstMatch=upcomingMatch(p,null,views,[],matches,id,uid);
   }
   if(!schedule.count&&events&&matches){
     const empty=el('article',tr('Noch keine kommenden Termine.'));
@@ -2347,7 +2358,7 @@ async function showDashboard(p,id){
   }
   p.append(stats);
   if(signalCurrent(signals))chatLink(p,signals);
-  addShortcuts(p,id);
+  addShortcuts(p,id,createFirstMatch);
   await Promise.all([...tasks,fillReplyViews(views,p,id,uid,'dashboard')]);
 }
 
