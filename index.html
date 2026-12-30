@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.46 · B3.30';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.47 · B3.30';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -250,6 +250,38 @@ body:has(dialog[open]){overflow:hidden}
 .md-list .md-no{color:#ea856d;font-weight:700}
 .md-bench,.md-mine{padding:14px;background:var(--soft);color:var(--link);border-left:3px solid var(--link);border-radius:10px;overflow-wrap:anywhere;line-height:1.5}
 .md-mine{font-size:18px;font-weight:700}
+
+
+/* The upcoming fixture stays inside the home feed, including the editable board. */
+#panel .home-day{min-width:0;margin:8px 0 16px;border:1px solid #405a79;border-radius:18px;background:var(--surface);padding:14px;box-shadow:var(--shadow);overflow-wrap:anywhere}
+.home-day,.hm-stage{scroll-margin-top:90px}
+.hm-top,.hm-meet,.hm-state,.hm-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#panel .hm-top h3,#panel .hm-stage .planning-head h3{font-size:18px;letter-spacing:-.3px;margin:0}
+.hm-top small,.hm-state strong{font-weight:650;color:var(--link);background:var(--soft);padding:5px 9px;border-radius:9px;font-size:13px}
+.home-day .cb-event{background:transparent;border:0;box-shadow:none;margin:0;padding:15px 0 10px;width:100%}
+.hm-meet{font-size:14px;justify-content:flex-start;color:var(--muted);margin:4px 0 10px}
+.hm-meet strong{color:var(--text)}
+.hm-stage{min-width:0;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.hm-stage .planning-head:has(h3:empty),.hm-stage .sport-note:empty{display:none}
+.hm-stage .planning-head{flex-wrap:wrap}
+.hm-stage .planning-head h3{flex:1;min-width:110px}
+.hm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 12px}
+.hm-actions button,#panel .hm-actions .md-open{margin:0;padding:10px 6px;font-size:15px;white-space:normal;min-height:46px;height:100%}
+.hm-state{margin:8px 0 10px;font-size:14px}
+.hm-state.private strong{background:#47361e;color:#ffe0a3}
+.hm-state button{margin:0;min-height:40px;width:auto;font-size:14px;padding:8px 10px}
+#panel .hm-stage .md-group{padding:12px;background:var(--sub);box-shadow:none;margin:10px 0}
+.hm-stage .md-group p{font-size:15px}
+.hm-stage :is(input,textarea,select){max-width:100%;min-width:0}
+.hm-stage .board-controls select{flex:1;width:auto}
+.hm-stage .md-list,.hm-stage .md-notify,.hm-stage label{overflow-wrap:anywhere}
+.hm-stage .md-notify span{min-width:0}
+.hm-stage .md-list small{max-width:90px}
+.hm-stage .soccer-board{min-width:0}
+.hm-stage .stat-line{padding-inline:4px}
+.hm-stage .md-group h3{font-size:16px}
+.hm-stage .md-mine{margin:8px 0;font-size:16px}
+@media(max-width:380px){#panel .home-day{padding:10px}.hm-stage .field-pin small{font-size:10px}.hm-stage .board-controls button{padding-inline:9px}.hm-stage .stat-line{font-size:13px;grid-template-columns:minmax(0,1fr) repeat(3,37px)}}
 
 .sport-note,.fixture small,.lineup-card>small,.stat-sort,.board-count{font-size:14px;color:var(--muted)}
 .sport-note{line-height:1.45;margin:10px 0}
@@ -701,7 +733,7 @@ body:has(#app:not([hidden])) .cb-brand h1{width:clamp(106px,calc(100% - 191px),1
 <datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
-<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.46"></script><script src="./team-text.js?v=0.9.46"></script><script>
+<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.47"></script><script src="./team-text.js?v=0.9.47"></script><script>
 window.addEventListener('error',function(e){
   if(e.target?.id!=='squad2turfModule')return;
   const notice=document.getElementById('status');
@@ -1322,10 +1354,10 @@ function plannerDialog(ctx,heading){
       }
       if(!current())return;
       dialog.close();dialog.replaceChildren();
-      mode=table;
+      if(!ctx.home)mode=table;
       const message=({messages:tr('Nachricht geändert.'),matches:tr('Spieltag gespeichert.'),matchstats:tr('Spielwerte gespeichert.'),lineups:tr('Aufstellung gespeichert.'),events:tr('Termin gespeichert.'),training_plans:tr('Trainingsplan gespeichert.')})[table];
       msg(message);
-      try{await render()}catch{msg(message+tr(' Bitte aktualisiere die App.'))}
+      try{if(ctx.home)await ctx.home.afterSave();else await render()}catch{msg(message+tr(' Bitte aktualisiere die App.'))}
     };
     dialog.showModal();dialog.scrollTop=0;
   }
@@ -1769,8 +1801,8 @@ function openHomeEvent(item,stamp){
   dialog.showModal();
   if(block)return fillReplyViews([{event:item,block,stamp}],dialog,team.id,user.id,'dashboard',true);
 }
-function homeEvent(item,featured,views){
-  const date=new Date(item.starts_at),b=el('button',''),stamp=el('span',''),info=el('span','');
+function homeEvent(item,featured,views,inline=false){
+  const date=new Date(item.starts_at),b=el(inline?'div':'button',''),stamp=el('span',''),info=el('span','');
   b.className='cb-event '+(item.kind==='match'?'match':item.kind==='training'?'training':'other');
   stamp.className='cb-date';
   stamp.append(el('strong',String(date.getDate())),el('small',date.toLocaleDateString(cbLocale(),{month:'short'})));
@@ -1779,9 +1811,11 @@ function homeEvent(item,featured,views){
   const kind=el('span',featured?tr('Nächstes ')+type:type);kind.className='kind';
   const label=eventTitle(item),opponent=item.fixture?.opponent;
   const suffix=opponent&&!label.toLowerCase().includes(opponent.toLowerCase())?tr(' gegen ')+opponent:'';
-  info.append(kind,eventText('strong',item,'',suffix),el('small',homeWhen(item)));
+  if(!inline)info.append(kind);
+  info.append(eventText('strong',item,'',suffix),el('small',homeWhen(item)));
   if(item.location)info.append(el('small',item.location));
   b.append(stamp,info);
+  if(inline)return b;
   b.setAttribute('aria-haspopup','dialog');
   let replyStamp;
   if(item.source==='events'&&item.id){
@@ -2176,17 +2210,99 @@ function openQuick(kind,tid,uid,player=null){
   dialog.showModal();
 }
 
+// The dashboard owns its subviews. Navigation, team changes and renewed loads
+// invalidate the previous view, including pending replies and editor saves.
+function upcomingMatch(parent,item,views,links,games,tid,uid){
+  const section=el('section',''),stage=el('div',''),top=el('div',''),heading=el('h3',tr('Kommendes Spiel'));
+  section.className='home-day';stage.className='hm-stage';top.className='hm-top';
+  section.setAttribute('aria-label',tr('Kommendes Spiel'));
+  top.append(heading);section.append(top);parent.append(section);
+  const live=()=>user?.id===uid&&team?.id===tid&&mode==='dashboard'&&parent.contains(section);
+  const canPlan=()=>live()&&quickAccessAllowed(tid,uid);
+  const afterSave=async()=>{
+    if(!live())return;
+    await render();
+    if(mode==='dashboard'&&team?.id===tid&&user?.id===uid)parent.querySelector('.home-day')?.scrollIntoView({block:'start'});
+  };
+  const base={tid,uid,current:live,edit:canPlan,home:{afterSave}};
+  const retry=()=>squadButton(tr('Erneut versuchen'),'secondary',act(afterSave));
+  if(!item){
+    section.append(el('p',tr('Noch kein Spiel geplant.')));
+    if(canPlan())section.append(squadButton(tr('Spieltag anlegen'),'',act(()=>mdForm(base))));
+    return;
+  }
+  const event=item.source==='events'?item:null;
+  const game=games?.find(row=>row.id===(event?item.mdGame||item.fixture?.id:item.id));
+  const link=links?.find(row=>event?row.event_id===event.id:row.match_id===item.id);
+  if(link)top.append(el('small',mdVenues().find(([id])=>id===link.venue)?.[1]||''));
+  const summary=homeEvent(item,true,views,true);
+  if(game&&game.goals_for!=null)summary.append(el('strong',game.goals_for+' : '+game.goals_against));
+  section.append(summary);
+  if(link?.meeting_at||link?.meeting_place){
+    const meet=el('p','');meet.className='hm-meet';
+    meet.append(el('strong',tr('Treffpunkt')),el('span',[link.meeting_at&&gameWhen({starts_at:link.meeting_at}),link.meeting_place].filter(Boolean).join(' · ')));
+    section.append(meet);
+  }
+  if(event){
+    if(event.notes)section.append(teamText('p',event.notes));
+    const block=replyBox();section.append(block);views.push({block,event});
+  }
+  section.append(stage);
+  if(!links||!games){
+    stage.append(el('p',tr('Spieltage konnten nicht geladen werden.')),retry());return;
+  }
+  if(!link){
+    if(canPlan()){
+      stage.append(el('p',tr('Verbinde dieses Spiel mit dem Spieltag, um Kader und Taktik zu planen.')),
+        squadButton(tr('Spieltag verbinden'),'',act(()=>mdForm(base,game,event))));
+    }else stage.append(el('p',tr('Noch keine Aufstellung veröffentlicht.')));
+    return;
+  }
+  const home={afterSave,open};
+  const overview={detail:link.match_id};
+  async function open(dest='matches',values=overview,initial=false){
+    if(!live())return;
+    const head=el('div',''),note=el('p',tr('Wird geladen …'));
+    head.className='planning-head';head.append(el('h3',''));note.className='sport-note';
+    note.setAttribute('role','status');stage.replaceChildren(head,note);
+    const current=()=>live()&&stage.contains(head);
+    const edit=()=>current()&&canPlan();
+    const ctx={tid,uid,current,edit,panel:stage,head,note,target:values,home};
+    if(!initial)stage.scrollIntoView({block:'start'});
+    try{
+      if(dest==='matchstats'){
+        const [match,players,stats]=await Promise.all([
+          mdRead(ctx,'matches',link.match_id),
+          squadPages(db.from('players').select('id,name,shirt_number,archived').eq('team_id',tid).order('name').order('id'),current),
+          squadPages(db.from('match_player_stats').select('match_id,player_id,goals,assists,minutes').eq('team_id',tid).eq('match_id',link.match_id).order('player_id'),current)]);
+        if(!current())return;
+        if(!match)throw Error();
+        head.children[0].textContent=tr('Spielwerte');
+        head.append(squadButton(tr('Zurück'),'secondary',()=>open()));
+        ctx.home={open,afterSave:()=>open('matchstats',values)};
+        return statList(ctx,[match],players,stats);
+      }
+      if(initial&&game&&(!link.event_id||event))ctx.prefetched={link,game,event};
+      await mdShow(ctx);
+    }catch{
+      if(!current())return;
+      stage.replaceChildren(el('p',tr('Spieltage konnten nicht geladen werden.')),retry());
+    }
+  }
+  return open('matches',overview,true);
+}
+
 async function showDashboard(p,id){
-  const now=Date.now(),start=new Date(now).toISOString();
+  const uid=user.id,now=Date.now(),start=new Date(now).toISOString();
   const loading=el('p',tr('Termine werden geladen …'));
   p.replaceChildren(loading);
   const [calendar,games,roster,links]=await Promise.allSettled([
     db.from('events').select('id,title,kind,starts_at,location,notes').eq('team_id',id).gte('starts_at',start).order('starts_at'),
-    db.from('matches').select('id,opponent,starts_at').eq('team_id',id).gte('starts_at',start).order('starts_at'),
+    db.from('matches').select('id,opponent,starts_at,goals_for,goals_against').eq('team_id',id).gte('starts_at',start).order('starts_at'),
     db.from('players').select('archived').eq('team_id',id),
     mdSupported()?mdLinks(id,()=>team?.id===id&&mode==='dashboard'):Promise.resolve([])
   ]);
-  if(team?.id!==id||mode!=='dashboard'||!p.contains(loading))return;
+  if(user?.id!==uid||team?.id!==id||mode!=='dashboard'||!p.contains(loading))return;
   const rows=result=>result.status==='fulfilled'&&!result.value.error?result.value.data:null;
   const events=rows(calendar),matches=rows(games),players=rows(roster);
   if(links.status==='fulfilled')for(const day of links.value){
@@ -2203,7 +2319,15 @@ async function showDashboard(p,id){
     warning.append(again);p.append(warning);
   }
   const views=[];
-  for(const item of schedule.featured)p.append(homeEvent(item,true,views));
+  const tasks=[];
+  for(const item of schedule.featured){
+    if(item.kind==='match'&&mdSupported()){
+      tasks.push(upcomingMatch(p,item,views,links.status==='fulfilled'?links.value:null,matches,id,uid));
+    }else p.append(homeEvent(item,true,views));
+  }
+  if(mdSupported()&&events&&matches&&!schedule.featured.some(item=>item.kind==='match')){
+    upcomingMatch(p,null,views,[],matches,id,uid);
+  }
   if(!schedule.count&&events&&matches){
     const empty=el('article',tr('Noch keine kommenden Termine.'));
     const calendar=el('button',tr('Kalender öffnen'));calendar.onclick=homeJump('events');
@@ -2224,7 +2348,7 @@ async function showDashboard(p,id){
   p.append(stats);
   if(signalCurrent(signals))chatLink(p,signals);
   addShortcuts(p,id);
-  await fillReplyViews(views,p,id,user.id,'dashboard');
+  await Promise.all([...tasks,fillReplyViews(views,p,id,uid,'dashboard')]);
 }
 
 // Calendar replies and attendance share legacy codes, but are saved independently.
@@ -2961,6 +3085,7 @@ let sportTarget=null;
 function sportsJump(ctx,dest,values={}){
   return act(async()=>{
     if(!ctx.current())return;
+    if(ctx.home?.open&&(dest==='matches'||dest==='matchstats'))return ctx.home.open(dest,values);
     sportTarget={tid:ctx.tid,uid:ctx.uid,dest,...values};
     mode=dest;await render();
   });
@@ -3089,19 +3214,20 @@ async function mdForm(ctx,game=null,event=null,link=null,goToBoard=false){
   },async args=>{
     const id=check(await db.rpc('s2t_schedule',args));
     if(!id)throw Error();
-    if(editor.current())sportTarget={tid:ctx.tid,uid:ctx.uid,dest:'matches',detail:id,board:goToBoard};
+    if(editor.current()&&!ctx.home)sportTarget={tid:ctx.tid,uid:ctx.uid,dest:'matches',detail:id,board:goToBoard};
   });
 }
 async function mdShow(ctx){
   const {target,tid,uid,edit,panel,head,note,current}=ctx;
-  const link=check(await db.from('s2t_matchdays').select('*').eq('team_id',tid)
+  const link=ctx.prefetched?.link||check(await db.from('s2t_matchdays').select('*').eq('team_id',tid)
     .eq(target.event?'event_id':'match_id',target.event||target.detail).maybeSingle());
   if(!current())return;
-  const [game,event]=await Promise.all([mdRead(ctx,'matches',link?.match_id||target.detail),mdRead(ctx,'events',link?.event_id||target.event)]);
+  const [game,event]=ctx.prefetched?[ctx.prefetched.game,ctx.prefetched.event]:await Promise.all([mdRead(ctx,'matches',link?.match_id||target.detail),mdRead(ctx,'events',link?.event_id||target.event)]);
   if(!current())return;
   const back=squadButton(tr('Alle Spieltage'),'secondary',sportsJump(ctx,'matches'));
-  head.append(back);
+  if(!ctx.home)head.append(back);
   if(!link||!game){
+    if(ctx.home)throw Error();
     note.textContent=tr('Dieser Termin ist noch nicht mit einem Spieltag verbunden.');
     if(edit()){
       const setup=()=>mdForm(ctx,game,event,link,!!target.board);
@@ -3110,11 +3236,14 @@ async function mdShow(ctx){
     }
     return;
   }
+  const sheetsQuery=db.from('s2t_sheets').select('published,plan,saved_at').eq('team_id',tid).eq('match_id',game.id);
   const [sheets,roster]=await Promise.all([
-    Promise.resolve(db.from('s2t_sheets').select('published,plan,saved_at').eq('team_id',tid).eq('match_id',game.id)).then(check),
+    Promise.resolve(edit()?sheetsQuery:sheetsQuery.eq('published',true)).then(check),
     squadPages(db.from('players').select('id,name,shirt_number,position,account_id,archived').eq('team_id',tid).order('name').order('id'),current)]);
   if(!current())return;
-  const published=sheets.find(s=>s.published),draft=sheets.find(s=>!s.published),plan=published?.plan;
+  const published=sheets.find(s=>s.published),draft=edit()?sheets.find(s=>!s.published):null;
+  const privatePreview=ctx.home&&edit()&&draft&&draft.saved_at!==published?.saved_at&&!target.teamView;
+  const plan=privatePreview?draft.plan:published?.plan;
   const day={link,game,event,published,draft};
   if(target.editGame&&edit()){
     await mdForm(ctx,game,event,link);
@@ -3132,6 +3261,32 @@ async function mdShow(ctx){
     boardEditor({...ctx,target:{day}},saved,active);
     return;
   }
+  if(ctx.home){
+    note.textContent='';
+    if(edit()){
+      const tools=el('div','');tools.className='hm-actions';
+      mdButton(tools,ctx,{detail:game.id,board:true},tr('Kader & Taktik'));
+      tools.append(squadButton(tr('Spieltag bearbeiten'),'secondary',act(()=>mdForm(ctx,game,event,link))));
+      panel.append(tools);
+    }
+    if(role==='coach'&&edit()){
+      const counts=el('p','');panel.append(counts);
+      try{
+        const answers=check(await db.rpc('s2t_availability',{p_team:tid,p_game:game.id}));
+        if(!current())return;
+        counts.textContent=replyCounts(answers.map(a=>({status:a.answer}))).join(' · ');
+      }catch{if(current())counts.textContent=tr('Rückmeldungen nicht verfügbar')}
+      if(!current())return;
+    }
+    const state=el('div','');state.className='hm-state'+(privatePreview?' private':'');
+    if(privatePreview)state.append(el('strong',tr('Entwurf · Nur Trainerteam')));
+    else if(plan)state.append(el('strong',tr('Veröffentlicht')));
+    if(draft&&draft.saved_at!==published?.saved_at){
+      state.append(squadButton(privatePreview?tr('Teamansicht'):tr('Entwurf ansehen'),'secondary',
+        sportsJump(ctx,'matches',{detail:game.id,teamView:!!privatePreview})));
+    }
+    panel.append(state);
+  }else{
   head.children[0].textContent=tr('Spieltag');
   note.textContent=(mdVenues().find(([k])=>k===link.venue)?.[1]||'')+' · '+gameWhen(game);
   const hero=el('article','');hero.className='md-hero';
@@ -3148,6 +3303,7 @@ async function mdShow(ctx){
     panel.append(tools);
     if(draft&&draft.saved_at!==published?.saved_at)panel.append(el('p',tr('Privater Entwurf vorhanden. Das Team sieht nur die letzte Veröffentlichung.')));
   }
+  }
   if(!plan)panel.append(el('p',tr('Noch keine Aufstellung veröffentlicht.')));
   else{
     const lineup=lineupData(plan,roster);
@@ -3157,6 +3313,7 @@ async function mdShow(ctx){
       const status=el('p',slot?tr('Du stehst in der Startelf.')+' · '+slot.role:ids.has(self.id)?tr('Du bist auf der Ersatzbank.'):tr('Du bist für dieses Spiel nicht nominiert.'));
       status.className='md-mine';panel.append(status);
     }else if(!edit())panel.append(el('p',tr('Für deinen persönlichen Status muss der Trainer dein Konto mit dem Kader verknüpfen.')));
+    if(ctx.home)panel.append(el('h3',tr('Spieltagskader')+' · '+plan.squad.length));
     panel.append(el('h3',tr('Startelf')+' · '+lineup.formation));
     const pitch=fieldBase();
     const byId=new Map(roster.map(p=>[p.id,p]));
@@ -3172,10 +3329,12 @@ async function mdShow(ctx){
     group(tr('Ersatzbank'),plan.squad.filter(id=>!plan.positions[id]).map(id=>byId.has(id)?mdRosterLabel(byId.get(id)):tr('Nicht mehr im Kader')));
     if(plan.instructions)group(tr('Taktische Anweisungen'),[plan.instructions]);
     if(plan.report)group(tr('Spielbericht'),[plan.report]);
-    panel.append(el('small',tr('Veröffentlicht')+' · '+gameWhen({starts_at:published.saved_at})));
+    if(!privatePreview)panel.append(el('small',tr('Veröffentlicht')+' · '+gameWhen({starts_at:published.saved_at})));
   }
   panel.append(squadButton(tr('Spielwerte'),'',sportsJump(ctx,'matchstats',{game:game.id})));
-  if(event){
+  if(ctx.home){
+    panel.append(squadButton(tr('Aktualisieren'),'secondary',act(ctx.home.afterSave)));
+  }else if(event){
     const b=squadButton(tr('Zu- oder absagen'),'secondary',act(async()=>{if(!current())return;notificationEvent={tid,uid,id:event.id};mode='events';await render()}));
     panel.append(b);
   }
@@ -3251,7 +3410,7 @@ function statList(ctx,games,roster,records){
   const sort=planSelect(tr('Sortieren nach'),[['goals',tr('Tore')],['assists',tr('Vorlagen')],['minutes',tr('Minuten')],['name',tr('Name')]]);
   if(target.sort)sort.value=target.sort;
   const list=el('div',''),label=el('label',tr('Sortieren nach'));label.className='stat-sort';label.append(sort);
-  panel.append(game,label,list);
+  if(ctx.home)panel.append(label,list);else panel.append(game,label,list);
   const draw=()=>{
     const match=games.find(g=>g.id===game.value);
     const sums=new Map();
@@ -3281,7 +3440,7 @@ function statList(ctx,games,roster,records){
     }
   };
   game.onchange=sort.onchange=draw;draw();
-  panel.append(squadButton(tr('Zu den Spieltagen'),'agenda-more',sportsJump(ctx,'matches')));
+  if(!ctx.home)panel.append(squadButton(tr('Zu den Spieltagen'),'agenda-more',sportsJump(ctx,'matches')));
 }
 function statEditor(ctx,game,player,previous,sort){
   const edit=plannerDialog(ctx,playerLabel(player));if(!edit)return;
@@ -3303,7 +3462,7 @@ function statEditor(ctx,game,player,previous,sort){
     }else q=table.insert({...key,...data});
     const result=check(await q.select('match_id,player_id'));
     if(result.length!==1||result[0].match_id!==game.id||result[0].player_id!==player.id)throw Error();
-    if(edit.current())sportTarget={tid,uid,dest:'matchstats',game:game.id,sort};
+    if(edit.current()&&!ctx.home)sportTarget={tid,uid,dest:'matchstats',game:game.id,sort};
   };
   if(previous){
     const del=squadButton(tr('Spielwerte löschen'),'cb-content-delete',async()=>{
@@ -3312,7 +3471,7 @@ function statEditor(ctx,game,player,previous,sort){
       try{
         if(!await confirmCoach(tid,uid)||!edit.current())throw Error();
         await write(null,true);
-        if(edit.current()){$('quickDialog').close();msg(tr('Spielwerte gelöscht.'));await render()}
+        if(edit.current()){$('quickDialog').close();msg(tr('Spielwerte gelöscht.'));if(ctx.home)await ctx.home.afterSave();else await render()}
       }catch{if(edit.current())edit.error.textContent=tr('Löschen nicht bestätigt. Bitte lade die Spielwerte neu.')}
       finally{edit.save.disabled=del.disabled=false}
     });
@@ -4278,7 +4437,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.46';
+const version='0.9.47';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);

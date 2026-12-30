@@ -26,6 +26,15 @@ export function createClient() {
     if(window.linkedMatch==='out')plan.squad=['q'],plan.positions={q:{name:'Mia Test',slot:0,x:20,y:20}};
     db.s2t_sheets.push({team_id:'a',match_id:'m',published:true,saved_at:'2021-01-01T12:00Z',plan});
   }
+  if(window.futureGame){
+    const start='2038-01-06T09:00:00Z';
+    if(window.futureGame!=='calendar')db.matches[0].starts_at=start;
+    db.events[1].starts_at=start;
+    db.events[1].location='Stadion';
+    if(db.s2t_matchdays.length)db.s2t_matchdays[0].meeting_place='Kabine 3';
+    if(window.privateDraft)db.s2t_sheets.push({...db.s2t_sheets[0],published:false,saved_at:'2031-01-01T00:00:00Z',
+      plan:{...db.s2t_sheets[0].plan,instructions:'Nur Trainingsteam'}});
+  }
   window.matchData=()=>structuredClone(db);
   db.events.push(...(window.testEvents||[]));
   window.changeCoachRole=role=>{db.team_members.find(m=>m.team_id==='a'&&m.user_id==='coach').role=role};

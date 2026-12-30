@@ -2,6 +2,13 @@
 (()=>{
   'use strict';
   const messages={
+    "Kommendes Spiel": ["Upcoming match","Sıradaki maç"],
+    "Noch kein Spiel geplant.": ["No upcoming match scheduled.","Henüz planlanmış maç yok."],
+    "Verbinde dieses Spiel mit dem Spieltag, um Kader und Taktik zu planen.": ["Link this match to plan your squad and tactics.","Kadro ve taktiği planlamak için bu maçı maç gününe bağla."],
+    "Entwurf · Nur Trainerteam": ["Draft · Coaches only","Taslak · Yalnızca antrenörler"],
+    "Teamansicht": ["Team view","Takım görünümü"],
+    "Entwurf ansehen": ["View draft","Taslağı gör"],
+    "Spieltage konnten nicht geladen werden.": ["Matchdays could not be loaded.","Maç günleri yüklenemedi."],
     "Spieltag ansehen": ["View matchday","Maç gününü görüntüle"],
     "Spieltag verbinden": ["Link matchday","Maç gününü bağla"],
     "Kalender nicht verfügbar. Bitte versuche es erneut.": ["Calendar unavailable. Please try again.","Takvime ulaşılamıyor. Tekrar dene."],
