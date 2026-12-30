@@ -60,6 +60,7 @@
     "Entwurf gespeichert. Nur für das Trainerteam sichtbar.": ["Draft saved. Visible to coaches only.","Taslak kaydedildi. Yalnızca antrenörler görebilir."],
     "Startelf ersetzen? Nominierte Spieler bleiben im Kader.": ["Replace the starting XI? Selected players stay in the squad.","İlk 11 değiştirilsin mi? Seçilenler kadroda kalır."],
     "Der Kader hat sich geändert. Prüfe die Aufstellung vor dem Speichern.": ["The squad has changed. Check the line-up before saving.","Kadro değişti. Kaydetmeden önce dizilişi kontrol et."],
+    "Unter „Mehr“ → „Spieltage“ legst du Spiel und Kalendertermin gemeinsam an. „Aufstellen“ öffnet Kader und Taktik. Entwürfe sieht nur das Trainerteam. Nach Veröffentlichung findest du die Startelf und Ersatzbank unter „Spieltag ansehen“. Separate Vorlagen unter „Aufstellungen“ bleiben für die Mannschaft sichtbar.": ["Under More → Matchdays, create a fixture and calendar event together. Select the squad and tactics with Set line-up. Only coaches can see drafts. Once published, open View matchday for the starting XI and substitutes. Separate saved line-ups remain visible to everyone on the team.","Diğer → Maç günleri bölümünden maçı ve takvim etkinliğini birlikte oluştur. Kadro ve taktikleri seç. Taslaklar sadece antrenörlere görünür. Yayımlandıktan sonra ilk 11 ve yedekler maç gününde görünür. Ayrı kaydedilen dizilişler tüm takıma görünmeye devam eder."],
     "Buchungen suchen": ["Search entries","İşlem ara"],
     "Jahr oder Monat": ["Year or month","Yıl veya ay"],
     "Alle Zeiträume": ["All dates","Tüm tarihler"],

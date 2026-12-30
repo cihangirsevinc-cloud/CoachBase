@@ -657,6 +657,46 @@ for(const mobile of [true,false]){
     await expect(p.locator('#teamRole')).toHaveText('Spieler');
     await expect(button(p,'Spieler hinzufügen')).toHaveCount(0);
   });
+  test('Coach links a calendar match, imports a template and keeps the original',async({page:p})=>{
+    await p.addInitScript(()=>{window.matchTemplate=true});
+    await open(p,'coach');await more(p,'Spieltage');
+    await button(p,'Aufstellen').click();
+    const dlg=p.locator('#quickDialog');
+    await dlg.locator('[name=calendar]').selectOption('match');
+    await button(dlg,'Speichern').click();
+    await p.getByLabel('Aufstellung laden').selectOption('library');
+    await expect(p.locator('button.field-pin.filled')).toHaveCount(1);
+    await expect(p.locator('.md-list input').nth(0)).toBeChecked();
+    await button(p,'Entwurf speichern').click();
+    await expect(p.locator('.board-issue')).toContainText('Entwurf gespeichert');
+    const records=await p.evaluate(()=>window.matchData());
+    expect(records.events).toHaveLength(2);
+    expect(records.lineups).toHaveLength(1);
+    expect(records.s2t_sheets[0].published).toBe(false);
+    expect(records.event_responses[1].status).toBe('yes');
+    expect(await writes(p)).toEqual([['s2t_schedule','m'],['s2t_save_sheet',false,false]]);
+  });
+  test('Dashboard creates one game and calendar entry, rejects late meeting',async({page:p})=>{
+    await open(p);
+    await button(p,'Spiel anlegen').click();
+    const dlg=p.locator('#quickDialog');
+    await dlg.locator('[name=opponent]').fill('SV Blau');
+    await dlg.locator('[name=starts_at]').fill('2038-03-01T11:00');
+    await dlg.locator('[name=meeting_at]').fill('2038-03-01T15:00');
+    await button(dlg,'Speichern').click();
+    await expect(dlg.getByRole('alert')).toContainText('Treffzeit');
+    expect(await writes(p)).toEqual([]);
+    await dlg.locator('[name=meeting_at]').fill('2038-03-01T10:00');
+    await button(dlg,'Speichern').click();
+    await expect(p.locator('.md-hero')).toContainText('SV Blau');
+    await button(p,'Ergebnis & Anstoß').click();
+    await dlg.locator('[name=starts_at]').fill('2038-03-01T12:00');
+    await button(dlg,'Speichern').click();
+    await expect(dlg).toBeHidden();
+    const records=await p.evaluate(()=>window.matchData());
+    expect(records.events).toHaveLength(3);expect(records.matches).toHaveLength(2);
+    expect(records.events.at(-1).starts_at).toEqual(records.matches.at(-1).starts_at);
+  });
   test('Matchday calendar, squad, draft, publication and updates',async({page:p})=>{
     await open(p);await more(p,'Spieltage');await button(p,'+ Spieltag').click();
     const dlg=p.locator('#quickDialog');
@@ -705,7 +745,7 @@ for(const mobile of [true,false]){
     await dlg.locator('[name=goals_against]').fill('1');
     await button(dlg,'Speichern').click();
     await expect(p.locator('.fixture-score')).toContainText('2 : 1');
-    await more(p,'Aufstellungen');await button(p,'+ Aufstellung').click();
+    await more(p,'Aufstellungen');await button(p,'+ Aufstellung').click();await p.getByLabel('Name der Aufstellung').fill('SV West');
     await p.locator('button.field-pin').first().click();
     await p.locator('.pick-player').filter({hasText:'Max Test'}).click();
     await p.locator('select[aria-label=Formation]').selectOption('4-2-3-1');
@@ -730,7 +770,7 @@ for(const mobile of [true,false]){
     expect(await writes(p)).toEqual([['match_player_stats','insert']]);
   });
   test('Formation ändern, Spieler tauschen und neu öffnen',async({page:p})=>{
-    await open(p);await more(p,'Spieltage');await more(p,'Aufstellungen');await button(p,'+ Aufstellung').click();
+    await open(p);await more(p,'Spieltage');await more(p,'Aufstellungen');await button(p,'+ Aufstellung').click();await p.getByLabel('Name der Aufstellung').fill('SV West');
     const pins=p.locator('button.field-pin');
     await expect(pins).toHaveCount(11);
     for(const [index,name] of [[0,'Max Test'],[1,'Mia Test'],[1,'Max Test']]){

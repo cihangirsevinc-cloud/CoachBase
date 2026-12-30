@@ -18,6 +18,7 @@ export function createClient() {
     match_player_stats:[],lineups:[],attendance:[],messages:window.testMessages||[],training_plans:[],exercise_library:[]
   };
   db.s2t_matchdays=[];db.s2t_sheets=[];
+  if(window.matchTemplate)db.lineups.push({team_id:'a',id:'library',title:'Saison',formation:'4-3-3',positions:{p:{x:25,y:20,name:'Max Test',slot:0}}});
   if(window.linkedMatch){
     db.s2t_matchdays.push({team_id:'a',match_id:'m',event_id:'match',revision:'rev',venue:'home'});
     const plan={formation:'4-4-2',instructions:'Druck',report:'',squad:['p','q'],positions:{p:{name:'Max Test',slot:0,x:20,y:20}}};
