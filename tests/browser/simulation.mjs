@@ -17,6 +17,15 @@ export function createClient() {
     beta_feedback:(window.testReports??=[]),team_transfer_requests:[],push_subscriptions:[],team_invites:[],fine_catalog:[],
     match_player_stats:[],lineups:[],attendance:[],messages:window.testMessages||[],training_plans:[],exercise_library:[]
   };
+  db.s2t_matchdays=[];db.s2t_sheets=[];
+  if(window.linkedMatch){
+    db.s2t_matchdays.push({team_id:'a',match_id:'m',event_id:'match',revision:'rev',venue:'home'});
+    const plan={formation:'4-4-2',instructions:'Druck',report:'',squad:['p','q'],positions:{p:{name:'Max Test',slot:0,x:20,y:20}}};
+    if(window.linkedMatch==='bench')plan.positions={q:{name:'Mia Test',slot:0,x:20,y:20}};
+    if(window.linkedMatch==='out')plan.squad=['q'],plan.positions={q:{name:'Mia Test',slot:0,x:20,y:20}};
+    db.s2t_sheets.push({team_id:'a',match_id:'m',published:true,saved_at:'2021-01-01T12:00Z',plan});
+  }
+  window.matchData=()=>structuredClone(db);
   db.events.push(...(window.testEvents||[]));
   window.changeCoachRole=role=>{db.team_members.find(m=>m.team_id==='a'&&m.user_id==='coach').role=role};
   window.fixturePlayerLink=()=>db.players.find(p=>p.id==='p').account_id;
@@ -92,6 +101,24 @@ export function createClient() {
       }
       window.testWrites.push(['function',name]);throw Error('Unexpected function call')}},
     async rpc(name,args){
+      if(name==='s2t_availability')return ok([{player_id:'p',answer:'yes'},{player_id:'q',answer:'unlinked'}]);
+      if(name==='s2t_schedule'){
+        const {p_game,p_team,p_event,p_data}=args,g=p_game||'newgame',e=p_event||'newmatch';
+        if(!p_game)db.matches.push({team_id:p_team,id:g});
+        if(!p_event)db.events.push({team_id:p_team,id:e,kind:'match'});
+        Object.assign(db.matches.find(m=>m.id===g),p_data);
+        Object.assign(db.events.find(r=>r.id===e),p_data);
+        if(!db.s2t_matchdays.some(d=>d.match_id===g))db.s2t_matchdays.push({...p_data,team_id:p_team,match_id:g,event_id:e,revision:'r'});
+        window.testWrites.push([name,g]);return ok(g);
+      }
+      if(name==='s2t_save_sheet'){
+        const {p_team,p_game,p_plan,p_publish,p_notify}=args;
+        for(const published of p_publish?[false,true]:[false]){
+          db.s2t_sheets=db.s2t_sheets.filter(r=>r.match_id!==p_game||r.published!==published);
+          db.s2t_sheets.push({team_id:p_team,match_id:p_game,published,plan:p_plan,saved_at:new Date().toISOString()});
+        }
+        window.testWrites.push([name,p_publish,p_notify]);return ok('rev2');
+      }
       if(name!=='coachbase_reverse_cash'||args.target!=='fine'||!args.reason)throw Error('Unexpected procedure');
       const id='00000000-0000-4000-8000-000000000007';
       window.testWrites.push([name,args.reason]);

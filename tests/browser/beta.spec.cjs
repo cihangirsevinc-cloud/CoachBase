@@ -657,6 +657,46 @@ for(const mobile of [true,false]){
     await expect(p.locator('#teamRole')).toHaveText('Spieler');
     await expect(button(p,'Spieler hinzufügen')).toHaveCount(0);
   });
+  test('Matchday calendar, squad, draft, publication and updates',async({page:p})=>{
+    await open(p);await more(p,'Spieltage');await button(p,'+ Spieltag').click();
+    const dlg=p.locator('#quickDialog');
+    await dlg.locator('[name=opponent]').fill('FC Grün');
+    await dlg.locator('[name=starts_at]').fill('2038-01-01T11:00');
+    await dlg.locator('[name=meeting_at]').fill('2038-01-01T10:00');
+    await dlg.locator('[name=meeting_place]').fill('Parkplatz');
+    await button(dlg,'Speichern').click();
+    await expect(p.locator('.md-hero')).toContainText('Parkplatz');
+    await button(p,'Kader & Taktik').click();
+    await button(p,'Zusagen übernehmen').click();
+    await p.locator('button.field-pin').first().click();
+    await p.locator('.pick-player').filter({hasText:'Max Test'}).click();
+    await p.locator('.md-list input').nth(1).check();
+    await expect(p.locator('.md-bench')).toContainText('Mia Test');
+    await p.getByLabel('Taktische Anweisungen').fill('Flach spielen');
+    await button(p,'Entwurf speichern').click();
+    await expect(p.locator('.board-issue')).toContainText('Entwurf gespeichert');
+    await button(p,'Zurück').click();
+    await expect(p.locator('#panel')).toContainText('Noch keine Aufstellung');
+    await button(p,'Kader & Taktik').click();
+    await expect(p.getByLabel('Taktische Anweisungen')).toHaveValue('Flach spielen');
+    await p.locator('.md-notify input').check();p.once('dialog',d=>d.accept());
+    await button(p,'Aufstellung veröffentlichen').click();
+    await expect(p.locator('.md-group').last()).toContainText('Flach spielen');
+    await p.locator('#nav [aria-label=Termine]').click();
+    await button(p,'Spieltag ansehen').click();
+    await expect(p.locator('.md-hero')).toContainText('FC Grün');
+    expect(await writes(p)).toEqual([['s2t_schedule','newgame'],['s2t_save_sheet',false,false],['s2t_save_sheet',true,true]]);
+  });
+  for(const [choice,status] of [['start','Du stehst in der Startelf.'],['bench','Du bist auf der Ersatzbank.'],['out','Du bist für dieses Spiel nicht nominiert.']]){
+    test('Player published matchday '+choice,async({page:p})=>{
+      await p.addInitScript(c=>{window.linkedMatch=c},choice);await open(p,'player');
+      await more(p,'Spieltage');await button(p,'Spieltag ansehen').click();
+      await expect(p.locator('.md-mine')).toHaveText(new RegExp(status));
+      await expect(button(p,'Kader & Taktik')).toHaveCount(0);
+      await expect(p.locator('.field-pin.filled')).toHaveCount(1);
+      expect(await writes(p)).toEqual([]);
+    });
+  }
   test('Co-Trainer | Ergebnis und Aufstellung speichern und wieder öffnen',async({page:p})=>{
     await open(p,'coach');await more(p,'Spieltage');
     await button(p,'Ergebnis & Anstoß').click();
@@ -665,7 +705,7 @@ for(const mobile of [true,false]){
     await dlg.locator('[name=goals_against]').fill('1');
     await button(dlg,'Speichern').click();
     await expect(p.locator('.fixture-score')).toContainText('2 : 1');
-    await button(p,'Aufstellen').click();
+    await more(p,'Aufstellungen');await button(p,'+ Aufstellung').click();
     await p.locator('button.field-pin').first().click();
     await p.locator('.pick-player').filter({hasText:'Max Test'}).click();
     await p.locator('select[aria-label=Formation]').selectOption('4-2-3-1');
@@ -690,7 +730,7 @@ for(const mobile of [true,false]){
     expect(await writes(p)).toEqual([['match_player_stats','insert']]);
   });
   test('Formation ändern, Spieler tauschen und neu öffnen',async({page:p})=>{
-    await open(p);await more(p,'Spieltage');await button(p,'Aufstellen').click();
+    await open(p);await more(p,'Spieltage');await more(p,'Aufstellungen');await button(p,'+ Aufstellung').click();
     const pins=p.locator('button.field-pin');
     await expect(pins).toHaveCount(11);
     for(const [index,name] of [[0,'Max Test'],[1,'Mia Test'],[1,'Max Test']]){
