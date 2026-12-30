@@ -40,12 +40,12 @@ test('only the approved beta address is public and the owner details remain plac
     assert(legal.includes(field),field);
   }
 });
-test('age declaration is unticked and does not request a date of birth',()=>{
-  for(const id of ['resumeBeta','loginBeta','inviteBeta']){
-    const field=html.match(new RegExp('<input id="'+id+'"[^>]*>'))[0];
-    assert.match(field,/type="checkbox" required/);
-    assert.doesNotMatch(field,/\bchecked\b/);
+test('login and invitation retain privacy links without a checkbox or birth date',()=>{
+  for(const id of ['login','passwordSetup']){
+    const section=html.split('<section id="'+id+'"')[1].split('</section>')[0];
+    assert.doesNotMatch(section,/type="checkbox"/);
+    assert.match(section,/class="beta-info" href="\.\/rechtliches.html" target="_blank" rel="noopener noreferrer"/);
   }
-  assert.equal((html.match(/class="beta-info" href="\.\/rechtliches.html" target="_blank" rel="noopener noreferrer"/g)||[]).length,3);
-  assert.doesNotMatch(html,/autocomplete="bday|type="date"[^>]*id=".*(age|birth)/i);
+  assert.doesNotMatch(html,/betaReview|coachbase-beta-rules|autocomplete="bday|type="date"[^>]*id=".*(age|birth)/i);
+  assert.doesNotMatch(legal,/Beta-Bestätigung|tab remembers beta confirmation|Beta onayı/i);
 });
