@@ -21,6 +21,10 @@ test('PostgreSQL | team roles, live session, feedback isolation, validation, era
     run('initdb',['-D',data,'-U','fixture','-E','UTF8','--no-locale','-A','trust']);
     run('pg_ctl',['-D',data,'-l',join(root,'pg.log'),'-o',"-k "+root+" -c listen_addresses='' -F",'-w','start']);
     up=true;
+    const review=readFileSync(join(__dirname,'rls-comparison.sql'),'utf8').replace('-- REVIEW CANDIDATE',()=>
+      readFileSync(join(__dirname,'rls-candidate.sql'),'utf8'));
+    run('psql',['-X','-v','ON_ERROR_STOP=1','-h',root,'-U','fixture','-d','postgres','-f','-'],review);
+    console.log('RLS comparison passed: 1,040 synthetic before/after checks');
     const sql=readFileSync(join(__dirname,'roles.sql'),'utf8').replace('-- FEEDBACK MIGRATION',()=>
       readFileSync(join(__dirname,'../supabase/migrations/20261228203500_beta_feedback.sql'),'utf8'));
     const playerLinks=readFileSync(join(__dirname,'player-links.sql'),'utf8').replace('-- PLAYER LINK MIGRATION',()=>
