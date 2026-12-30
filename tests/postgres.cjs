@@ -21,6 +21,9 @@ test('PostgreSQL | team roles, live session, feedback isolation, validation, era
     run('initdb',['-D',data,'-U','fixture','-E','UTF8','--no-locale','-A','trust']);
     run('pg_ctl',['-D',data,'-l',join(root,'pg.log'),'-o',"-k "+root+" -c listen_addresses='' -F",'-w','start']);
     up=true;
+    const days=readFileSync(join(__dirname,'matchday.sql'),'utf8').replace('-- MODULE',()=>readFileSync(join(__dirname,'../supabase/review/matchdays.sql'),'utf8'));
+    run('psql',['-X','-v','ON_ERROR_STOP=1','-h',root,'-U','fixture','-d','postgres','-f','-'],days);
+    console.log('Matchday isolation passed');
     const sql=readFileSync(join(__dirname,'roles.sql'),'utf8').replace('-- FEEDBACK MIGRATION',()=>
       readFileSync(join(__dirname,'../supabase/migrations/20261228203500_beta_feedback.sql'),'utf8'));
     const playerLinks=readFileSync(join(__dirname,'player-links.sql'),'utf8').replace('-- PLAYER LINK MIGRATION',()=>
