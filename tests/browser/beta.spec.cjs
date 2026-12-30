@@ -724,6 +724,20 @@ for(const mobile of [true,false]){
     await expect(p.locator('.attendance-stats').filter({hasText:'Max Test'})).toContainText('100 % Teilnahme · 1 von 1');
     expect(await writes(p)).toEqual([['attendance','upsert'],['attendance','upsert']]);
   });
+  test('Kassenfilter und Tabellenexport ändern keine Buchungen',async({page:p})=>{
+    await open(p);await more(p,'Kasse');
+    const tools=p.locator('.cash-tools'), search=tools.getByRole('searchbox');
+    await expect(tools).toContainText('1 / 1');
+    await search.fill('ohne Treffer');
+    await expect(tools).toContainText('0 / 1');
+    await expect(button(p,'Testbeitrag – als bezahlt markieren')).toBeHidden();
+    await expect(button(p,'Excel (CSV)')).toBeDisabled();
+    await search.fill('Testbeitrag');
+    await tools.getByRole('checkbox').check();
+    const rows=await download(p,'Excel (CSV)','Squad2Turf-Kasse.csv');
+    expect(rows).toContain('Testbeitrag');expect(rows).toContain('15,00');
+    expect(await writes(p)).toEqual([]);
+  });
   test('Kasse abbrechen, buchen, stornieren und Saldo prüfen',async({page:p})=>{
     await open(p);await more(p,'Kasse');
     const pay=button(p,'Testbeitrag – als bezahlt markieren');

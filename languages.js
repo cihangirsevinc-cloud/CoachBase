@@ -2,6 +2,19 @@
 (()=>{
   'use strict';
   const messages={
+    "Buchungen suchen": ["Search entries","İşlem ara"],
+    "Jahr oder Monat": ["Year or month","Yıl veya ay"],
+    "Alle Zeiträume": ["All dates","Tüm tarihler"],
+    "Nur offene Buchungen": ["Unpaid only","Yalnızca ödenmemiş işlemler"],
+    "Excel (CSV)": ["Excel (CSV)","Excel (CSV)"],
+    "Drucken / PDF": ["Print / PDF","Yazdır / PDF"],
+    "Angezeigte Buchungen": ["Entries shown","Gösterilen işlemler"],
+    "Datum": ["Date","Tarih"],
+    "Status": ["Status","Durum"],
+    "Storniert": ["Reversed","İptal edildi"],
+    "Gegenbuchung": ["Reversal","Ters kayıt"],
+    "Hilfe per E-Mail": ["Email support","E-posta desteği"],
+    "Keine Nachricht gefunden? Schreib uns ohne Passwort, Codes oder Einladungslinks.": ["Still no email? Contact us without sharing passwords, codes or invitation links.","E-posta gelmedi mi? Şifre, kod veya davet bağlantısı paylaşmadan bize yaz."],
     "Bitte gib Vor- und Nachnamen an oder wähle einen Spieler aus dem Kader.": ["Enter a first and last name or select a player from the squad.","Ad ve soyad gir veya kadrodan bir oyuncu seç."],
     "Dieses Profil ist nicht mehr verfügbar. Bitte kläre die Zuordnung mit dem Haupttrainer.": ["This profile is no longer available. Check the account link with the head coach.","Bu profil artık kullanılamıyor. Hesap bağlantısı için baş antrenörle görüş."],
     "Dieser Name ist im Kader oder Archiv vorhanden. Wähle das passende Profil oder prüfe die Zuordnung.": ["This name is already in the squad or archive. Select the matching profile or check its account link.","Bu isim kadroda veya arşivde zaten var. Uygun profili seç veya hesap bağlantısını kontrol et."],

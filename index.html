@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.44 · B3.30';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.45 · B3.30';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -530,6 +530,15 @@ body:has(#app:not([hidden])) .cb-brand h1{width:clamp(106px,calc(100% - 191px),1
   body:has(#app:not([hidden])) .cb-brand h1{width:calc(100% - 166px)}
   body:has(#app:not([hidden])) .cb-brand h1:after{font-size:10px;letter-spacing:0}
 }
+.cash-tools>div{display:flex;flex-wrap:wrap;gap:8px}.cash-tools>div button{flex:1;min-width:130px}
+.cash-tools label{display:block;margin:8px 0}.cash-tools input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0 8px;vertical-align:middle}
+#cashPrint{display:none}
+@media print{
+ body:has(>#cashPrint)>:not(#cashPrint){display:none!important}
+ body:has(>#cashPrint),#cashPrint,#cashPrint *{color:#111!important;background:white!important;box-shadow:none!important;max-width:none!important}
+ #cashPrint{display:block!important;border:0}#cashPrint table{border-collapse:collapse;width:100%;font-size:10pt}
+ #cashPrint h1:after{content:none}#cashPrint tr{break-inside:avoid}#cashPrint td,#cashPrint th{text-align:left;padding:5pt;border:1px solid #aaa;overflow-wrap:anywhere}
+}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest?v=s2t1'><meta name='theme-color' content='#101c30'><dialog id="deviceDialog" aria-labelledby="deviceTitle"></dialog><header class="cb-brand"><h1 translate="no"><span class="s2t-name">Squad2Turf</span><svg aria-hidden="true" focusable="false" viewBox="50 94 905 211" fill="currentColor"><path fill-rule="evenodd" d="M132 97Q163 101 195 97L235 112Q245 115 250 125L272 166L237 190L224 166L229 225H155L193 200Q212 188 213 164Q214 143 192 143H158Q131 143 123 176H151Q153 165 164 165H175Q187 165 179 178Q177 181 170 185L93 234L102 166L88 191L53 167L77 124Q81 116 92 112ZM132 102Q145 123 164 136Q180 124 195 102Q163 110 132 102Z"/>
 <path fill="#0bc5f4" d="M65 302L93 251L108 242H229L262 302H219L211 267H117L108 302ZM114 302L121 273H206L213 302H195C183 279 145 279 132 302ZM139 302C150 287 177 287 188 302Z"/><path d="M283 216L289 198H325Q335 198 336 189Q337 184 329 183L312 181Q292 179 299 156Q304 131 326 131H372L366 148H332Q322 148 322 157Q322 161 329 162L345 164Q366 166 358 191Q352 216 330 216Z"/>
 <path fill-rule="evenodd" d="M438 151L415 234H394L400 212Q396 216 389 216H378Q357 216 364 192L369 174Q376 151 393 151H404Q412 151 415 155L416 151ZM399 168Q393 168 391 174L385 192Q383 198 390 198H398Q404 198 406 192L411 174Q412 168 407 168Z"/>
@@ -614,6 +623,7 @@ body:has(#app:not([hidden])) .cb-brand h1{width:clamp(106px,calc(100% - 191px),1
     <p><strong>Erste Einladung</strong><br>Prüfe auch deinen Spamordner. Fehlt die Einladung, frage die Testleitung, ob deine Adresse freigegeben ist. Der Mannschaftslink allein erstellt kein Konto.</p>
     <p><strong>Passwort vergessen</strong><br>Nutze die Adresse deines Testkontos. Öffne die neueste E-Mail und prüfe vor dem Speichern, ob die angezeigte Adresse stimmt.</p>
     <p><strong>Link unvollständig?</strong><br>Öffne den Link direkt aus der Originalmail in Safari oder Chrome. Leite die E-Mail und den Link niemals weiter.</p>
+    <p><strong>Hilfe per E-Mail</strong><br><span>Keine Nachricht gefunden? Schreib uns ohne Passwort, Codes oder Einladungslinks.</span> <a href="mailto:support@squad2turf.app">support@squad2turf.app</a></p>
   </details>
   <aside aria-label="Hinweise zur Testphase">
     <p>Nur mit Einladung. Keine Daten von Minderjährigen, privaten Fotos, Gesundheitsdaten oder echten Zahlungen eingeben.</p>
@@ -673,7 +683,7 @@ body:has(#app:not([hidden])) .cb-brand h1{width:clamp(106px,calc(100% - 191px),1
 <datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
-<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.44"></script><script src="./team-text.js?v=0.9.44"></script><script>
+<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.45"></script><script src="./team-text.js?v=0.9.45"></script><script>
 window.addEventListener('error',function(e){
   if(e.target?.id!=='squad2turfModule')return;
   const notice=document.getElementById('status');
@@ -796,8 +806,9 @@ function pastedTeamCode(value){
     const url=new URL(text);
     const base=url.origin==='https://cihangirsevinc-cloud.github.io'
       ? new URL('https://cihangirsevinc-cloud.github.io/CoachBase/')
-      : url.origin==='https://squad2turf.app'
-      ? new URL('https://squad2turf.app/') : new URL('./',location.href);
+      : ['https://squad2turf.app','https://www.squad2turf.app','https://squad2turf.de',
+         'https://www.squad2turf.de','https://squad2turf.com','https://www.squad2turf.com'].includes(url.origin)
+      ? new URL('/',url.origin) : new URL('./',location.href);
     if(url.origin!==base.origin||url.username||url.password||
         ![base.pathname,base.pathname+'index.html'].includes(url.pathname))return null;
     const hash=new URLSearchParams(url.hash.slice(1)),query=url.searchParams;
@@ -1029,13 +1040,20 @@ function showFirstSteps(panel){
   panel.replaceChildren(el('h2',tr('Meine Mannschaft')),join,el('h3',tr('Du bist Haupttrainer?')),
     el('p',tr('Erstelle nur für eine eigene Testmannschaft ein neues Team. Verwende ausschließlich erfundene Daten.')),first);
 }
-async function render(){const p=$('panel');p.replaceChildren();if(!team)return showFirstSteps(p);
+async function render(cashView){const p=$('panel');p.replaceChildren();if(!team)return showFirstSteps(p);
 if(mode==='players')return showSquad(p,team.id,user.id);
 if(mode==='events')return showAgenda(p);
 if(mode==='training_plans')return showTraining(p);
 const valid=activeView(),[title,fields]=configs[mode];p.append(el('h2',title));const active=team.id,table=mode;let query=db.from(table).select('*').eq('team_id',active);
-const rows=check(await query.limit(100));if(!valid())return;
+const rows=table==='cash_entries'?await squadPages(query.order('created_at',{ascending:false}).order('id'),valid):
+ table==='fine_catalog'?await squadPages(query.order('title').order('id'),valid):check(await query.limit(100));
+if(!valid())return;
 for(const r of rows){const a=el('article','');for(const [k,label] of fields){let v=cbFieldLabel(k,r[k]);if(k==='starts_at'&&v)v=new Date(v).toLocaleString(cbLocale());if(v&&typeof v==='object')v=Object.values(v).map(x=>typeof x==='object'&&x!==null?x.name||'–':x).join(' · ');a.append(k==='title'?teamText('p',v??'',label+': '):el('p',label+': '+(v??'')))}
+if(table==='cash_entries'&&cashView instanceof Map){
+  const day=cashDate(r);
+  if(day)a.prepend(el('small',new Date(day+'T12:00:00').toLocaleDateString(cbLocale())));
+  cashView.set(r,a);
+}
 if(['fine_catalog','cash_entries'].includes(table))addContentActions(a,r,table,active);
 p.append(a)}
 if(!canEdit(table))return;const f=document.createElement('form'),inputs={};for(const [k,label,type,opts] of fields){const l=el('label',label),i=document.createElement(type==='select'?'select':type==='textarea'?'textarea':'input');if(type==='select')for(const v of opts){const o=el('option',cbFieldLabel(k,v));o.value=v;i.append(o)}else if(type!=='textarea')i.type=type||'text';i.required=['name','title','body','starts_at','amount'].includes(k);if(k==='amount'){i.min='0.01';i.step='0.01'}l.append(i);f.append(l);inputs[k]=i}const b=el('button',tr('Speichern'));b.type='submit';f.append(b);const submit=act(async()=>{if(b.disabled||!f.isConnected||!valid())return;b.disabled=true;try{const data={team_id:active};for(const [k,i] of Object.entries(inputs)){let v=i.value.trim();if(k==='amount')v=Number(v);if(k==='paid')v=v==='true';if(k==='starts_at')v=new Date(v).toISOString();if(k==='exercises')v=v.split('\n').filter(Boolean);if(k==='positions')v=Object.fromEntries(v.split('\n').filter(Boolean).map((x,j)=>[j,x]));data[k]=v}check(await db.from(table).insert(data));msg(tr('Gespeichert'));await render()}finally{b.disabled=false}});f.onsubmit=e=>{e.preventDefault();submit()};p.append(f)}
@@ -2354,17 +2372,99 @@ async function trainingParticipation(panel,tid,current){
   }
 }
 
+// One complete, team-scoped snapshot drives the balance, list and exports.
+function cashDate(row){
+  const d=new Date(row.created_at);
+  return Number.isFinite(d.getTime())?localMinute(d).slice(0,10):'';
+}
+function cashFilter(rows,query,period,unpaid){
+  const needle=query.trim().toLocaleLowerCase(cbLocale());
+  return rows.filter(r=>(!unpaid||!r.paid)&&(!period||cashDate(r).startsWith(period))&&
+    (!needle||String(r.title||'').toLocaleLowerCase(cbLocale()).includes(needle)));
+}
+function cashBalance(rows){
+  let paid=0,open=0;
+  for(const r of rows){
+    const cents=Math.round(Number(r.amount)*100);
+    if(r.paid)paid+=r.kind==='expense'?-cents:cents;
+    else if(r.kind==='fine')open+=cents;
+  }
+  return [paid/100,open/100];
+}
+function cashCSV(lines){
+  const cell=value=>{
+    const raw=String(value??'');
+    const safe=typeof value==='string'&&/^[\s\u0000-\u001f]*[=+\-@＝＋－＠]/u.test(raw)?"'"+raw:raw;
+    return '"'+safe.replace(/"/g,'""')+'"';
+  };
+  return '\uFEFF'+lines.map(line=>line.map(cell).join(';')).join('\r\n')+'\r\n';
+}
+function showCashTools(panel,rows,cards,current){
+  const heading=el('article',''),tools=el('section',''),count=el('p','');
+  const [paid,open]=cashBalance(rows);
+  heading.textContent=tr('Kontostand: ')+paid.toFixed(2)+tr(' € · Offen: ')+open.toFixed(2)+' €';
+  tools.className='cash-tools';
+  const field=(title,input)=>{const label=el('label',title);label.append(input);tools.append(label);return input};
+  const search=field(tr('Buchungen suchen'),el('input',''));search.type='search';
+  const period=field(tr('Jahr oder Monat'),el('select',''));
+  const option=(value,label)=>{const o=el('option',label);o.value=value;period.append(o)};
+  option('',tr('Alle Zeiträume'));
+  const months=[...new Set(rows.map(r=>cashDate(r).slice(0,7)).filter(Boolean))].sort().reverse();
+  let last='';
+  for(const m of months){
+    if(m.slice(0,4)!==last){last=m.slice(0,4);option(last,last)}
+    option(m,new Date(m+'-01T12:00:00').toLocaleDateString(cbLocale(),{month:'long',year:'numeric'}));
+  }
+  const unpaid=field(tr('Nur offene Buchungen'),el('input',''));unpaid.type='checkbox';
+  const csv=el('button',tr('Excel (CSV)')),print=el('button',tr('Drucken / PDF'));
+  csv.type=print.type='button';count.setAttribute('aria-live','polite');
+  const linkSet=new Set(rows.filter(r=>r.reversal_of).map(r=>r.reversal_of));
+  const state=r=>r.reversal_of?tr('Gegenbuchung'):linkSet.has(r.id)?tr('Storniert'):r.paid?tr('Bezahlt'):tr('Offen');
+  const filtered=()=>cashFilter(rows,search.value,period.value,unpaid.checked);
+  const lines=()=>[[tr('Datum'),tr('Beschreibung / Spieler'),tr('Art'),tr('Betrag')+' (€)',tr('Status')],
+    ...filtered().map(r=>[cashDate(r),r.title,cbFieldLabel('kind',r.kind),Number(r.amount).toFixed(2).replace('.',cbLocale()==='en-GB'?'.':','),state(r)])];
+  function refresh(){
+    if(!current())return;
+    const visible=new Set(filtered());
+    for(const [r,card] of cards)card.hidden=!visible.has(r);
+    count.textContent=tr('Angezeigte Buchungen')+' · '+visible.size+' / '+rows.length;
+    csv.disabled=print.disabled=!visible.size;
+  }
+  search.oninput=period.onchange=unpaid.onchange=refresh;
+  csv.onclick=()=>{
+    if(!current()||csv.disabled)return;
+    const blob=new Blob([cashCSV(lines())],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob),a=el('a','');
+    a.href=url;a.download='Squad2Turf-Kasse.csv';document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  };
+  print.onclick=()=>{
+    if(!current()||print.disabled)return;
+    const out=el('section',''),table=el('table','');
+    out.id='cashPrint';out.append(el('h1','Squad2Turf · '+tr('Mannschaftskasse')),el('h2',team.name),el('p',count.textContent),table);
+    lines().forEach((line,i)=>{
+      const row=el('tr','');
+      for(const v of line)row.append(el(i?'td':'th',v));
+      table.append(row);
+    });
+    document.body.append(out);
+    try{window.print()}finally{out.remove()}
+  };
+  const actions=el('div','');actions.append(csv,print);
+  tools.append(count,actions);panel.prepend(heading,tools);refresh();
+}
+
 const originalRender=render;
 render=async function(){
  if(!team||!['dashboard','attendance','cash_entries'].includes(mode))return originalRender();
  const p=$('panel'),id=team.id,m=mode;p.replaceChildren();
- const get=async t=>check(await db.from(t).select('*').eq('team_id',id));
  if(m==='dashboard')return showDashboard(p,id);
  const valid=activeView();
  if(m==='attendance')return attendanceScreen(p,id,valid);
- await originalRender();if(!valid())return;
- const rows=await get('cash_entries');if(!valid())return;
- const sum=rows.reduce((a,r)=>a+(r.paid?(r.kind==='expense'?-1:1)*Number(r.amount):0),0);p.prepend(el('article',tr('Kontostand: ')+sum.toFixed(2)+tr(' € · Offen: ')+rows.filter(r=>!r.paid&&r.kind==='fine').reduce((a,r)=>a+Number(r.amount),0).toFixed(2)+' €'));
+ const cards=new Map();
+ await originalRender(cards);if(!valid()||role!=='owner')return;
+ const rows=[...cards.keys()];
+ showCashTools(p,rows,cards,()=>valid()&&role==='owner'&&p.isConnected!==false);
  const uid=user.id;
  function cashAction(r,reverse){
    const b=teamText('button',r.title,'',reverse?tr(' – stornieren'):tr(' – als bezahlt markieren'));
@@ -2414,11 +2514,12 @@ render=async function(){
        if(current())msg(submitted?tr('Buchung nicht bestätigt. Bitte prüfe zuerst den aktuellen Stand der Kasse.'):tr('Berechtigung konnte nicht geprüft werden. Bitte versuche es erneut.'));
      }finally{b.disabled=false}
    });
-   p.append(b);
+   cards.get(r).append(b);
  }
+ const reversed=new Set(rows.filter(r=>r.reversal_of).map(r=>r.reversal_of));
  for(const r of rows.filter(r=>!r.paid))cashAction(r,false);
  for(const r of rows.filter(r=>r.paid&&!r.reversal_of)){
-   if(rows.some(x=>x.reversal_of===r.id))p.append(teamText('p',r.title,'',tr(' – storniert')));
+   if(reversed.has(r.id))cards.get(r).append(teamText('p',r.title,'',tr(' – storniert')));
    else cashAction(r,true);
  }
 };
@@ -3847,7 +3948,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.44';
+const version='0.9.45';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -4280,7 +4381,7 @@ const v93render=render;render=async function(){const stillHere=activeView();awai
 
 
 const calendarButton=el('button',tr('📅 Kalender-Erinnerungen'));calendarButton.onclick=act(async()=>{mode='calendarExport';await render()});
-const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const valid=activeView(),p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2',tr('Kalender-Erinnerungen')),el('p',tr('Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener Squad2Turf-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.')));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(!valid())return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');const displayTitle=eventText('strong',e);a.append(displayTitle,el('p',new Date(e.starts_at).toLocaleString(cbLocale())),el('p',prefs[e.kind]?tr('Erinnerung: ')+minutes+tr(' Minuten vorher'):tr('Erinnerung ausgeschaltet')));const b=el('button',tr('Kalenderdatei öffnen / speichern'));b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Squad2Turf//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@squad2turf.app','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(displayTitle.textContent),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY',tr('DESCRIPTION:Squad2Turf Erinnerung'),'END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'Squad2Turf-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg(tr('Kalenderdatei erstellt. Bitte in Kalender importieren.'))});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p',tr('Keine anstehenden Trainings oder Spiele.')));};
+const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const valid=activeView(),p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2',tr('Kalender-Erinnerungen')),el('p',tr('Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener Squad2Turf-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.')));const rows=await squadPages(db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).in('kind',['training','match']).gte('starts_at',new Date().toISOString()).order('starts_at').order('id'),valid);if(!valid())return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');const displayTitle=eventText('strong',e);a.append(displayTitle,el('p',new Date(e.starts_at).toLocaleString(cbLocale())),el('p',prefs[e.kind]?tr('Erinnerung: ')+minutes+tr(' Minuten vorher'):tr('Erinnerung ausgeschaltet')));const b=el('button',tr('Kalenderdatei öffnen / speichern'));b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Squad2Turf//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@squad2turf.app','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(displayTitle.textContent),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY',tr('DESCRIPTION:Squad2Turf Erinnerung'),'END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'Squad2Turf-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg(tr('Kalenderdatei erstellt. Bitte in Kalender importieren.'))});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p',tr('Keine anstehenden Trainings oder Spiele.')));};
 
 const v95render=render;render=async function(){const stillHere=activeView();await v95render();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const p=$('panel');const b=el('button',tr('Sicherheitsstatus prüfen'));b.onclick=act(async()=>{const u=check(await db.auth.getUser()).user;if(!u||u.id!==user?.id)throw Error(tr('Bitte erneut anmelden.'));msg(tr('Deine Anmeldung wurde serverseitig bestätigt.'));});p.append(b);};
 const v96render=render;render=async function(){const stillHere=activeView();await v96render();if(!stillHere())return;if(user&&!team&&mode!=='accountprivacy'){const b=el('button',tr('🔐 Konto & Daten'));b.onclick=act(async()=>{mode='accountprivacy';await render()});$('panel').append(b)}};

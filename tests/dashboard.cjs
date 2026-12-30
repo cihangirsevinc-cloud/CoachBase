@@ -1073,7 +1073,7 @@ test('lost role offers retry, hides management tools and recovers only after mem
   assert.match(s.e.panel.text,/Kader/);assert.deepEqual(s.saved,[]);
 });
 test('slow attendance, statistics, team settings and cash data never appear after switching teams',async()=>{
-  for(const [page,table,skip] of [['attendance','attendance',0],['stats','attendance',0],['teamsettings','team_members',0],['cash_entries','cash_entries',1]]){
+  for(const [page,table,skip] of [['attendance','attendance',0],['stats','attendance',0],['teamsettings','team_members',0],['cash_entries','cash_entries',0]]){
     const rows=rosterData();rows.attendance=[];rows.team_members=[];
     rows.cash_entries=[{team_id:'a',title:'Testbeitrag',kind:'income',amount:7,paid:false}];
     const s=await app(rows),waiting=pauseRead(s,table,skip),first=visit(s,page),resume=await waiting();
@@ -1812,4 +1812,43 @@ test('the normal logout button still closes a restored session',async()=>{
   await s.e.logout.onclick();
   assert(s.run('window.didSignOut'));assert(s.e.app.hidden);
   assert.deepEqual(s.writes,[]);
+});
+
+test('Ledger reads through page 2 once, includes only this team and filters without mutating totals',async()=>{
+ const rows=fixtures();
+ rows.cash_entries=Array.from({length:251},(_,i)=>({team_id:'a',id:'c'+i,title:'Posten '+i,kind:'income',amount:'0.10',paid:true,created_at:'2026-12-20T10:00:00Z'}));
+ rows.cash_entries.push({team_id:'a',id:'f',title:'Noch offen',kind:'fine',amount:4,paid:false,created_at:'2027-01-09T10:00:00Z'},
+ {team_id:'b',id:'z',title:'Fremde Kasse',kind:'income',amount:1000,paid:true});
+ const s=await app(rows);await visit(s,'cash_entries');
+ assert.match(s.e.panel.text,/Kontostand: 25.10 € · Offen: 4.00 €/);
+ assert.match(s.e.panel.text,/Posten 250/);assert.doesNotMatch(s.e.panel.text,/Fremde Kasse/);
+ const tools=s.e.panel.children.find(n=>n.className==='cash-tools');
+ const [search,period,unpaid]=tools.children.map(n=>n.children[0]);
+ period.value='2027';period.onchange();assert.match(tools.text,/ 1 \/ 252/);
+ period.value='';unpaid.checked=true;unpaid.onchange();assert.match(tools.text,/ 1 \/ 252/);
+ search.value='POSTEN';search.oninput();assert.match(tools.text,/ 0 \/ 252/);
+ assert.equal(textButton(tools,'Excel (CSV)').disabled,true);assert.deepEqual(s.saved,[]);
+});
+test('Ledger CSV quotes embedded delimiters and neutralizes formula text',async()=>{
+ const s=await app();
+ const csv=s.run('cashCSV([["=1+2","a;b","A\\"B"]])');
+ assert.equal(csv,"\uFEFF\"'=1+2\";\"a;b\";\"A\"\"B\"\r\n");
+});
+test('Calendar export includes future trainings beyond other events and page 1',async()=>{
+ const rows=fixtures();
+ rows.events=Array.from({length:355},(_,i)=>({id:'e'+i,team_id:'a',kind:i<101?'other':'training',title:'Einheit '+i,starts_at:tomorrow}));
+ rows.events.push({id:'foreign',team_id:'b',kind:'match',title:'Fremd',starts_at:tomorrow});
+ const s=await app(rows);await visit(s,'calendarExport');
+ assert.match(s.e.panel.text,/Einheit 354/);assert.doesNotMatch(s.e.panel.text,/Fremd|Einheit 100\b/);
+ assert.deepEqual(s.saved,[]);
+});
+test('All advertised hostnames accept explicit team codes and still reject mixed links',async()=>{
+ const s=await app(),code='00000000-0000-4000-8000-000000000123';
+ for(const domain of ['squad2turf.app','squad2turf.de','squad2turf.com'])for(const prefix of ['','www.']){
+  const base='https://'+prefix+domain+'/';
+  const parse=url=>s.run('pastedTeamCode('+JSON.stringify(url)+')');
+  for(const value of ['?invite='+code,'index.html#team_invite='+code])assert.equal(parse(base+value),code);
+  assert.equal(parse(base+'?invite='+code+'#team_invite='+code),null);
+  assert.equal(parse(base+'other/?invite='+code),null);
+ }
 });
