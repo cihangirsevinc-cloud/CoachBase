@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.47 · B3.30';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.48 · B3.30';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -742,7 +742,7 @@ body:has(#app:not([hidden])) .cb-brand h1{width:clamp(106px,calc(100% - 191px),1
 <datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
-<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.47"></script><script src="./team-text.js?v=0.9.47"></script><script>
+<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.48"></script><script src="./team-text.js?v=0.9.48"></script><script>
 window.addEventListener('error',function(e){
   if(e.target?.id!=='squad2turfModule')return;
   const notice=document.getElementById('status');
@@ -1040,7 +1040,9 @@ async function loadTeams(preferredId){
   msg('');$('nav').hidden=false;select.disabled=false;
   select.replaceChildren();
   for(const r of rows){const o=el('option',r.name);o.value=r.id;select.append(o)}
-  team=rows.find(r=>r.id===(preferredId||team?.id))||rows[0];
+  // An automatic restart may restore only a team in the freshly authorized list.
+  const selectedId=preferredId||team?.id||resumeUpdateTeam(uid);
+  team=rows.find(r=>r.id===selectedId)||rows[0];
   if(team)select.value=team.id;
   const choose=async()=>{
     if(select.onchange!==choose||uid!==user?.id||select.disabled)return;
@@ -4449,7 +4451,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.47';
+const version='0.9.48';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -4474,19 +4476,74 @@ function refreshApp(){
   if(!confirm(tr('Squad2Turf neu laden? Nicht gespeicherte Eingaben und Chatentwürfe gehen dabei verloren.')))return;
   const url=new URL('./',location.href);url.searchParams.set('refresh',Date.now());location.replace(url.href);
 }
-async function checkUpdate(){
-  if(checkingUpdate||document.hidden||navigator.onLine===false||validTeamCode(pendingTeam)||$('passwordSetup')?.hidden===false)return;
+// Keep installed icons on their own origin and scope (including /CoachBase/).
+// A resume can coincide with pageshow or a slow periodic request.
+let updateAttempt=false,updateInteraction=0,openingAt=null;
+const updateTeamKey='s2t-update-team';
+function resumeUpdateTeam(uid){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(updateTeamKey)||'null');
+    sessionStorage.removeItem(updateTeamKey);
+    const url=new URL(location.href);
+    if(saved&&saved.uid===uid&&saved.version===version&&saved.refresh===url.searchParams.get('refresh')
+        &&url.searchParams.get('update')===version)return saved.team;
+  }catch{/* Storage can be unavailable in private browsing. */}
+}
+function updateBlocked(){
+  return document.hidden||navigator.onLine===false||passwordLink||pendingTeam!==null||
+    $('passwordSetup')?.hidden===false||$('sessionNotice')?.hidden===false;
+}
+function safeToRestart(){
+  if(updateBlocked()||draftByTeam.size||!menu.hidden||document.querySelector('dialog[open], [aria-busy="true"]'))return false;
+  if(document.activeElement?.matches('input,textarea,select,[contenteditable]'))return false;
+  if(!user)return !$('email').value&&!$('pw').value&&!$('signin').disabled&&$('resetHint').hidden;
+  // Even a drag or a player selection with no text input can change a tactics draft.
+  return mode==='dashboard'&&!$('teams').disabled&&!document.querySelector(
+    '#panel form,#panel input,#panel textarea,#panel .board-controls,.hm-stage .planning-head:not([hidden]),.reply-choice button:disabled,#mailInbox button:disabled');
+}
+function applyOnOpen(remote){
+  if(openingAt!==updateInteraction||!safeToRestart())return false;
+  const here=new URL(location.href);
+  // Never consume a deep link or loop when a CDN still serves the previous HTML.
+  if(here.hash||[...here.searchParams.keys()].some(k=>k!=='refresh'&&k!=='update')||
+      here.searchParams.get('update')===remote)return false;
+  const url=new URL('./',here),refresh=String(Date.now());
+  url.searchParams.set('refresh',refresh);
+  url.searchParams.set('update',remote);
+  try{
+    if(user&&team)sessionStorage.setItem(updateTeamKey,JSON.stringify({uid:user.id,team:team.id,version:remote,refresh}));
+    updateAttempt=true;
+    location.replace(url.href);
+    return true;
+  }catch{updateAttempt=false;return false}
+}
+async function checkUpdate(opening=false){
+  if(updateAttempt||updateBlocked())return;
+  if(opening===true)openingAt=updateInteraction;
+  if(checkingUpdate)return;
   checkingUpdate=true;
   try{
     const remote=await publishedVersion();
-    if(!remote||!newerVersion(remote)||$('updateNotice'))return;
-    const button=squadButton(tr('Neue Version ')+remote+tr(' verfügbar – aktualisieren'),'',refreshApp);
-    button.id='updateNotice';button.dataset.version=remote;document.querySelector('.cb-brand').append(button);
-  }finally{checkingUpdate=false}
+    if(!remote||updateBlocked())return;
+    const old=$('updateNotice');
+    if(!newerVersion(remote)){old?.remove();return}
+    if(applyOnOpen(remote)||old?.dataset.version===remote)return;
+    const button=old||squadButton('','',refreshApp);
+    button.textContent=tr('Neue Version ')+remote+tr(' verfügbar – aktualisieren');
+    button.id='updateNotice';button.dataset.version=remote;
+    if(!old)document.querySelector('.cb-brand').append(button);
+  }finally{checkingUpdate=false;openingAt=null}
 }
-document.addEventListener('visibilitychange',checkUpdate);
-window.addEventListener('pageshow',checkUpdate);
-setInterval(checkUpdate,60000);checkUpdate();
+// Do not interrupt a user who started interacting during a slow network check.
+for(const event of ['pointerdown','keydown','input','change','submit','click','hashchange']){
+  window.addEventListener(event,()=>{++updateInteraction},true);
+}
+function checkOnOpen(){return checkUpdate(true)}
+document.addEventListener('visibilitychange',checkOnOpen);
+window.addEventListener('pageshow',checkOnOpen);
+window.addEventListener('online',checkOnOpen);
+// While working only show the existing optional update button.
+setInterval(checkUpdate,60000);checkOnOpen();
 
 const prefKey=()=> 'squad2turf-notices-'+user?.id;
 const defaults={training:true,match:true,messages:true,minutes:60};

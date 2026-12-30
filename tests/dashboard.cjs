@@ -1852,3 +1852,29 @@ test('All advertised hostnames accept explicit team codes and still reject mixed
   assert.equal(parse(base+'other/?invite='+code),null);
  }
 });
+
+test('Only a clean, visible foreground check can replace the app, never a timer or delayed input',async()=>{
+ const s=await app();
+ s.run(`document.querySelector=q=>q==='.cb-brand'?document.body:null;
+  const makeUpdateButton=document.createElement;document.createElement=()=>Object.assign(makeUpdateButton(),{dataset:{}});
+  fetch=async()=>({ok:true,json:async()=>({version:'1.2.3'})});
+  location.replace=u=>window.dest=u;`);
+ await s.run('checkUpdate()');
+ assert.equal(s.run('window.dest'),undefined);
+ for(const [guard,clear] of [
+  ['document.hidden=true','document.hidden=false'],['navigator.onLine=false','navigator.onLine=true'],
+  ["pendingTeam='00000000-0000-4000-8000-000000000123'",'pendingTeam=null'],
+  ["$('passwordSetup').hidden=false","$('passwordSetup').hidden=true"],
+  ["mode='dragpitch'","mode='dashboard'"],
+  ["location.hash='#team_invite=private'","location.hash=''"],
+  ["location.search='?push=message'","location.search=''"],
+  ["draftByTeam.set('x',{})","draftByTeam.clear()"]]){
+   await s.run(guard+';checkOnOpen()');assert.equal(s.run('window.dest'),undefined,guard);s.run(clear);
+ }
+ await s.run("const pending=checkOnOpen();window.listeners.input.at(-1)();pending");
+ assert.equal(s.run('window.dest'),undefined);
+ s.run('sessionStorage.setItem=()=>{}');
+ await s.run("Promise.all([checkOnOpen(),checkOnOpen()])");
+ assert.match(s.run('window.dest'),/^https:\/\/test.invalid\/\?refresh=\d+&update=1\.2\.3$/);
+ assert.deepEqual(s.saved,[]);
+});
