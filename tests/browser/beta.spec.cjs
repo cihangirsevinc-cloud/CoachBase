@@ -374,6 +374,62 @@ for(const mobile of [true,false]){
     await expect(p.locator('#loginTitle')).toHaveText('Sign in');
     await expect(p.locator('.login-check')).toHaveText('Open beta check');
   });
+  test('E-Mail-Einladung mit Sprache, Bestätigung, erneutem Versand und Widerruf',async({page:p})=>{
+    await p.addInitScript(()=>{
+      const rows=[];window.sent=[];
+      window.mockMail=body=>{
+        if(body.action==='inbox')return {rows:[]};
+        if(body.action==='list')return {rows};
+        window.sent.push(body);
+        if(body.action==='send')rows.push({...body,id:'one',status:'pending',expires:'2030-01-01T12:00:00Z'});
+        if(body.action==='revoke')rows[0].status='revoked';
+        return {ok:true};
+      };
+    });
+    await open(p);await more(p,'Einladen');
+    const email=p.locator('#mailInviteAddress'),fields=p.locator('.mailChoices select');
+    await expect(email).toBeVisible();
+    await email.fill('Coach@Example.invalid');
+    await fields.nth(0).selectOption('coach');await fields.nth(1).selectOption('tr');
+    p.once('dialog',d=>d.dismiss());
+    await button(p,'Einladung senden').click();
+    expect(await p.evaluate(()=>window.sent)).toEqual([]);
+    p.on('dialog',d=>d.accept());
+    await button(p,'Einladung senden').click();
+    const row=p.locator('.mailRecord');
+    await expect(row).toContainText('Ausstehend');
+    await expect(row).toContainText('coach@example.invalid');
+    await expect(row).toContainText('Co-Trainer · TR');
+    await expect(email).toHaveValue('');
+    expect(await p.evaluate(()=>window.sent[0])).toEqual({action:'send',team:'a',account:'owner',role:'coach',language:'tr',email:'coach@example.invalid'});
+    await button(p,'Erneut senden').click();
+    await expect.poll(()=>p.evaluate(()=>window.sent.length)).toBe(2);
+    await button(p,'Zurückziehen').click();
+    await expect(row).toContainText('Zurückgezogen');
+    await expect(row.locator('button')).toHaveCount(0);
+    expect(await p.evaluate(()=>window.sent.map(x=>x.action))).toEqual(['send','resend','revoke']);
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  });
+  test('Nur bewusste Annahme einer E-Mail-Einladung wechselt die Mannschaft',async({page:p})=>{
+    await p.addInitScript(()=>{
+      window.joins=0;window.mockMail=body=>{
+        if(body.action==='inbox')return {rows:window.joins?[]:[{team:'SV Beta',role:'player',id:'invite-1'}]};
+        if(body.action==='accept'&&body.id==='invite-1'){window.joins++;return {team_id:'b'}}
+        return {error:'invalid'};
+      };
+    });
+    await open(p,'player');
+    const card=p.locator('#mailInbox');
+    await expect(card).toContainText('SV Beta');
+    p.once('dialog',d=>d.dismiss());
+    await button(card,'Einladung annehmen').click();
+    expect(await p.evaluate(()=>window.joins)).toBe(0);
+    p.once('dialog',d=>d.accept());
+    await button(card,'Einladung annehmen').click();
+    await expect(card).toBeHidden();
+    await expect(p.locator('#teams')).toHaveValue('b');
+    expect(await p.evaluate(()=>window.joins)).toBe(1);
+  });
   test('Beta-Regeln, Passwortlink und dreisprachige Hinweise',async({page:p})=>{
     test.setTimeout(30000);
     if(mobile)await p.setViewportSize({width:320,height:660});

@@ -85,7 +85,12 @@ export function createClient() {
       getUser:async()=>ok({user:active}),
       getSession:async()=>ok({session:active?{user:active}:null})
     },
-    functions:{async invoke(name){window.testWrites.push(['function',name]);throw Error('Unexpected function call')}},
+    functions:{async invoke(name,{body}={}){
+      if(name==='team-email-invites'){
+        if(window.mockMail)return ok(await window.mockMail(body));
+        return ok({rows:[]});
+      }
+      window.testWrites.push(['function',name]);throw Error('Unexpected function call')}},
     async rpc(name,args){
       if(name!=='coachbase_reverse_cash'||args.target!=='fine'||!args.reason)throw Error('Unexpected procedure');
       const id='00000000-0000-4000-8000-000000000007';

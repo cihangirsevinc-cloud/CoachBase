@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.39 · B3.27';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.40 · B3.28';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -495,6 +495,22 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
 }
 .beta-info{display:inline-block;color:var(--link);font-size:14px;text-underline-offset:3px;padding:8px 0}
 #passwordSetup .beta-note{font-size:15px;color:var(--muted)}
+
+#mailInbox article,#panel .mailRecord,.mailCompose{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
+#mailInbox article{border-left:4px solid var(--link)}
+#mailInbox small,.mailRecord small{display:block;color:var(--muted);margin:5px 0;font-size:14px}
+#mailInbox h3,.mailHead h3{margin:6px 0}
+#mailInbox p:empty,.mailCompose p:empty,.mailHead+p:empty,.mailActions:empty{display:none}
+.mailCompose label{display:block;font-weight:600;font-size:15px;min-width:0}
+.mailChoices,.mailActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.mailChoices select,.mailCompose input{font-size:16px;min-width:0;max-width:100%;font-weight:400}
+.mailHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:22px}
+.mailHead button{width:auto;padding:8px 12px;font-size:14px}
+.mailState{background:#16406a;color:#d2ebff;font-size:14px;font-weight:650;padding:5px 10px;display:inline-block;border-radius:20px;margin:4px 0}
+.mailState.accepted{background:#154d41;color:#aaffd8}.mailState.failed,.mailState.expired{background:#5d3329;color:#ffdab8}.mailState.revoked{background:#3c4556;color:#eceff5}
+.mailActions button{font-size:14px;padding:10px 5px;min-height:44px}
+.mailCompose [role=status]{font-weight:600;color:var(--link)}
+@media(max-width:395px){.mailChoices,.mailActions{grid-template-columns:1fr;gap:3px}}
 </style><script>document.documentElement.dataset.cbTheme="dark";</script><link rel='manifest' href='manifest.webmanifest?v=cb1'><meta name='theme-color' content='#101c30'><dialog id="deviceDialog" aria-labelledby="deviceTitle"></dialog><header class="cb-brand"><h1>Coach<span>Base</span></h1><button id="logout">Abmelden</button><label id="cbPicker" hidden>
   <svg id="cbFlag" viewBox="0 0 30 20" width="21" height="14" aria-hidden="true">
     <g lang="de"><path fill="#111" d="M0 0h30v20H0z"/><path fill="#dd0000" d="M0 6.67h30V20H0z"/><path fill="#ffce00" d="M0 13.33h30V20H0z"/></g>
@@ -562,7 +578,7 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
     <ol class="device-steps">
       <li><strong>Einladung öffnen</strong><p>Öffne die E-Mail von CoachBase und lege dein Passwort fest. Testkonten gibt es nur auf Einladung.</p></li>
       <li><strong>Anmelden</strong><p>Nutze die E-Mail-Adresse, an die deine Einladung ging, und dein neues Passwort.</p></li>
-      <li><strong>Mannschaft beitreten</strong><p>Öffne den zweiten Link deines Trainerteams oder wähle in der App „Mannschaftslink einfügen“. Prüfe das Konto und bestätige den Beitritt.</p></li>
+      <li><strong>Mannschaft beitreten</strong><p>Melde dich an und bestätige deine Einladung in der App. Hast du einen separaten Link erhalten, wähle „Mannschaftslink einfügen“.</p></li>
     </ol>
   </details>
   <details id="mailHelp">
@@ -582,6 +598,7 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
   <button id="sessionReload" type="button">CoachBase neu öffnen</button>
 </section>
 <main id="app" hidden>
+<div id="mailInbox" hidden aria-live="polite"></div>
 <section id="teamBar" hidden aria-label="Aktuelle Mannschaft">
   <div id="teamPhoto"></div>
   <label id="teamChoice"><span class="team-label">Meine Mannschaft</span>
@@ -628,7 +645,7 @@ html:lang(tr) #nav button{font-size:clamp(10px,2.68vw,14px);min-width:0}
 <datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
-<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.39"></script><script src="./team-text.js?v=0.9.39"></script><script>
+<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.40"></script><script src="./team-text.js?v=0.9.40"></script><script>
 window.addEventListener('error',function(e){
   if(e.target?.id!=='coachbaseModule')return;
   const notice=document.getElementById('status');
@@ -966,13 +983,14 @@ function showFirstSteps(panel){
     try{
       mode='dashboard';
       await loadTeams();
+      void checkMailInbox();
       if(!team&&user?.id===uid)msg(tr('Noch keine Mannschaft gefunden. Öffne den Link deines Trainerteams.'));
     }catch{/* loadTeams offers a retry if the request fails. */}
     finally{retry.disabled=false}
   });
   join.id='noTeamGuide';
   join.append(el('h3',tr('Du wurdest eingeladen?')),
-    el('p',tr('Öffne den separaten Mannschaftslink deines Trainerteams oder füge ihn hier ein.')),
+    el('p',tr('Bestätige deine E-Mail-Einladung oben. Wenn du einen separaten Mannschaftslink bekommen hast, füge ihn hier ein.')),
     squadButton(tr('Mannschaftslink einfügen'),'',openLinkEntry),
     el('p',tr('Schon im Browser beigetreten? Lade hier deine Mannschaften neu.')),retry);
   const first=squadButton(tr('Mannschaft erstellen'),'create-first',openTeamDialog);
@@ -2377,6 +2395,141 @@ mode='dashboard';
 
 
 let role=null;
+// Email-based invites use the signed-in account, never the bearer codes of legacy links.
+async function teamMail(action,account,values={}){
+  if(navigator.onLine===false)return {error:'offline'};
+  try{
+    const {data,error}=await db.functions.invoke('team-email-invites',{body:{action,account,...values},signal:AbortSignal.timeout(40000)});
+    return !error&&data&&typeof data==='object'?data:{error:'uncertain'};
+  }catch{return {error:'uncertain'}}
+}
+function mailProblem(code){
+  const errors={
+    auth:tr('Bitte melde dich erneut an.'),
+    expired:tr('Diese Einladung ist nicht mehr gültig.'),
+    invalid:tr('Prüfe E-Mail-Adresse, Rolle und Sprache.'),
+    denied:tr('Der E-Mail-Versand ist in der Beta nur für freigeschaltete Haupttrainer verfügbar.'),
+    duplicate:tr('Für diese Adresse ist bereits eine Einladung offen.'),
+    member:tr('Dieses Konto gehört schon zur Mannschaft.'),
+    rate:tr('Versandlimit erreicht. Warte mindestens eine Minute und versuche es später erneut.'),
+    busy:tr('Die Einladung wird bereits versendet.'),
+    offline:tr('Du bist offline. Bitte prüfe deine Verbindung.'),
+    delivery:tr('Der Maildienst hat den Versand abgelehnt. Prüfe die Adresse und versuche es später erneut.')
+  };
+  return errors[code]||tr('Ergebnis unklar. Bitte aktualisiere die Ansicht, bevor du es erneut versuchst.');
+}
+let mailView=0;
+async function checkMailInbox(){
+  const area=$('mailInbox'),account=user?.id,seq=++mailView;
+  if(!area)return;
+  const current=()=>seq===mailView&&user?.id===account&&!$('app').hidden;
+  area.hidden=true;area.replaceChildren();
+  if(!account||!db.functions?.invoke)return;
+  const result=await teamMail('inbox',account);
+  if(!current())return;
+  if(!Array.isArray(result.rows)){
+    const retry=el('button',tr('Einladungen erneut prüfen'));
+    retry.className='secondary';retry.onclick=checkMailInbox;
+    area.append(retry);area.hidden=false;return;
+  }
+  for(const row of result.rows){
+    const card=el('article',''),join=el('button',tr('Einladung annehmen')),status=el('p','');
+    status.setAttribute('role','status');
+    card.append(el('small',tr('Mannschaftseinladung')),el('h3',row.team),el('p',roleNames.get(row.role)+' · '+user.email),join,status);
+    area.append(card);area.hidden=false;
+    join.onclick=async()=>{
+      if(!current()||join.disabled||!confirm(tr('Mit diesem Konto beitreten')+'?\n'+row.team+' · '+roleNames.get(row.role)+'\n'+user.email))return;
+      join.disabled=true;
+      const saved=await teamMail('accept',account,{id:row.id});
+      if(!current())return;
+      if(!saved.team_id){
+        status.textContent=mailProblem(saved.error);join.disabled=false;
+        if(saved.error==='expired'||saved.error==='member'){join.textContent=tr('Aktualisieren');join.onclick=checkMailInbox}
+        return;
+      }
+      area.replaceChildren();area.hidden=true;mode='dashboard';
+      try{await loadTeams(saved.team_id)}catch{msg(tr('Einladung angenommen. Bitte lade die App neu.'))}
+      if(current())checkMailInbox();
+    };
+  }
+}
+function mailInvites(panel,tid,uid,current){
+  const form=el('form',''),email=el('input',''),roleBox=el('select',''),language=el('select','');
+  const status=el('p',''),list=el('div',''),report=el('p',''),refresh=el('button',tr('Aktualisieren'));
+  const submit=el('button',tr('Einladung senden')),notice=el('p','');
+  const label=(text,field)=>{const l=el('label',text);l.append(field);return l};
+  const option=(field,id,name)=>{const op=el('option',name);op.value=id;field.append(op)};
+  for(const r of ['player','coach'])option(roleBox,r,roleNames.get(r));
+  for(const [k,n] of [['de','Deutsch'],['tr','Türkçe'],['en','English']])option(language,k,n);
+  roleBox.value='player';language.value=window.CoachLocale?.code||'de';
+  email.type='email';email.required=true;email.maxLength=254;email.autocomplete='off';email.spellcheck=false;
+  email.autocapitalize='none';email.placeholder='name@example.com';email.id='mailInviteAddress';
+  const choice=el('div','');choice.className='mailChoices';
+  choice.append(label(tr('Rolle'),roleBox),label(tr('E-Mail-Sprache'),language));
+  const help=()=>{notice.textContent=roleBox.value==='coach'?tr('Co-Trainer dürfen Kader, Termine und Aufstellungen bearbeiten.'):tr('Spieler können Termine sehen, Rückmeldungen geben und den Teamchat nutzen.')};
+  roleBox.onchange=help;help();notice.className='role-hint';
+  form.append(label(tr('E-Mail-Adresse'),email),choice,notice,submit,status);
+  form.className='mailCompose';status.setAttribute('role','status');report.setAttribute('role','status');
+  const head=el('div','');head.className='mailHead';refresh.className='secondary';
+  head.append(el('h3',tr('Einladungen')),refresh);
+  panel.append(form,head,report,list);
+  let busy=false,view=0;
+  const titles={pending:tr('Ausstehend'),accepted:tr('Angenommen'),expired:tr('Abgelaufen'),revoked:tr('Zurückgezogen'),failed:tr('Versand nicht bestätigt'),sending:tr('Wird gesendet …')};
+  const date=value=>new Date(value).toLocaleString(cbLocale(),{dateStyle:'medium',timeStyle:'short'});
+  const lock=on=>{busy=on;for(const x of [email,roleBox,language,submit,refresh,...list.querySelectorAll('button')])x.disabled=on};
+  async function show(){
+    const turn=++view;
+    refresh.disabled=true;report.textContent=tr('Einladungen werden geladen …');
+    const data=await teamMail('list',uid,{team:tid});
+    if(!current()||turn!==view)return;
+    refresh.disabled=busy;list.replaceChildren();
+    if(!Array.isArray(data.rows)){
+      report.textContent=mailProblem(data.error);
+      if(data.error==='denied'||data.error==='auth')form.hidden=true;
+      return;
+    }
+    form.hidden=false;
+    report.textContent=data.rows.length?'':tr('Noch keine E-Mail-Einladungen.');
+    for(const row of data.rows){
+      const card=el('article',''),pill=el('span',titles[row.status]||row.status);
+      pill.className='mailState '+row.status;card.className='mailRecord';
+      card.append(el('strong',row.email),el('small',roleNames.get(row.role)+' · '+row.language.toUpperCase()),pill);
+      if(row.status==='pending')card.append(el('small',tr('Gültig bis ')+date(row.expires)));
+      const actions=el('div','');actions.className='mailActions';
+      for(const action of ['resend','revoke']){
+        if(!['pending','expired','failed','sending'].includes(row.status)||action==='resend'&&row.status==='sending'||action==='revoke'&&row.status==='expired')continue;
+        const b=el('button',action==='resend'?tr('Erneut senden'):tr('Zurückziehen'));
+        b.className='secondary';b.onclick=()=>change(action,{id:row.id},row.email,row.role,row.language);
+        actions.append(b);
+      }
+      card.append(actions);list.append(card);
+    }
+  }
+  async function change(action,params,address,memberRole,lang){
+    if(!current()||busy)return;
+    const what=action==='send'?tr('Einladung senden'):action==='resend'?tr('Erneut senden'):tr('Zurückziehen');
+    const warning=action==='revoke'?'\n'+tr('Der Beitritt wird gesperrt. Das Testkonto bleibt bestehen.'):'';
+    if(!confirm(what+'?\n'+team.name+' · '+roleNames.get(memberRole)+' · '+lang.toUpperCase()+'\n'+address+warning))return;
+    lock(true);++view;
+    status.textContent=tr('Berechtigung wird geprüft …');
+    try{
+      const result=await teamMail(action,uid,{team:tid,...params});
+      if(!current())return;
+      if(result.ok&&action==='send'){email.value='';roleBox.value='player';help()}
+      status.textContent=result.ok?(action==='revoke'?tr('Einladung zurückgezogen.'):tr('Versand angefordert für ')+address):mailProblem(result.error);
+      if(action!=='send')status.scrollIntoView?.({block:'nearest'});
+      await show();
+    }finally{if(current())lock(false)}
+  }
+  form.onsubmit=e=>{
+    e.preventDefault();const address=email.value.trim().toLowerCase();
+    if(!address||!email.validity.valid||!/^\S+@[^@\s]+\.[^@\s]+$/.test(address)){status.textContent=tr('Prüfe die Schreibweise deiner E-Mail-Adresse.');email.focus();return}
+    return change('send',{email:address,role:roleBox.value,language:language.value},address,roleBox.value,language.value);
+  };
+  refresh.onclick=()=>{if(!busy)show()};
+  show();
+}
+
 function showInviteForm(panel,tid){
   const uid=user.id,valid=activeView();
   const box=el('div',''),choice=el('select',''),label=el('label',tr('Rolle in der Mannschaft'));
@@ -2507,9 +2660,12 @@ function showInviteForm(panel,tid){
     }finally{lock(false)}
   };
   box.append(label,warning,create,result,output);
-  panel.replaceChildren(el('h2',tr('Mitglieder einladen')),
-    el('p',tr('Für ')+team.name+tr(' braucht die Person zuerst ein eigenes Testkonto. Die Testleitung lädt sie per E-Mail ein. Erstelle den Mannschaftslink erst nach der Anmeldung. Hier wird keine E-Mail versendet.')),
-    el('p',tr('Ein weiterer Link ändert keine bestehende Rolle. Frühere Links bleiben bis zur Verwendung oder zum Ablauf gültig. Du kannst den angezeigten Link hier vor dem Verlassen deaktivieren.')),box);
+  const emailPanel=el('div',''),alt=el('button',tr('Stattdessen einen Mannschaftslink erstellen'));
+  box.hidden=true;box.id='teamLinkOption';alt.className='secondary';
+  alt.setAttribute('aria-expanded','false');alt.setAttribute('aria-controls',box.id);
+  alt.onclick=()=>{box.hidden=!box.hidden;alt.setAttribute('aria-expanded',String(!box.hidden))};
+  panel.replaceChildren(el('h2',tr('Mitglieder einladen')),el('p',team.name),emailPanel,alt,box);
+  mailInvites(emailPanel,tid,uid,current);
 }
 
 function cbFieldLabel(key,value){const labels=key==='kind'?{training:tr('Training'),match:tr('Spiel'),other:tr('Sonstiges'),income:tr('Einnahme'),expense:tr('Ausgabe'),fine:tr('Strafe')}:key==='paid'?{true:tr('Ja'),false:tr('Nein')}:null;return labels&&Object.prototype.hasOwnProperty.call(labels,String(value))?labels[String(value)]:value;}
@@ -3197,7 +3353,7 @@ async function showDeviceCheck(){
     permission==='granted'?tr('Erlaubnis erteilt'):permission==='denied'?tr('Blockiert'):tr('Nicht angefragt');
   // Only fixed labels and version numbers can enter the clipboard. No IDs, invitation URLs or account data.
   const rows=[
-    [tr('Version'),version+' · B3.27'],[tr('Aktualisierung'),build],
+    [tr('Version'),version+' · B3.28'],[tr('Aktualisierung'),build],
     [tr('Gerät'),isAppleMobile()?'iPhone / iPad':/Android/i.test(navigator.userAgent||'')?'Android':tr('Anderes Gerät')],
     [tr('Geöffnet als'),launch],[tr('App-Seite'),!online?tr('Offline'):remote?tr('Erreichbar'):tr('Nicht erreichbar')],
     [tr('Einladungsmodus'),closed===true?tr('Aktiv'):closed===false?tr('Nicht aktiv'):tr('Nicht geprüft')],
@@ -3264,6 +3420,7 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
   if(!menu.hidden&&event.key==='Escape'){setMenu(false);more.focus()}
 });
+const mailCheck=squadButton(tr('Meine Einladungen'),'',async()=>{setMenu(false);await checkMailInbox();if(!$('mailInbox').hidden)$('mailInbox').scrollIntoView({block:'center'});else if(user)msg(tr('Keine offenen Einladungen.'))});
 const joinTeam=squadButton(tr('Mannschaft beitreten'),'',()=>{setMenu(false);more.focus();openLinkEntry()});
 const addTeam=el('button',tr('Mannschaft erstellen'));
 addTeam.id='newTeamButton';
@@ -3367,7 +3524,7 @@ help.onclick=()=>{
     detail.append(el('summary',label),el('p',body));content.append(detail);
   }
   topic(tr('Erste Schritte'),team&&roleInfo[role]?roleNames.get(role)+' · '+roleInfo[role]:tr('Wenn du bereits im Browser beigetreten bist, melde dich in der App mit demselben Konto an und wähle „Mannschaften neu laden“.'));
-  topic(tr('Mannschaft beitreten'),tr('Lege über die Kontoeinladung dein Passwort fest. Öffne danach den separaten Mannschaftslink oder füge ihn unter „Mehr“ → „Mannschaft beitreten“ ein. Prüfe dein angemeldetes Konto und bestätige den Beitritt.'));
+  topic(tr('Mannschaft beitreten'),tr('Melde dich mit der eingeladenen Adresse an. Prüfe die Mannschaft und die Rolle und bestätige den Beitritt. Separate Links kannst du unter „Mehr“ → „Mannschaft beitreten“ einfügen.'));
   topic(tr('Meine Rolle'),tr('Unter „Mehr“ → „Meine Rolle“ siehst du deine Aufgaben für die gewählte Mannschaft und kannst deine Rolle neu prüfen. Nur der Haupttrainer erstellt Mannschaftslinks. Jeder Link gilt für eine Person mit Testkonto. Teile ihn nur privat.'));
   topic(tr('Spieltag und Aufstellung'),tr('Unter „Mehr“ → „Spieltage“ erfasst das Trainerteam Ergebnisse und Spielwerte. „Aufstellen“ öffnet die Taktiktafel. Als Trainer kannst du eine Position antippen und einen Spieler auswählen. Gespeicherte Aufstellungen sind für die Mannschaft sichtbar.'));
   topic(tr('Teamchat'),tr('Der Lesestand gilt ab dem ersten Laden pro Konto und Mannschaft auf diesem Gerät. Mit „Alle als gelesen markieren“ bestätigst du den bisherigen Verlauf. Ungesendete Texte bleiben beim Ansichtswechsel in diesem Tab erhalten. Beim Abmelden oder Neuladen verschwinden sie.'));
@@ -3492,7 +3649,7 @@ async function startPasswordSetup(link){
     msg(tr('E-Mail-Link erhalten.'));
     $('setupTitle').textContent=invite?tr('Einladung zu CoachBase'):tr('Passwort zurücksetzen');
     $('setupAccount').textContent=invite
-      ?tr('Erwartest du diese Einladung? Bestätige sie hier. Danach legst du dein Passwort fest. Für deine Mannschaft bekommst du einen eigenen Link.')
+      ?tr('Erwartest du diese Einladung? Bestätige sie hier und lege dein Passwort fest. Melde dich anschließend an und prüfe deine Mannschaftseinladung.')
       :tr('Hast du ein neues Passwort angefordert? Bestätige den Link, um ein neues Passwort zu wählen.');
     next.hidden=false;
     next.textContent=invite?tr('Einladung bestätigen'):tr('Weiter zum neuen Passwort');
@@ -3570,7 +3727,7 @@ async function startPasswordSetup(link){
       }
       const updated=check(await auth.updateUser({password}));
       if(updated?.user?.id!==account.id)throw Error();
-      finish(tr('Passwort gespeichert. Melde dich jetzt mit deinem neuen Passwort an.')+(invite?tr(' Öffne danach den separaten Mannschaftslink oder füge ihn in der App ein.'):'')+(languageFailed?' '+tr('Die Sprache für E-Mails konnte nicht gespeichert werden. Bitte wähle die Sprache erneut aus.'):''));
+      finish(tr('Passwort gespeichert. Melde dich jetzt mit deinem neuen Passwort an.')+(invite?tr(' Bestätige deine Einladung nach der Anmeldung. Einen separaten Mannschaftslink kannst du bei Bedarf einfügen.'):'')+(languageFailed?' '+tr('Die Sprache für E-Mails konnte nicht gespeichert werden. Bitte wähle die Sprache erneut aus.'):''));
     }catch(e){
       if([401,403].includes(e.status)||['session_not_found','refresh_token_not_found','bad_jwt'].includes(e.code)){
         finish(invalid);
@@ -3596,7 +3753,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.39';
+const version='0.9.40';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -4171,6 +4328,7 @@ function queuePushTarget(){pushNavigationQueue=pushNavigationQueue.catch(()=>{})
 const pushTargetInit=init;
 init=async function(session){
   await pushTargetInit(session);
+  void checkMailInbox();
   if(!user&&'serviceWorker' in navigator){try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub){await sub.unsubscribe();if(await reg.pushManager.getSubscription())throw Error(tr('Push weiterhin aktiv'));}if(reg?.getNotifications)for(const n of await reg.getNotifications())n.close();}catch(e){msg(tr('Push-Abmeldung konnte nicht bestätigt werden: ')+e.message);}}queuePushTarget();};
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type!=='coachbase-push-open')return;const u=new URL(location.href);u.searchParams.set('push',e.data.kind);u.searchParams.set('target',e.data.id);history.replaceState(null,'',u);queuePushTarget();});
 
@@ -4291,7 +4449,7 @@ function buildTeamMenu(){
   const teamGroup=section(tr('Mannschaft'),[[inbox,tr('Benachrichtigungen')],['messages',tr('Teamchat')],['responses',tr('Rückmeldungen')],['members',tr('Einladen')],[myRole,tr('Meine Rolle')],['teamsettings',tr('Team verwalten')],[calendarButton,tr('Kalender-Export')]]);
   const sports=section(tr('Spielbetrieb'),[['matches',tr('Spieltage')],['matchstats',tr('Spielwerte')],['lineups',tr('Aufstellungen')],['exercise_library',tr('Übungen')],['pitch',tr('Taktiktafel')]]);
   const manage=section(tr('Verwaltung'),[['attendance',tr('Anwesenheit')],['syncattendance',tr('Abgleich')],['stats',tr('Trainingsstatistik')],['cash_entries',tr('Kasse')],['fine_catalog',tr('Strafenkatalog')],['autofines',tr('Strafen zuordnen')]]);
-  section(tr('Konto und App'),[[prefsButton,tr('Push & Erinnerungen')],[privacyButton,tr('Konto & Daten')],[joinTeam,tr('Mannschaft beitreten')],[addTeam,tr('Mannschaft erstellen')],[installInMenu,tr('App installieren')],[installHelp,tr('Installationshilfe')],[reportButton,tr('Feedback geben')],[deviceCheck,tr('Beta-Check')],[refresh,tr('App aktualisieren')],[help,tr('Hilfe zur Testphase')],[legal,tr('Datenschutz & Impressum')]]);
+  section(tr('Konto und App'),[[prefsButton,tr('Push & Erinnerungen')],[privacyButton,tr('Konto & Daten')],[mailCheck,tr('Meine Einladungen')],[joinTeam,tr('Mannschaft beitreten')],[addTeam,tr('Mannschaft erstellen')],[installInMenu,tr('App installieren')],[installHelp,tr('Installationshilfe')],[reportButton,tr('Feedback geben')],[deviceCheck,tr('Beta-Check')],[refresh,tr('App aktualisieren')],[help,tr('Hilfe zur Testphase')],[legal,tr('Datenschutz & Impressum')]]);
   return ()=>{
     teamGroup.hidden=sports.hidden=!team;
     manage.hidden=!team||role!=='owner';
@@ -4416,6 +4574,7 @@ render=async function(){
 // Do not sign out a second account or overwrite shared storage when another tab changes session.
 function endAccountView(switched){
   if(!user)return;
+  ++mailView;$('mailInbox').replaceChildren();$('mailInbox').hidden=true;
   user=team=role=roleTeam=pendingTeam=lastPhoto=chatTarget=notificationEvent=null;
   window.CoachLocale?.account(null);
   ++viewRequest;++teamRequest;++roleRequest;
@@ -4515,6 +4674,7 @@ if(window.CoachLocale){
       refreshTeamMenu();
       if(signals){$('dueNotice').hidden=true;paintSignals(signals);reminders()}
       if(manual&&user){
+        void checkMailInbox();
         lastMode=null;
         render().catch(()=>msg(tr('Ansicht konnte nicht geladen werden')));
       }

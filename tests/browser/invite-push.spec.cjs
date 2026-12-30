@@ -43,6 +43,7 @@ export function createClient(url,key,options){
     sessionStorage.setItem('joined','yes');return ok('b');
   };
   client.functions.invoke=async(name,{body})=>{
+    if(name==='team-email-invites'&&body.action==='inbox')return ok({rows:[]});
     window.trace.push(name);
     if(name==='push-public-key')return ok({publicKey:'AQID'});
     if(name!=='push-test'||body.endpoint!=='https://device.invalid/example'||Object.keys(body).length!==2||!body.requestId)throw Error('Wrong request');
