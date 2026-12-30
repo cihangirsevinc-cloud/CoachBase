@@ -98,10 +98,8 @@ test('Invitation email, cancel, reopen, confirm, set password, sign in, reject r
   await p.locator('#cancelPw').click();
   expect(await trace(p)).toEqual([]);
   await p.goto(link);
-  await p.locator('#openMail').click();
-  await expect(p.locator('#status')).toContainText('nur erfundene Mannschafts- und Spielerdaten');
+  await expect(p.locator('#passwordSetup input[type=checkbox]')).toHaveCount(0);
   expect(await trace(p)).toEqual([]);
-  await p.locator('#inviteBeta').check();
   await p.locator('#openMail').click();
   await expect(p.locator('#setupAccount')).toContainText('beta@example.invalid');
   expect(p.url()).not.toContain('token_hash');
@@ -110,12 +108,11 @@ test('Invitation email, cancel, reopen, confirm, set password, sign in, reject r
   await expect(p.locator('#setupError')).toHaveCount(0);
   await expect(p.locator('#email')).toHaveValue('beta@example.invalid');
   await p.locator('#pw').fill('Fictional sample for UI');
-  await p.locator('#loginBeta').check();
   await p.locator('#signin').click();
   await expect(p.locator('#teamRole')).toHaveText('Spieler');
   expect(await trace(p)).toEqual(['verify','save','login']);
   await p.goto(link);
-  await p.locator('#inviteBeta').check();await p.locator('#openMail').click();
+  await p.locator('#openMail').click();
   await expect(p.locator('#status')).toContainText('abgelaufen');
   await expect(p.locator('#setupForm')).toHaveCount(0);
 });

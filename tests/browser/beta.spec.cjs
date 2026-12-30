@@ -378,18 +378,13 @@ for(const mobile of [true,false]){
     test.setTimeout(30000);
     if(mobile)await p.setViewportSize({width:320,height:660});
     await p.goto(url);
-    const rules=p.locator('#loginBeta');
-    await expect(rules).not.toBeChecked();
-    await p.locator('#email').fill('beta@example.invalid');
-    await p.locator('#pw').fill('fixture');
-    await p.locator('#signin').click();
-    await expect(p.locator('#loginError')).toContainText('nur erfundene Mannschafts- und Spielerdaten');
-    await expect(rules).toBeFocused();
-    await p.locator('#cbLanguage').selectOption('tr');
-    await expect(p.locator('#loginError')).toContainText('yalnızca hayalî takım ve oyuncu bilgileri');
-    await expect(rules).toHaveAccessibleName(/Yalnızca hayalî takım ve oyuncu bilgileri/);
+    for(const lang of ['de','en','tr']){
+      await p.locator('#cbLanguage').selectOption(lang);
+      await expect(p.locator('#login input[type=checkbox]')).toHaveCount(0);
+      await expect(p.locator('#login a.beta-info')).toBeVisible();
+    }
     await p.locator('#forgotPw').click();
-    await expect(rules).toBeHidden();
+    await expect(p.locator('#passwordRow')).toBeHidden();
     await expect(p.locator('#login a.beta-info')).toBeVisible();
     await p.goto(url+'rechtliches.html');
     await expect(p.locator('html')).toHaveAttribute('lang','tr');
@@ -426,31 +421,26 @@ for(const mobile of [true,false]){
     await expect(p.locator('#imprint')).toBeInViewport();
     expect(await p.evaluate(()=>localStorage.getItem('coachbase-language'))).toBe('tr');
   });
-  test('Bestätigte Anmeldung lädt direkt die Mannschaft',async({page:p})=>{
+  test('Anmeldung ohne Häkchen lädt direkt die Mannschaft',async({page:p})=>{
     await p.goto(url);
     await p.locator('#email').fill('beta@example.invalid');
     await p.locator('#pw').fill('fixture');
-    await p.locator('#loginBeta').check();
     await p.locator('#signin').click();
     await expect(p.locator('#panel')).toContainText('Nächste Termine');
-    await expect(p.locator('#betaReview')).toBeHidden();
+    await expect(p.locator('#betaReview')).toHaveCount(0);
     expect(await writes(p)).toEqual([]);
   });
-  test('Bestehende Sitzung verlangt Bestätigung je Tab und Konto',async({page:p})=>{
-    await p.addInitScript(()=>{window.reviewBeta=true;window.testRole='player'});
+  test('Bestehende Sitzung öffnet die Mannschaft auch ohne frühere Beta-Bestätigung',async({page:p})=>{
+    await p.addInitScript(()=>{window.testRole='player'});
     await p.goto(url);
-    const panel=p.locator('#betaReview'),box=p.locator('#resumeBeta');
-    await expect(panel).toBeVisible();await expect(box).not.toBeChecked();
-    await expect(p.locator('#app')).toBeHidden();
-    await p.locator('#resumeGo').click();
-    await expect(p.locator('#resumeError')).toContainText('nur erfundene Mannschafts- und Spielerdaten');
-    await box.check();await p.locator('#resumeGo').click();
+    await expect(p.locator('#betaReview')).toHaveCount(0);
     await expect(p.locator('#panel')).toContainText('Nächste Termine');
     await p.reload();
     await expect(p.locator('#teamRole')).toHaveText('Spieler');
     await p.evaluate(()=>sessionStorage.setItem('coachbase-beta-rules-v2','other'));
     await p.reload();
-    await expect(panel).toBeVisible();await expect(box).not.toBeChecked();
+    await expect(p.locator('#teamRole')).toHaveText('Spieler');
+    await expect(p.locator('#betaReview')).toHaveCount(0);
     expect(await writes(p)).toEqual([]);
   });
   test('Spieltag mit 0 zu 0 zählt als Remis',async({page:p})=>{

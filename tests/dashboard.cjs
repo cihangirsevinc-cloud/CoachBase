@@ -110,7 +110,7 @@ async function app(rows=fixtures()){
   }
   const storage=rows.storage||new Map();
   const localStorage={getItem:k=>storage.get(k)??null,setItem(k,v){if(rows.blockStorage)throw Error();storage.set(k,v)}};
-  const ctx=vm.createContext({document,crypto:require("node:crypto").webcrypto,localStorage,sessionStorage:{getItem:()=>rows.reviewBeta?null:'u'},window:{listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)},scrollTo(){},matchMedia:()=>({matches:false})},
+  const ctx=vm.createContext({document,crypto:require("node:crypto").webcrypto,localStorage,sessionStorage:{getItem:()=>null},window:{listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)},scrollTo(){},matchMedia:()=>({matches:false})},
     navigator:{},URL,URLSearchParams,AbortController,setTimeout,clearTimeout,setInterval(){},location:new URL('https://test.invalid/'),
     fetch:async()=>({ok:false}),createClient:()=>({auth:{onAuthStateChange:fn=>{ctx.window.authChange=fn},getUser:async()=>({data:{user:{id:rows.account||'u'}}}),getSession:async()=>({data:{session:{user:{id:'u'}}}})},from})});
   const run=code=>vm.runInContext(code,ctx);
@@ -1796,23 +1796,20 @@ test('a delayed attendance write cannot paint statistics over a new team',async(
   await switchTeam(s,'b');const before=s.e.panel.text;resume();await write;await next;
   assert.equal(s.e.panel.text,before);assert.doesNotMatch(before,/Lina Weiß/);
 });
-test('beta review never detaches push on a restored session and does not double-prompt',async()=>{
-  const s=await app({...fixtures(),reviewBeta:true});
-  assert(!s.e.betaReview.hidden&&s.e.app.hidden);
+test('restoring a signed-in session goes directly to the dashboard and keeps push active',async()=>{
+  const s=await app(fixtures());
+  assert(!s.e.app.hidden);
   s.run("navigator.serviceWorker={getRegistration:async()=>{window.unexpected=true}}");
   await s.run('init()');
   assert(!s.run('window.unexpected'));
-  assert(!s.e.betaReview.hidden&&s.e.app.hidden);
-  s.e.resumeBeta.checked=true;
-  await s.e.resumeGo.onclick();
-  assert(s.e.betaReview.hidden&&!s.e.app.hidden);
+  assert(!s.e.app.hidden);
   assert.match(s.e.panel.text,/Nächste Termine/);
   assert.deepEqual(s.writes,[]);
 });
-test('declining beta sign-in closes the current session without opening a team',async()=>{
-  const s=await app({...fixtures(),reviewBeta:true});
+test('the normal logout button still closes a restored session',async()=>{
+  const s=await app(fixtures());
   s.run("db.auth.stopAutoRefresh=async()=>{};db.auth.signOut=async()=>{window.didSignOut=true;return {}};location.replace=()=>{}");
-  await s.e.resumeExit.onclick();
+  await s.e.logout.onclick();
   assert(s.run('window.didSignOut'));assert(s.e.app.hidden);
   assert.deepEqual(s.writes,[]);
 });
