@@ -99,7 +99,7 @@ test('Invitation email, cancel, reopen, confirm, set password, sign in, reject r
   expect(await trace(p)).toEqual([]);
   await p.goto(link);
   await p.locator('#openMail').click();
-  await expect(p.locator('#status')).toContainText('18 Jahre');
+  await expect(p.locator('#status')).toContainText('nur erfundene Mannschafts- und Spielerdaten');
   expect(await trace(p)).toEqual([]);
   await p.locator('#inviteBeta').check();
   await p.locator('#openMail').click();

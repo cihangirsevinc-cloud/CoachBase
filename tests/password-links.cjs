@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.25')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.26')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -449,22 +449,33 @@ test('the password can still be recovered when the language service fails',async
   assert.deepEqual(a.calls().slice(-2),[['language',true,'en','data'],['update','new']]);
   assert.match(a.e.status.textContent,/Passwort gespeichert.*Sprache für E-Mails/);
 });
+test('beta access is by invitation with a fictional-data pledge and no adult-only declaration',()=>{
+  for(const file of ['index.html','languages.js','rechtliches.html','supabase/templates/invite.html']){
+    const source=readFileSync(join(__dirname,'..',file),'utf8');
+    assert.doesNotMatch(source,/18 (?:Jahre|yaş|or over)|mindestens 18|at least 18|eingeladene Erwachsene|eingeladene Volljährige|invited adults|davetli yetişkin/i,file);
+  }
+  for(const id of ['loginBeta','inviteBeta','resumeBeta']){
+    const label=html.split('for="'+id+'"')[1].split('</label>')[0];
+    assert.match(label,/Ich verwende nur erfundene Mannschafts- und Spielerdaten\./);
+  }
+  assert.match(html,/Die Beta ist nur für eingeladene Personen\./);
+});
 test('beta declaration precedes login and invites, no birthday, independent reset',async()=>{
   const a=await open('',false);
   a.e.email.value='beta@example.invalid';a.e.pw.value='test';
   await sendLogin(a);
-  assert.match(a.e.loginError.textContent,/18 Jahre/);
+  assert.match(a.e.loginError.textContent,/nur erfundene Mannschafts- und Spielerdaten/);
   assert.deepEqual(a.calls(),[['stored']]);
   a.e.forgotPw.onclick();await sendLogin(a);
   assert.equal(a.calls().at(-1)[0],'reset');
   const b=await open(mailUrl('invite'),false);
   await b.e.openMail.onclick();
-  assert.match(b.e.status.textContent,/18 Jahre/);assert.deepEqual(b.calls(),[]);
+  assert.match(b.e.status.textContent,/nur erfundene Mannschafts- und Spielerdaten/);assert.deepEqual(b.calls(),[]);
   b.e.inviteBeta.checked=true;await b.e.openMail.onclick();
   assert.deepEqual(b.calls(),[['verify','invite',true]]);
   assert(b.e.inviteBeta.disabled);
   const c=await open(invite,false);await c.submit();
-  assert.match(c.e.setupError.textContent,/18 Jahre/);assert.deepEqual(c.calls(),[['session',true]]);
+  assert.match(c.e.setupError.textContent,/nur erfundene Mannschafts- und Spielerdaten/);assert.deepEqual(c.calls(),[['session',true]]);
   const d=await open(mailUrl('recovery'),false);await d.e.openMail.onclick();await d.submit();
   assert.deepEqual(d.calls(),[['verify','recovery',true],['update','new']]);
 });
@@ -472,7 +483,7 @@ test('returning tester reviews rules before team join, including with blocked ta
   const a=await open('?old=1#team_invite='+code,false);
   assert(!a.e.betaReview.hidden&&a.e.app.hidden&&!a.e.joinDialog.open);
   await a.e.resumeGo.onclick();
-  assert.match(a.e.resumeError.textContent,/18 Jahre/);assert.deepEqual(a.calls(),[['stored']]);
+  assert.match(a.e.resumeError.textContent,/nur erfundene Mannschafts- und Spielerdaten/);assert.deepEqual(a.calls(),[['stored']]);
   a.e.resumeBeta.checked=true;
   await Promise.all([a.e.resumeGo.onclick(),a.e.resumeGo.onclick()]);
   assert.deepEqual(a.calls(),[['stored'],['stored'],['teams']]);

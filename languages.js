@@ -2,14 +2,14 @@
 (()=>{
   'use strict';
   const messages={
-    "Ich bin mindestens 18 Jahre alt und verwende nur erfundene Mannschafts- und Spielerdaten.": ["I am at least 18 and will only use fictional team and player data.", "En az 18 yaşındayım ve yalnızca hayalî takım ve oyuncu bilgileri kullanacağım."],
-    "Bitte bestätige, dass du mindestens 18 Jahre alt bist und nur erfundene Teamdaten verwendest.": ["Please confirm that you are at least 18 and will only use fictional team data.", "Lütfen en az 18 yaşında olduğunu ve yalnızca hayalî takım bilgileri kullanacağını onayla."],
+    "Ich verwende nur erfundene Mannschafts- und Spielerdaten.": ["I’ll only use fictional team and player data.", "Yalnızca hayalî takım ve oyuncu bilgileri kullanacağım."],
+    "Bitte bestätige, dass du nur erfundene Mannschafts- und Spielerdaten verwendest.": ["Please confirm that you’ll only use fictional team and player data.", "Lütfen yalnızca hayalî takım ve oyuncu bilgileri kullanacağını onayla."],
     "Bitte prüfe deine Verbindung und versuche es erneut.": ["Please check your connection and try again.", "Lütfen bağlantını kontrol edip tekrar dene."],
-    "Nur für eingeladene Erwachsene. Keine Daten von Minderjährigen, privaten Fotos, Gesundheitsdaten oder echten Zahlungen eingeben.": ["Invited adults only. Do not enter data about minors, private photos, health information or real payments.", "Yalnızca davetli yetişkinler içindir. Reşit olmayanlara ait bilgi, özel fotoğraf, sağlık bilgisi veya gerçek ödeme bilgisi girme."],
+    "Nur mit Einladung. Keine Daten von Minderjährigen, privaten Fotos, Gesundheitsdaten oder echten Zahlungen eingeben.": ["Invitation only. Do not enter data about minors, private photos, health information or real payments.", "Yalnızca davetle katılabilirsin. Reşit olmayanlara ait bilgi, özel fotoğraf, sağlık bilgisi veya gerçek ödeme bilgisi girme."],
     "Teilnahme an der Beta": ["Taking part in the beta", "Beta testine katılım"],
     "Zur Testversion": ["Continue to the beta", "Beta sürümüne geç"],
     "Push ist freiwillig. Beim Aktivieren speichern wir die Push-Adresse, technische Schlüssel und deine Einstellungen. Du kannst Push hier jederzeit ausschalten.": ["Push is optional. When you enable it we store the push address, technical keys and your preferences. You can turn it off here at any time.", "Bildirimler isteğe bağlıdır. Açtığında bildirim adresini, teknik anahtarları ve tercihlerini kaydederiz. Buradan istediğin zaman kapatabilirsin."],
-    "Nur für eingeladene Erwachsene ab 18 Jahren. Nutze ausschließlich fiktive Daten.": ["Only for invited adults aged 18 or over. Use fictional data only.", "Yalnızca 18 yaşını doldurmuş davetliler içindir. Sadece hayalî bilgiler kullan."],
+    "Die Beta ist nur für eingeladene Personen. Verwende nur erfundene Mannschafts- und Spielerdaten.": ["This beta is by invitation only. Use only fictional team and player data.", "Bu beta yalnızca davetlilere açıktır. Sadece hayalî takım ve oyuncu bilgileri kullan."],
 
     "Feedback geben": ["Give feedback", "Geri bildirim ver"],
     "Kategorie": ["Category", "Kategori"],
