@@ -1,4 +1,4 @@
-# CoachBase-Mails auf Deutsch, Englisch und Türkisch
+# Squad2Turf-Mails auf Deutsch, Englisch und Türkisch
 
 Supabase verwendet für jede Mail einen Betreff und einen HTML-Inhalt. Beide Dateien gehören zusammen. Sie lesen ausschließlich das Sprachkürzel `coachbase_language` aus den Kontoeinstellungen. Für `en` erscheinen englische Texte, für `tr` türkische. Bei `de`, fehlenden und unbekannten Angaben ist die Mail deutsch.
 
@@ -11,7 +11,7 @@ Supabase verwendet für jede Mail einen Betreff und einen HTML-Inhalt. Beide Dat
 
 ## Wann steht die Sprache fest?
 
-- Bei der Anmeldung übernimmt CoachBase die im Konto gespeicherte Sprache. Eine bewusste Auswahl auf der Anmeldeseite hat Vorrang. Bereits gespeicherte lokale Einstellungen für Englisch und Türkisch übernimmt die App bei fehlendem Kontowert. Sie speichert einen Sprachwechsel im angemeldeten Konto und auf dem Gerät.
+- Bei der Anmeldung übernimmt Squad2Turf die im Konto gespeicherte Sprache. Eine bewusste Auswahl auf der Anmeldeseite hat Vorrang. Bereits gespeicherte lokale Einstellungen für Englisch und Türkisch übernimmt die App bei fehlendem Kontowert. Sie speichert einen Sprachwechsel im angemeldeten Konto und auf dem Gerät.
 - Vor der ersten Einladung oder Registrierungsbestätigung kann die App noch keine Auswahl aus einem angemeldeten Konto lesen. Die Testleitung kann beim Anlegen die gewünschte Sprache in den Benutzermetadaten mitgeben, etwa `{"coachbase_language":"tr"}`. Ohne diese Angabe gilt Deutsch.
 - „Passwort vergessen?“ verwendet die bereits im Konto gespeicherte Sprache. Die Sprachwahl auf einem abgemeldeten Gerät allein ändert kein fremdes Konto. Beim Festlegen eines neuen Passworts übernimmt die App eine neue Auswahl für das bestätigte Konto.
 - Der Mannschaftslink ist von der Kontoeinladung unabhängig. Eine Sprachwahl vergibt keine Rechte.

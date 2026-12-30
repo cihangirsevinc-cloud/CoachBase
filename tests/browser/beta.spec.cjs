@@ -812,7 +812,7 @@ for(const mobile of [true,false]){
       await p.keyboard.press('Escape');
       if(role==='owner'){
         await more(p,'Konto & Daten');
-        const data=JSON.parse(await download(p,'Meine Daten exportieren','CoachBase-meine-Daten.json'));
+        const data=JSON.parse(await download(p,'Meine Daten exportieren','Squad2Turf-meine-Daten.json'));
         expect(data.feedback.map(row=>row.body)).toEqual(['Kalender bitte in Wochenansicht']);
       }
     }
@@ -853,7 +853,7 @@ for(const mobile of [true,false]){
     await p.addInitScript(()=>{window.testReports=Array.from({length:251},(_,i)=>({user_id:'player',body:'Text '+i}))});
     await open(p,'player');await more(p,'Konto & Daten');
     await expect(button(p,'Mannschaft endgültig löschen')).toHaveCount(0);
-    const file=await download(p,'Meine Daten exportieren','CoachBase-meine-Daten.json');
+    const file=await download(p,'Meine Daten exportieren','Squad2Turf-meine-Daten.json');
     const data=JSON.parse(file);
     expect(data.account.id).toBe('player');
     expect(data.feedback).toHaveLength(251);
@@ -915,7 +915,7 @@ for(const mobile of [true,false]){
     },title);
     await open(p);await more(p,'Kalender-Export');
     await expect(button(p,'Kalenderdatei öffnen / speichern')).toHaveCount(1);
-    const raw=await download(p,'Kalenderdatei öffnen / speichern','CoachBase-Termin.ics');
+    const raw=await download(p,'Kalenderdatei öffnen / speichern','Squad2Turf-Termin.ics');
     for(const line of raw.split('\r\n'))expect(Buffer.byteLength(line)).toBeLessThanOrEqual(75);
     const lines=raw.replace(/\r\n /g,'').split('\r\n');
     expect(lines).toEqual(expect.arrayContaining(['BEGIN:VCALENDAR','DTSTART:20990702T163000Z',

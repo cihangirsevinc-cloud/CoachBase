@@ -6,7 +6,7 @@
   const codes=['de','en','tr'];
   const phrases=[
     ['Willkommen im Teamchat','Welcome to the team chat','Takım sohbetine hoş geldiniz'],
-    ['Willkommen bei CoachBase','Welcome to CoachBase','CoachBase’e hoş geldiniz'],
+    ['Willkommen bei Squad2Turf','Welcome to Squad2Turf','Squad2Turf’e hoş geldiniz'],
     ['Wie geht es euch','How are you all','Nasılsınız'],['Hallo Welt','Hello world','Merhaba dünya'],
     ['Guten Tag','Good afternoon','İyi günler'],['Gute Besserung','Get well soon','Geçmiş olsun'],
     ['Hallo','Hello','Merhaba'],['Alle da','Is everyone here','Herkes burada mı'],['Hallo zusammen','Hello everyone','Herkese merhaba'],

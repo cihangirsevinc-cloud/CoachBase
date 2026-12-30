@@ -1,1 +1,1 @@
-{{$lang:=""}}{{with .Data}}{{$lang = printf "%v" .coachbase_language}}{{end}}{{ if eq $lang "tr" }}CoachBase – E-postanı doğrula{{ else if eq $lang "en" }}CoachBase – Confirm your email{{ else }}CoachBase – E-Mail bestätigen{{ end }}
+{{$lang:=""}}{{with .Data}}{{$lang = printf "%v" .coachbase_language}}{{end}}{{ if eq $lang "tr" }}Squad2Turf – E-postanı doğrula{{ else if eq $lang "en" }}Squad2Turf – Confirm your email{{ else }}Squad2Turf – E-Mail bestätigen{{ end }}

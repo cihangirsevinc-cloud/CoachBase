@@ -1,4 +1,4 @@
-# Übersetzung in CoachBase
+# Übersetzung in Squad2Turf
 
 Die Sprache im Kopfbereich bestimmt die Anzeige. Der Teamchat und die Nachrichtenvorschau übersetzen auch bereits gespeicherte Beiträge. Mit „Original anzeigen“ und „Übersetzung anzeigen“ lässt sich im Chat zwischen beiden Fassungen wechseln. Beim Bearbeiten öffnet sich der gesendete Text. Ein Sprachwechsel sendet keine Nachrichten und überschreibt weder Mannschaftsdaten noch Entwürfe.
 

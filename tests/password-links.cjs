@@ -4,7 +4,7 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
 const version=JSON.parse(readFileSync(join(__dirname,'../version.json'),'utf8')).version;
-assert(html.includes('V'+version+' · B3.29')&&html.includes("const version='"+version+"'"));
+assert(html.includes('V'+version+' · B3.30')&&html.includes("const version='"+version+"'"));
 const mock=`
 function createClient(url,key,opts){
   const isolated=opts?.auth?.persistSession===false && opts.auth.detectSessionInUrl===false;
@@ -161,7 +161,7 @@ test('invalid and expired links do not select a team or allow repeated submissio
   assert.deepEqual(b.calls(),[['stored'],['teams'],['accept_team_invite',code]]);
   const signed=await open('?old=1');assert(!signed.e.app.hidden&&!signed.e.joinDialog.open);
 });
-test('Localised invite and recovery templates use a single CoachBase confirmation link',()=>{
+test('Localised invite and recovery templates use a single Squad2Turf confirmation link',()=>{
   for(const name of ['invite','recovery']){
     const body=readFileSync(join(__dirname,'../supabase/templates',name+'.html'),'utf8');
     assert.match(body,/<html lang=/);

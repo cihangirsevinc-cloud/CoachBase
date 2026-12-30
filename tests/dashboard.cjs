@@ -1301,7 +1301,7 @@ test('device summary reports only allowed fields and never sends or copies autom
   assert.match(d.text,/Aktuell.*iPhone.*App-Fenster.*Erreichbar.*Aktiv.*Erlaubnis erteilt/);
   assert(!textButton(d,'App installieren'));assert.equal(s.run('window.clip'),undefined);
   await textButton(d,'Prüfbericht kopieren').onclick();
-  assert.match(s.run('window.clip'),/CoachBase.*Beta-Check/);
+  assert.match(s.run('window.clip'),/Squad2Turf.*Beta-Check/);
   assert.doesNotMatch(s.run('window.clip'),/do-not-copy|@|FC Test|test.invalid|invite|private|token|fake|Haupttrainer/);
   assert.equal(s.run('window.lastRead[1]'),'no-store');assert.match(s.run('window.lastRead[0]'),/^\.\/version.json\?check=\d+$/);
   assert.deepEqual(s.saved,[]);

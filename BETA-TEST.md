@@ -1,4 +1,4 @@
-# CoachBase · Geschlossene Beta B3.23
+# Squad2Turf · Geschlossene Beta B3.23
 
 Die Web-App ist für eingeladene Tester mit erfundenen Mannschaften und Spielern vorgesehen. Bitte keine Daten Minderjähriger, privaten Fotos, echten Kassenbuchungen oder Zugangsdaten für Tests verwenden. Bestehende Mannschaften und Konten bleiben unangetastet.
 
@@ -50,7 +50,7 @@ Mit Node.js 22 oder neuer im Projektverzeichnis `node --test tests/*.cjs` starte
 ## Sitzung und Kasse mit ausdrücklich freigegebenen Testkonten
 
 1. Im selben Browser zwei Tabs mit demselben Testkonto öffnen. Im ersten Tab einen fiktiven Entwurf im Chat anlegen. Beim normalen Wechsel zwischen beiden Tabs muss der Entwurf erhalten bleiben.
-2. Im zweiten Tab abmelden. Sobald die Abmeldung erkannt ist, müssen im ersten Tab der Chat, die Mannschaft und offene Dialoge verschwinden. Die Schaltfläche „CoachBase neu öffnen“ darf keine alten Einladungslinks übernehmen.
+2. Im zweiten Tab abmelden. Sobald die Abmeldung erkannt ist, müssen im ersten Tab der Chat, die Mannschaft und offene Dialoge verschwinden. Die Schaltfläche „Squad2Turf neu öffnen“ darf keine alten Einladungslinks übernehmen.
 3. Nach einem Kontowechsel darf die alte Ansicht weder Nachrichten senden noch eine Stornierung auslösen. Eine getrennt geöffnete Passwortvergabe darf das bestehende Konto nicht ersetzen.
 4. Die Stornierung nur mit isolierten Testdaten prüfen. Bei einer zwischenzeitlich geänderten Buchung die Kasse erneut öffnen und die Angaben vergleichen. Automatisierte Tests simulieren den Vorgang ohne eine echte Buchung.
 

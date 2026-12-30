@@ -8,12 +8,17 @@ const read=file=>readFileSync(join(__dirname,'..',file));
 test('install manifest and iPhone icon reference the expected local images',()=>{
   const html=read('index.html').toString();
   const manifest=JSON.parse(read('manifest.webmanifest'));
+  assert.equal(manifest.name,'Squad2Turf');
+  assert.equal(manifest.short_name,manifest.name);
+  assert.equal(manifest.id,'./');
+  assert(html.includes('<title>Squad2Turf</title>'));
+  assert(html.includes('name="apple-mobile-web-app-title" content="Squad2Turf"'));
   assert.equal(manifest.start_url,'./');
   assert.equal(manifest.display,'standalone');
-  assert(html.includes("rel='apple-touch-icon' sizes='180x180' href='./icon-180.png?v=cb1'"));
-  assert(html.includes("rel='icon' type='image/png' sizes='32x32' href='icon-32.png?v=cb1'"));
-  assert(html.includes("rel='icon' type='image/svg+xml' sizes='any' href='icon.svg?v=cb1'"));
-  assert(manifest.icons.some(i=>i.src==='icon.svg?v=cb1'&&i.sizes==='any'&&i.type==='image/svg+xml'));
+  assert(html.includes("rel='apple-touch-icon' sizes='180x180' href='./icon-180.png?v=s2t1'"));
+  assert(html.includes("rel='icon' type='image/png' sizes='32x32' href='icon-32.png?v=s2t1'"));
+  assert(html.includes("rel='icon' type='image/svg+xml' sizes='any' href='icon.svg?v=s2t1'"));
+  assert(manifest.icons.some(i=>i.src==='icon.svg?v=s2t1'&&i.sizes==='any'&&i.type==='image/svg+xml'));
   for(const name of ['32','180','192','512','maskable-512']){
     const size=Number(name.split('-').pop());
     const src='icon-'+name+'.png',icon=read(src);
@@ -21,7 +26,7 @@ test('install manifest and iPhone icon reference the expected local images',()=>
     assert.equal(icon.readUInt32BE(16),size);assert.equal(icon.readUInt32BE(20),size);
     if(size>=192){
       const purpose=name.startsWith('maskable')?'maskable':'any';
-      assert(manifest.icons.some(i=>i.src===src+'?v=cb1'&&i.sizes===size+'x'+size&&i.type==='image/png'&&(i.purpose||'any')===purpose));
+      assert(manifest.icons.some(i=>i.src===src+'?v=s2t1'&&i.sizes===size+'x'+size&&i.type==='image/png'&&(i.purpose||'any')===purpose));
     }
   }
 });
@@ -47,15 +52,15 @@ test('online navigation requests a fresh copy and returns the server response',a
   const request=serviceWorker(async(_,options)=>{assert.equal(options.cache,'no-store');return response});
   assert.equal(await request(),response);
 });
-test('notifications use the current CoachBase icon in the app scope',async()=>{
+test('notifications use the current Squad2Turf icon in the app scope',async()=>{
   const handlers={},scope='https://test.invalid/CoachBase/';
   const registration={scope,showNotification:async(_,options)=>options.icon};
   vm.runInNewContext(read('sw.js').toString(),{URL,self:{registration,addEventListener:(name,fn)=>handlers[name]=fn}});
   let result;
   handlers.push({waitUntil:p=>result=p});
-  assert.equal(await result,scope+'icon-192.png?v=cb1');
+  assert.equal(await result,scope+'icon-192.png?v=s2t1');
 });
-test('push opens an event once and does not reload a running CoachBase tab',async()=>{
+test('push opens an event once and does not reload a running Squad2Turf tab',async()=>{
   const handlers={},calls=[],scope='https://test.invalid/CoachBase/';
   const tabs=[{url:scope+'rechtliches.html'},{url:scope+'?refresh=3',focus:()=>calls.push('focus'),postMessage:d=>calls.push(d.kind)}];
   const self={registration:{scope},clients:{matchAll:async()=>tabs,openWindow:url=>calls.push(url)},addEventListener:(name,fn)=>handlers[name]=fn};
@@ -76,7 +81,7 @@ test('installed app launches at the project root without query strings, invite o
   for(const path of ['/','/CoachBase/']){
     const home='https://test.invalid'+path;
     const file=new URL(href,home+'?refresh=123#team_invite=private');
-    assert.equal(file.href,home+'manifest.webmanifest?v=cb1');
+    assert.equal(file.href,home+'manifest.webmanifest?v=s2t1');
     for(const key of ['start_url','id','scope'])assert.equal(new URL(manifest[key],file).href,home);
     for(const entry of manifest.icons){
       const icon=new URL(entry.src,file);assert(icon.href.startsWith(home));assert(read(entry.src.split('?')[0]).length>0);
@@ -114,7 +119,7 @@ for(const [kind,body] of Object.entries({
     const f=notificationFixture();
     const tag=kind+'-'+targetId;
     const shown=await f.push({json:()=>({kind,tag,title:'Testverein',body:'Privater Inhalt'})});
-    assert.equal(shown.title,'CoachBase');assert.equal(shown.body,body);
+    assert.equal(shown.title,'Squad2Turf');assert.equal(shown.body,body);
     assert.equal(shown.tag,tag);assert.equal(shown.data.id,targetId);assert.equal(shown.data.kind,kind);
     f.windows.push({url:scope+'rechtliches.html'},{url:'https://other.invalid/CoachBase/'});
     await f.click();
@@ -132,7 +137,7 @@ test('Leere und unlesbare Push-Nachrichten öffnen nur die Startadresse',async()
   for(const data of [null,{json(){throw new Error('invalid')}},{json:()=>({kind:'unknown',tag:'event-'+targetId})}]){
     const f=notificationFixture();
     const shown=await f.push(data);
-    assert.equal(shown.body,'Du hast eine neue CoachBase-Benachrichtigung.');
+    assert.equal(shown.body,'Du hast eine neue Squad2Turf-Benachrichtigung.');
     await f.click();
     assert.deepEqual(f.calls,['close',scope]);
   }
@@ -161,13 +166,13 @@ test('A test receipt has its own notification tag, never a team destination',asy
   const f=notificationFixture();
   for(const receipt of ['12AB34CD','44332211']){
     const shown=await f.push({json:()=>({kind:'test',receipt,body:'untrusted'})});
-    assert.equal(shown.body,'Du hast eine neue CoachBase-Benachrichtigung. #'+receipt);
+    assert.equal(shown.body,'Du hast eine neue Squad2Turf-Benachrichtigung. #'+receipt);
     assert.equal(shown.tag,'test-'+receipt);
   }
   await f.click();
   assert.deepEqual(f.calls,['close',scope]);
   for(const receipt of ['text','0123XYZ0','DEADBEEF0',null]){
     const shown=await f.push({json:()=>({kind:'test',receipt})});
-    assert.equal(shown.body,'Du hast eine neue CoachBase-Benachrichtigung.');
+    assert.equal(shown.body,'Du hast eine neue Squad2Turf-Benachrichtigung.');
   }
 });

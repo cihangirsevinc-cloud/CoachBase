@@ -20,7 +20,7 @@ func render(file string, data map[string]any) string {
 
 func main() {
     headings := map[string][]string{
-        "invite": {"Willkommen bei CoachBase!", "Welcome to CoachBase!", "CoachBase’e hoş geldin!"},
+        "invite": {"Willkommen bei Squad2Turf!", "Welcome to Squad2Turf!", "Squad2Turf’e hoş geldin!"},
         "recovery": {"Passwort zurücksetzen", "Reset your password", "Şifreni sıfırla"},
         "confirmation": {"E-Mail-Adresse bestätigen", "Confirm your email address", "E-posta adresini doğrula"},
         "password_changed_notification": {"Passwort geändert", "Password changed", "Şifren değiştirildi"},
@@ -39,7 +39,7 @@ func main() {
                 !strings.Contains(body, "<title>"+subject+"</title>") ||
                 !strings.Contains(body, ">"+labels[index]+"</h1>") ||
                 strings.Contains(body, "ZgotmplZ") || strings.Contains(body, "bad") ||
-                strings.Contains(body, "{{") || !strings.Contains(subject, "CoachBase") {
+                strings.Contains(body, "{{") || !strings.Contains(subject, "Squad2Turf") {
                 panic(name+" "+lang+": "+body)
             }
             if (name=="invite" || name=="recovery") && !strings.Contains(body,"?mail="+name+"#token_hash=example_only\"") {

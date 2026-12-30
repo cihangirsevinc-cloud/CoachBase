@@ -1,4 +1,4 @@
-# CoachBase · Stand der geschlossenen Beta
+# Squad2Turf · Stand der geschlossenen Beta
 
 V0.9.35 · B3.23 · 28.12.2026
 

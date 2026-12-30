@@ -16,7 +16,7 @@ test('beta deadline adds 30 calendar days without setting an end date or trigger
 });
 test('legal page translates all three versions, including the text around contact links',()=>{
   for(const tag of legal.matchAll(/<(p|h[123]|strong|a|span)\b([^>]*)>(.*?)<\/\1>/g)){
-    if(tag[2]===' href="./"'&&tag[3].includes('<span>Base'))continue;
+    if(tag[2]===' href="./"'&&tag[3]==='← Squad<span>2</span>Turf')continue;
     if(tag[2]===' class="contact"'){
       assert.match(tag[3],/^<span data-en="[^"]+" data-tr="[^"]+">[^<]+<\/span> <a href="mailto:/);
       continue;
