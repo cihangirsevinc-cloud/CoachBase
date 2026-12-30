@@ -1,7 +1,7 @@
 // Only served by Playwright on a reserved .invalid origin. All data lives in this tab.
 export function createClient() {
   const user=window.testRole ? {id:window.testRole,email:window.testRole+'@example.invalid'} : null;
-  if(user&&!window.reviewBeta)sessionStorage.setItem('coachbase-beta-rules-v1',user.id);
+  if(user&&!window.reviewBeta)sessionStorage.setItem('coachbase-beta-rules-v2',user.id);
   const ok=data=>({data:structuredClone(data),error:null});
   const db={
     teams:[{id:'a',name:'FC Alpha',owner_id:'owner'},{id:'b',name:'SV Beta',owner_id:'other'}],

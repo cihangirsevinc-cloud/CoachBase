@@ -383,11 +383,11 @@ for(const mobile of [true,false]){
     await p.locator('#email').fill('beta@example.invalid');
     await p.locator('#pw').fill('fixture');
     await p.locator('#signin').click();
-    await expect(p.locator('#loginError')).toContainText('18 Jahre');
+    await expect(p.locator('#loginError')).toContainText('nur erfundene Mannschafts- und Spielerdaten');
     await expect(rules).toBeFocused();
     await p.locator('#cbLanguage').selectOption('tr');
-    await expect(p.locator('#loginError')).toContainText('18 yaş');
-    await expect(rules).toHaveAccessibleName(/18 yaş/);
+    await expect(p.locator('#loginError')).toContainText('yalnızca hayalî takım ve oyuncu bilgileri');
+    await expect(rules).toHaveAccessibleName(/Yalnızca hayalî takım ve oyuncu bilgileri/);
     await p.locator('#forgotPw').click();
     await expect(rules).toBeHidden();
     await expect(p.locator('#login a.beta-info')).toBeVisible();
@@ -412,7 +412,12 @@ for(const mobile of [true,false]){
         de:'[Straße, Hausnummer',en:'[street, number',tr:'[sokak, bina numarası'
       }[lang]);
       await expect(p.locator('#deletion')).toContainText('30');
-      await expect(p.locator('#rules')).toContainText('18');
+      await expect(p.locator('#rules')).toContainText({
+        de:'Für die geschlossene Beta brauchst du eine Einladung.',
+        en:'You need an invitation to join the closed beta.',
+        tr:'Kapalı betaya katılmak için davet gerekir.'
+      }[lang]);
+      await expect(p.locator('#rules')).not.toContainText('18');
       await expect(p.locator('#services')).toContainText('eu-west-1');
       expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
       expect(await p.evaluate(code=>[...document.querySelectorAll('[data-en]')].every(n=>n.textContent.trim()&&(code==='de'||n.textContent===n.dataset[code])),lang)).toBe(true);
@@ -438,12 +443,12 @@ for(const mobile of [true,false]){
     await expect(panel).toBeVisible();await expect(box).not.toBeChecked();
     await expect(p.locator('#app')).toBeHidden();
     await p.locator('#resumeGo').click();
-    await expect(p.locator('#resumeError')).toContainText('18 Jahre');
+    await expect(p.locator('#resumeError')).toContainText('nur erfundene Mannschafts- und Spielerdaten');
     await box.check();await p.locator('#resumeGo').click();
     await expect(p.locator('#panel')).toContainText('Nächste Termine');
     await p.reload();
     await expect(p.locator('#teamRole')).toHaveText('Spieler');
-    await p.evaluate(()=>sessionStorage.setItem('coachbase-beta-rules-v1','other'));
+    await p.evaluate(()=>sessionStorage.setItem('coachbase-beta-rules-v2','other'));
     await p.reload();
     await expect(panel).toBeVisible();await expect(box).not.toBeChecked();
     expect(await writes(p)).toEqual([]);
