@@ -30,7 +30,7 @@ const DIGESTS={
   }
 };
 const download=self.fetch.bind(self);
-const cacheName='coachbase-translation-v1';
+const cacheName='squad2turf-translation-v1';
 async function asset(url,expected){
   const cache=await self.caches?.open(cacheName).catch(()=>null);
   let stored=await cache?.match(url).catch(()=>null);

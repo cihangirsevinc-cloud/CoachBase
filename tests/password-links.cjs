@@ -45,7 +45,7 @@ function createClient(url,key,opts){
 }`;
 const {test}=require('node:test');
 const vm=require('node:vm');
-const source=html.split('<script id="coachbaseModule" type="module">')[1].split('</script>')[0];
+const source=html.split('<script id="squad2turfModule" type="module">')[1].split('</script>')[0];
 const part=(from,to)=>{
   const start=source.indexOf(from), end=source.indexOf(to,start);
   assert(start>=0&&end>start);
@@ -240,7 +240,7 @@ const exampleHash='example_hash_only_for_offline_tests_12345';
 function mailUrl(kind){
   const body=readFileSync(join(__dirname,'../supabase/templates',kind+'.html'),'utf8');
   const url=new URL(body.match(/href="([^"]+)"/)[1].replace('{{ .TokenHash }}',exampleHash));
-  assert.equal(url.origin+url.pathname,'https://cihangirsevinc-cloud.github.io/CoachBase/');
+  assert.equal(url.origin+url.pathname,'https://squad2turf.app/');
   assert.equal(url.search,'?mail='+kind);assert.equal(url.hash,'#token_hash='+exampleHash);
   return url.search+url.hash;
 }

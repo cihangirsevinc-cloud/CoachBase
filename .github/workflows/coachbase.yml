@@ -1,4 +1,4 @@
-name: CoachBase Beta-Tests
+name: Squad2Turf Beta-Tests
 on:
   push:
   pull_request:

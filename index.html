@@ -6,7 +6,7 @@ body{overflow-wrap:anywhere;padding-bottom:calc(120px + env(safe-area-inset-bott
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--sub:#f8fafc;--text:#101c30;--muted:#475569;--line:#cbd5e1;--primary:#2563eb;--link:#1d4ed8;--soft:#e5edfc;--shadow:0 4px 18px #101c300d;--focus:#2563eb}
 :root[data-cb-theme="dark"]{color-scheme:dark;--bg:#101c30;--surface:#1d2d45;--sub:#15243a;--text:#f1f5f9;--muted:#bac8db;--line:#455875;--primary:#2563eb;--link:#a6c5ff;--soft:#304664;--shadow:0 4px 18px #0003;--focus:#a6c5ff}
 html{background:var(--bg)}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5}
-h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.42 · B3.30';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
+h1{color:var(--text);font-size:32px;letter-spacing:-1.2px;margin:0}h1 span{color:var(--link)}h1:after{content:' V0.9.43 · B3.30';display:block;font-size:11px;letter-spacing:.3px;color:var(--muted);font-weight:500}
 .cb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-brand button{width:auto;flex:none;font-size:12px;padding:8px 12px;background:var(--soft);color:var(--text);border:1px solid var(--line)}.cb-tagline,#status{color:var(--muted);font-size:14px}
 section,article{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}article{box-shadow:none;background:var(--sub)}h2,h3{line-height:1.25;letter-spacing:-.3px}
 input,select,textarea{background:var(--sub);color:var(--text);border:1px solid var(--line);border-radius:10px}input::placeholder,textarea::placeholder{color:var(--muted)}
@@ -671,15 +671,15 @@ body:has(#app:not([hidden])) .cb-brand h1{width:clamp(106px,calc(100% - 191px),1
 <datalist id="positionList"><option value="Torwart"></option><option value="Abwehr"></option><option value="Mittelfeld"></option><option value="Sturm"></option></datalist>
 <dialog id="quickDialog" aria-labelledby="quickTitle"></dialog>
 <dialog id="eventDialog" aria-labelledby="eventTitle"></dialog>
-<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.42"></script><script src="./team-text.js?v=0.9.42"></script><script>
+<nav id="nav" aria-label="Hauptnavigation"></nav><section id="panel"></section></main><script src="./languages.js?v=0.9.43"></script><script src="./team-text.js?v=0.9.43"></script><script>
 window.addEventListener('error',function(e){
-  if(e.target?.id!=='coachbaseModule')return;
+  if(e.target?.id!=='squad2turfModule')return;
   const notice=document.getElementById('status');
   notice.textContent=window.CoachLocale?.text('Squad2Turf konnte nicht geladen werden. Prüfe bitte deine Internetverbindung.')??'Squad2Turf konnte nicht geladen werden. Prüfe bitte deine Internetverbindung.';
   const retry=document.createElement('button');retry.textContent=window.CoachLocale?.text('Neu laden')??'Neu laden';
   retry.onclick=()=>location.reload();notice.after(retry);
 },true);
-</script><script id="coachbaseModule" type="module">
+</script><script id="squad2turfModule" type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 // Read email callbacks before the SDK can consume the fragment or replace a signed-in account.
 // The separate team-invitation flow handles team links after password callbacks.
@@ -791,7 +791,11 @@ function pastedTeamCode(value){
   const text=value.trim();
   if(!text||text.length>2048||/[\s\\\\]/.test(text)||!/^https:\/\//i.test(text))return null;
   try{
-    const url=new URL(text),base=new URL('./',location.href);
+    const url=new URL(text);
+    const base=url.origin==='https://cihangirsevinc-cloud.github.io'
+      ? new URL('https://cihangirsevinc-cloud.github.io/CoachBase/')
+      : url.origin==='https://squad2turf.app'
+      ? new URL('https://squad2turf.app/') : new URL('./',location.href);
     if(url.origin!==base.origin||url.username||url.password||
         ![base.pathname,base.pathname+'index.html'].includes(url.pathname))return null;
     const hash=new URLSearchParams(url.hash.slice(1)),query=url.searchParams;
@@ -2162,14 +2166,14 @@ const attendanceOptions=[
 ];
 // Persist only a selected event ID. Keep in-flight writes scoped to this login and team.
 const attendanceSelectionFallback=new Map(),attendanceWrites=new Map();
-const attendanceKey=tid=>'coachbase-attendance-event:'+user.id+':'+tid;
+const attendanceKey=tid=>'squad2turf-attendance-event:'+user.id+':'+tid;
 function rememberAttendanceEvent(key,eid){
   try{localStorage.setItem(key,eid);attendanceSelectionFallback.delete(key)}
   catch{attendanceSelectionFallback.set(key,eid)}
 }
 function lastAttendanceEvent(key){
   if(attendanceSelectionFallback.has(key))return attendanceSelectionFallback.get(key);
-  try{return localStorage.getItem(key)}catch{return null}
+  try{return localStorage.getItem(key)??localStorage.getItem(key.replace(/^squad2turf-/, 'coachbase-'))}catch{return null}
 }
 async function trackAttendanceWrite(key,save){
   const pending=attendanceWrites.get(key)||new Set();
@@ -2662,7 +2666,7 @@ function showInviteForm(panel,tid){
       const expires=Date.parse(row?.expires_at);
       if(!validTeamCode(row?.token)||row.team_id!==tid||row.role!==assigned||row.used_at!==null||
         !Number.isFinite(expires)||expires<=Date.now())throw Error();
-      const url=new URL(location.pathname,location.origin);
+      const url=new URL('https://squad2turf.app/');
       url.hash=new URLSearchParams({team_invite:row.token}).toString();
       const field=el('input',''),copy=el('button',tr('Link kopieren')),hint=el('p','');
       const stop=el('button',tr('Diesen Link deaktivieren'));
@@ -3756,7 +3760,7 @@ async function startPasswordSetup(link){
     msg(tr('E-Mail-Link wird geprüft …'));
     try{
       auth=createClient(...connection,{auth:{
-        storageKey:'coachbase-password-link',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false
+        storageKey:'squad2turf-password-link',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false
       }}).auth;
       const byToken=!!link.token_hash;
       const {session}=check(byToken
@@ -3841,7 +3845,7 @@ render=async function(){
   if(team&&mode==='messages')return showChat($('panel'));
   return v8render();
 };
-const version='0.9.42';
+const version='0.9.43';
 let checkingUpdate=false;
 async function publishedVersion(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
@@ -3880,9 +3884,9 @@ document.addEventListener('visibilitychange',checkUpdate);
 window.addEventListener('pageshow',checkUpdate);
 setInterval(checkUpdate,60000);checkUpdate();
 
-const prefKey=()=> 'coachbase-notices-'+user?.id;
+const prefKey=()=> 'squad2turf-notices-'+user?.id;
 const defaults={training:true,match:true,messages:true,minutes:60};
-function readPrefs(){try{return {...defaults,...JSON.parse(localStorage.getItem(prefKey())||'{}')}}catch{return {...defaults}}}
+function readPrefs(){try{return {...defaults,...JSON.parse(localStorage.getItem(prefKey())??localStorage.getItem('coachbase-notices-'+user?.id)??'{}')}}catch{return {...defaults}}}
 const prefsButton=el('button',tr('🔔 Benachrichtigungseinstellungen'));prefsButton.onclick=act(async()=>{mode='noticeprefs';await render()});
 const legal=el('button',tr('Datenschutz & Impressum'));legal.onclick=()=>window.open('./rechtliches.html','_blank','noopener');
 const v9render=render;render=async function(){if(mode!=='noticeprefs'||!user)return v9render();menu.hidden=true;const p=$('panel'),prefs=readPrefs();p.replaceChildren(el('h3',tr('Erinnerungen und Teamchat')));for(const [key,label] of [['training',tr('Training')],['match',tr('Spiele')],['messages',tr('Teamnachrichten')]]){const l=el('label',label),i=document.createElement('input');i.type='checkbox';i.checked=!!prefs[key];l.className='cb-pref-row';i.className='cb-switch';i.setAttribute('role','switch');i.onchange=()=>{const previous=prefs[key];prefs[key]=i.checked;try{localStorage.setItem(prefKey(),JSON.stringify(prefs));msg(tr('Einstellungen gespeichert'));reminders();paintSignals(signals)}catch(e){prefs[key]=previous;i.checked=previous;msg(tr('Einstellungen konnten nicht gespeichert werden'))}};l.append(i);p.append(l)}const l=el('label',tr('Erinnerung vor Termin')),s=document.createElement('select');l.className='cb-pref-time';for(const n of [15,30,60,120,1440]){const o=el('option',n===1440?tr('1 Tag'):n+tr(' Minuten'));o.value=n;s.append(o)}s.value=prefs.minutes;s.onchange=()=>{const previous=prefs.minutes;prefs.minutes=Number(s.value);
@@ -4274,7 +4278,7 @@ const v93render=render;render=async function(){const stillHere=activeView();awai
 
 
 const calendarButton=el('button',tr('📅 Kalender-Erinnerungen'));calendarButton.onclick=act(async()=>{mode='calendarExport';await render()});
-const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const valid=activeView(),p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2',tr('Kalender-Erinnerungen')),el('p',tr('Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener Squad2Turf-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.')));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(!valid())return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');const displayTitle=eventText('strong',e);a.append(displayTitle,el('p',new Date(e.starts_at).toLocaleString(cbLocale())),el('p',prefs[e.kind]?tr('Erinnerung: ')+minutes+tr(' Minuten vorher'):tr('Erinnerung ausgeschaltet')));const b=el('button',tr('Kalenderdatei öffnen / speichern'));b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Squad2Turf//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@coachbase','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(displayTitle.textContent),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY',tr('DESCRIPTION:Squad2Turf Erinnerung'),'END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'Squad2Turf-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg(tr('Kalenderdatei erstellt. Bitte in Kalender importieren.'))});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p',tr('Keine anstehenden Trainings oder Spiele.')));};
+const v94render=render;render=async function(){if(mode!=='calendarExport'||!user||!team)return v94render();menu.hidden=true;const valid=activeView(),p=$('panel'),id=team.id,uid=user.id;p.replaceChildren(el('h2',tr('Kalender-Erinnerungen')),el('p',tr('Termine einzeln in deinen Kalender übernehmen. Erinnerungen funktionieren nach dem Import auch bei geschlossener Squad2Turf-App, sofern dein Kalender Benachrichtigungen erlaubt. Änderungen werden nicht automatisch synchronisiert.')));const rows=check(await db.from('events').select('id,title,kind,starts_at,location').eq('team_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(100));if(!valid())return;const prefs=readPrefs(),minutes=[15,30,60,120,1440].includes(Number(prefs.minutes))?Number(prefs.minutes):60;const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');const fold=s=>{let lines=[],line='',n=0;for(const c of s){const k=new TextEncoder().encode(c).length;if(n+k>75){lines.push(line);line=' ';n=1}line+=c;n+=k}lines.push(line);return lines.join('\r\n')};for(const e of rows.filter(e=>['training','match'].includes(e.kind))){const a=el('article','');const displayTitle=eventText('strong',e);a.append(displayTitle,el('p',new Date(e.starts_at).toLocaleString(cbLocale())),el('p',prefs[e.kind]?tr('Erinnerung: ')+minutes+tr(' Minuten vorher'):tr('Erinnerung ausgeschaltet')));const b=el('button',tr('Kalenderdatei öffnen / speichern'));b.onclick=act(async()=>{if(user?.id!==uid||team?.id!==id)return;const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Squad2Turf//Calendar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(e.id)+'@squad2turf.app','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.starts_at),'SUMMARY:'+esc(displayTitle.textContent),'LOCATION:'+esc(e.location)];if(prefs[e.kind])lines.push('BEGIN:VALARM','TRIGGER:-PT'+minutes+'M','ACTION:DISPLAY',tr('DESCRIPTION:Squad2Turf Erinnerung'),'END:VALARM');lines.push('END:VEVENT','END:VCALENDAR');const file=new File([lines.map(fold).join('\r\n')+'\r\n'],'Squad2Turf-Termin.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg(tr('Kalenderdatei erstellt. Bitte in Kalender importieren.'))});a.append(b);p.append(a)}if(!rows.some(e=>['training','match'].includes(e.kind)))p.append(el('p',tr('Keine anstehenden Trainings oder Spiele.')));};
 
 const v95render=render;render=async function(){const stillHere=activeView();await v95render();if(!stillHere())return;if(mode!=='accountprivacy'||!user)return;const p=$('panel');const b=el('button',tr('Sicherheitsstatus prüfen'));b.onclick=act(async()=>{const u=check(await db.auth.getUser()).user;if(!u||u.id!==user?.id)throw Error(tr('Bitte erneut anmelden.'));msg(tr('Deine Anmeldung wurde serverseitig bestätigt.'));});p.append(b);};
 const v96render=render;render=async function(){const stillHere=activeView();await v96render();if(!stillHere())return;if(user&&!team&&mode!=='accountprivacy'){const b=el('button',tr('🔐 Konto & Daten'));b.onclick=act(async()=>{mode='accountprivacy';await render()});$('panel').append(b)}};
@@ -4418,7 +4422,7 @@ init=async function(session){
   await pushTargetInit(session);
   void checkMailInbox();
   if(!user&&'serviceWorker' in navigator){try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub){await sub.unsubscribe();if(await reg.pushManager.getSubscription())throw Error(tr('Push weiterhin aktiv'));}if(reg?.getNotifications)for(const n of await reg.getNotifications())n.close();}catch(e){msg(tr('Push-Abmeldung konnte nicht bestätigt werden: ')+e.message);}}queuePushTarget();};
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type!=='coachbase-push-open')return;const u=new URL(location.href);u.searchParams.set('push',e.data.kind);u.searchParams.set('target',e.data.id);history.replaceState(null,'',u);queuePushTarget();});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(!['squad2turf-push-open','coachbase-push-open'].includes(e.data?.type))return;const u=new URL(location.href);u.searchParams.set('push',e.data.kind);u.searchParams.set('target',e.data.id);history.replaceState(null,'',u);queuePushTarget();});
 
 const transferRender=render;
 render=async function(){

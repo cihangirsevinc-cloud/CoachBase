@@ -1,11 +1,11 @@
 // Service credentials stay in the Edge runtime. No email addresses or tokens in logs.
 const site='https://cihangirsevinc-cloud.github.io/CoachBase/';
 const uuid=(s:unknown)=>typeof s==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
-const cors={'Access-Control-Allow-Origin':new URL(site).origin,'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
-const reply=(value:unknown,status=200)=>new Response(JSON.stringify(value),{headers:cors,status});
 Deno.serve(async (req:Request)=>{
   const origin=req.headers.get('Origin');
+  const cors={'Access-Control-Allow-Origin':origin==='https://squad2turf.app'?origin:new URL(site).origin,'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
+const reply=(value:unknown,status=200)=>new Response(JSON.stringify(value),{headers:cors,status});
   if(origin&&origin!==cors['Access-Control-Allow-Origin'])return reply({error:'denied'},403);
   if(req.method==='OPTIONS')return new Response(null,{headers:cors,status:204});
   if(req.method!=='POST')return reply({error:'invalid'},405);

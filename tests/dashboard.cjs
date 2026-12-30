@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
-const source=html.split('<script id="coachbaseModule" type="module">')[1].split('</script>')[0].replace(/^import .*$/m,'');
+const source=html.split('<script id="squad2turfModule" type="module">')[1].split('</script>')[0].replace(/^import .*$/m,'');
 class Element {
   children=[];attributes={};value='';textContent='';hidden=false;style={};
   classList={toggle:(key,v)=>this[key]=v};
@@ -278,7 +278,7 @@ test('owner creates one team link explicitly, with role, expiry and separate cli
   assert.match(box.text,/FC Test · Co-Trainer.*verwendbar bis/);
   assert.equal(run('window.clip'),undefined);
   const output=box.children.at(-1);
-  await output.children[3].onclick();assert.equal(run('window.clip'),'https://test.invalid/#team_invite=00000000-0000-4000-8000-000000000123');
+  await output.children[3].onclick();assert.equal(run('window.clip'),'https://squad2turf.app/#team_invite=00000000-0000-4000-8000-000000000123');
   run('navigator.clipboard=undefined');await output.children[3].onclick();
   assert(output.children[2].selected);
   choice.value='player';choice.onchange();assert.equal(output.children.length,0);
@@ -1396,7 +1396,7 @@ test('installed app offers manual team entry with and without a selected team',a
   for(const rows of [fixtures(),{teams:[]}]){
     rows.storage=new Map();const s=await app(rows);
     s.run("navigator.standalone=true;location=new URL('https://test.invalid/CoachBase/?refresh=8');user.email='test@example.org'");
-    const link='https://test.invalid/CoachBase/#team_invite=00000000-0000-4000-8000-000000000123';
+    const link='https://squad2turf.app/#team_invite=00000000-0000-4000-8000-000000000123';
     if(!rows.teams.length)textButton(s.e.panel,'Mannschaftslink einfügen').onclick();
     else s.run('joinTeam.onclick()');
     assert(s.e.linkEntry.open);s.e.teamLinkText.value=link;

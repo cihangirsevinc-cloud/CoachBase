@@ -487,12 +487,13 @@ for(const mobile of [true,false]){
       await expect(p.locator('h1')).toHaveText(title);
       await expect(p.locator('#privacy h2')).toHaveText(privacy);
       await expect(p.locator('#imprint h2')).toHaveText(notice);
-      const email='betaapp.test1@gmail.com';
-      const contacts=p.getByRole('link',{name:email,exact:true});
-      await expect(contacts).toHaveCount(4);
-      for(const link of await contacts.all()){
-        await expect(link).toBeVisible();
-        await expect(link).toHaveAttribute('href','mailto:'+email);
+      for(const [email,count] of [['datenschutz@squad2turf.app',3],['support@squad2turf.app',1]]){
+        const contacts=p.getByRole('link',{name:email,exact:true});
+        await expect(contacts).toHaveCount(count);
+        for(const link of await contacts.all()){
+          await expect(link).toBeVisible();
+          await expect(link).toHaveAttribute('href','mailto:'+email);
+        }
       }
       await expect(p.locator('#imprint .contact')).toContainText({
         de:'Support und Datenschutz',en:'Support and privacy',tr:'Destek ve gizlilik'
@@ -513,7 +514,7 @@ for(const mobile of [true,false]){
     }
     await p.locator('nav a[href="#imprint"]').click();
     await expect(p.locator('#imprint')).toBeInViewport();
-    expect(await p.evaluate(()=>localStorage.getItem('coachbase-language'))).toBe('tr');
+    expect(await p.evaluate(()=>localStorage.getItem('squad2turf-language'))).toBe('tr');
   });
   test('Anmeldung ohne Häkchen lädt direkt die Mannschaft',async({page:p})=>{
     await p.goto(url);

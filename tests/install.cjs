@@ -130,7 +130,7 @@ for(const [kind,body] of Object.entries({
     await f.push({json:()=>({kind,tag:kind+'-'+targetId})});
     f.windows.push({url:scope+'index.html?refresh=1',postMessage:msg=>f.calls.push([msg.type,msg.kind,msg.id]),focus:()=>f.calls.push('focus')});
     await f.click();
-    assert.deepEqual(f.calls,['close',['coachbase-push-open',kind,targetId],'focus']);
+    assert.deepEqual(f.calls,['close',['squad2turf-push-open',kind,targetId],'focus']);
   });
 }
 test('Leere und unlesbare Push-Nachrichten öffnen nur die Startadresse',async()=>{
@@ -151,7 +151,7 @@ for(const [language,label,offline] of [['tr','Maçın yakında başlıyor.','Ba�
     const waitUntil=value=>work=value;
     handlers.message({data:{type:'coachbase-language',language},waitUntil});
     await work;
-    handlers.message({data:{type:'coachbase-language',language:'__proto__'},waitUntil});
+    handlers.message({data:{type:'squad2turf-language',language:'__proto__'},waitUntil});
     handlers.push({data:{json:()=>({kind:'match',tag:'match-'+targetId,body:'private'})},waitUntil});
     await work;
     assert.equal(shown.body,label);

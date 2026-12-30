@@ -1,1 +1,1 @@
-{{if and (ge (len .RedirectTo) 60) (eq (slice .RedirectTo 49 58) "?cb_team=")}}{{$l:=slice .RedirectTo 58 60}}Squad2Turf · {{if eq $l "tr"}}Takım daveti{{else if eq $l "en"}}Team invite{{else}}Einladung{{end}}{{else}}Your sign-in link{{end}}
+{{$u:=.RedirectTo}}{{$l:=""}}{{if ge (len $u) 60}}{{$l = slice $u 58 60}}{{else if ge (len $u) 34}}{{$l = slice $u 32 34}}{{end}}Squad2Turf · {{if eq $l "tr"}}Takım daveti{{else if eq $l "en"}}Team invite{{else}}Einladung{{end}}

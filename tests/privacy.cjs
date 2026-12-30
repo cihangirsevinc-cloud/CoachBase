@@ -27,14 +27,16 @@ test('legal page translates all three versions, including the text around contac
     assert(legal.includes('id="'+id+'"')&&legal.includes('href="#'+id+'"'));
   }
 });
-test('only the approved beta address is public and the owner details remain placeholders',()=>{
-  const email='betaapp.test1@gmail.com';
-  const link='<a href="mailto:'+email+'">'+email+'</a>';
+test('only the Squad2Turf contacts are public and the owner details remain placeholders',()=>{
+  let remaining=legal;
   for(const [id,count] of [['privacy',1],['rights',2],['imprint',1]]){
+    const email=(id==='imprint'?'support':'datenschutz')+'@squad2turf.app';
+    const link='<a href="mailto:'+email+'">'+email+'</a>';
+    remaining=remaining.replaceAll(link,'');
     const section=legal.split('<section id="'+id+'">')[1].split('</section>')[0];
     assert.equal(section.split(link).length-1,count);
   }
-  assert.doesNotMatch(legal.replaceAll(link,''),/mailto:|tel:|[\w.+-]+@[\w.-]+\.[a-z]+/i);
+  assert.doesNotMatch(remaining,/mailto:|tel:|[\w.+-]+@[\w.-]+\.[a-z]+/i);
   assert.doesNotMatch(legal,/\[(Kontakt-E-Mail|Datenschutz-E-Mail|E-Mail-Adresse|contact email|privacy email|email address|iletişim e-postası|gizlilik e-postası|e-posta adresi)\]/i);
   for(const field of ['[vollständiger Name oder Firma','[Straße, Hausnummer','[full name or business name','[street, number','[ad soyad veya şirket','[sokak, bina numarası']){
     assert(legal.includes(field),field);

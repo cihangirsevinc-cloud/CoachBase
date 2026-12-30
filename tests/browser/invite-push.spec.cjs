@@ -93,7 +93,7 @@ const trace=p=>p.evaluate(()=>window.trace);
 test('Invitation email, cancel, reopen, confirm, set password, sign in, reject replay',async({page:p})=>{
   const template=read('supabase/templates/invite.html');
   const target=template.match(/href="([^"]+)"/)[1];
-  expect(target.split('?')[0]).toBe('https://cihangirsevinc-cloud.github.io/CoachBase/');
+  expect(target.split('?')[0]).toBe('https://squad2turf.app/');
   const link=origin+target.slice(target.indexOf('?')).replace('{{ .TokenHash }}','fictional_invitation_token_for_test_only');
   await p.goto(link);
   await p.locator('#cancelPw').click();

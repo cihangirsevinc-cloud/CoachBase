@@ -29,7 +29,7 @@ async function language(){
 }
 self.addEventListener('message',event=>{
   const value=event.data?.language;
-  if(event.data?.type!=='coachbase-language'||typeof value!=='string'||!Object.hasOwn(copy,value))return;
+  if(!['squad2turf-language','coachbase-language'].includes(event.data?.type)||typeof value!=='string'||!Object.hasOwn(copy,value))return;
   activeLanguage=value;
   event.waitUntil(preference(value));
 });
@@ -52,7 +52,7 @@ self.addEventListener('push',e=>{
     const receipt=p?.kind==='test'&&typeof p.receipt==='string'&&/^[A-F0-9]{8}$/.test(p.receipt)?p.receipt:'';
     const body=copy[code][p.kind==='message'?3:p.kind==='training'?4:p.kind==='match'?5:6]+(receipt?' #'+receipt:'');
     return self.registration.showNotification('Squad2Turf',{body,icon:new URL('icon-192.png?v=s2t1',self.registration.scope).href,
-      tag:receipt?'test-'+receipt:typeof p.tag==='string'?p.tag:'coachbase',
+      tag:receipt?'test-'+receipt:typeof p.tag==='string'?p.tag:'squad2turf',
       data:{kind:p.kind,id:typeof p.tag==='string'?p.tag.replace(/^(message|training|match|event)-/,''):''}});
   }));
 });
@@ -68,7 +68,7 @@ self.addEventListener('notificationclick',event=>{
     });
     if(target){
       // The open app handles the target. A second navigation would reload it and drop unsaved input.
-      if(valid)target.postMessage({type:'coachbase-push-open',kind,id});
+      if(valid)target.postMessage({type:'squad2turf-push-open',kind,id});
       return target.focus();
     }
     if(valid){url.searchParams.set('push',kind);url.searchParams.set('target',id)}

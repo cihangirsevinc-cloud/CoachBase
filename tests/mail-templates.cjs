@@ -18,7 +18,7 @@ for(const name of names)test('Email copy and link boundaries · '+name,()=>{
   }
   const links=Array.from(html.matchAll(/href="([^"]+)"/g),m=>m[1]);
   assert.deepEqual(links,name==='password_changed_notification'?[]:[name==='confirmation'?'{{ .ConfirmationURL }}':
-    'https://cihangirsevinc-cloud.github.io/CoachBase/?mail='+name+'#token_hash={{ .TokenHash }}']);
+    'https://squad2turf.app/?mail='+name+'#token_hash={{ .TokenHash }}']);
 });
 test('render all subjects and bodies with Go html/template',t=>{
   if(!process.env.CI&&!spawnSync('go',['version'],{encoding:'utf8'}).stdout?.startsWith('go version ')){

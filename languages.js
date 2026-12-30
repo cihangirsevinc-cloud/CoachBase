@@ -1108,8 +1108,8 @@
   };
   const locales={de:'de-DE',en:'en-GB',tr:'tr-TR'};
   const supported=code=>typeof code==='string'&&Object.hasOwn(locales,code);
-  const base='coachbase-language',select=document.getElementById('cbLanguage');
-  const read=key=>{try{const v=localStorage.getItem(key);return supported(v)?v:null}catch{return null}};
+  const base='squad2turf-language',select=document.getElementById('cbLanguage');
+  const read=key=>{try{const v=localStorage.getItem(key)??localStorage.getItem(key.replace(/^squad2turf-/,'coachbase-'));return supported(v)?v:null}catch{return null}};
   const save=(key,v)=>{try{localStorage.setItem(key,v)}catch{}};
   let current=read(base)||'de',accountKey,listener,chosen=false;
   const text=(key,code=current)=>code!=='de'&&Object.hasOwn(messages,key)?messages[key][code==='tr'?1:0]:key;
@@ -1175,7 +1175,7 @@
   }
   function notifyWorker(){
     if(!select||!navigator.serviceWorker)return;
-    navigator.serviceWorker.ready.then(reg=>reg.active?.postMessage({type:'coachbase-language',language:current})).catch(()=>{});
+    navigator.serviceWorker.ready.then(reg=>reg.active?.postMessage({type:'squad2turf-language',language:current})).catch(()=>{});
   }
   function paint(previous){
     document.documentElement.lang=current;
